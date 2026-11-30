@@ -1,0 +1,38 @@
+{
+  "top_row": [
+    "MTLR",
+    "MTLRP",
+    "MTLR-12.26",
+    "HEAD",
+    "ALRS",
+    "SIBN",
+    "MOEX",
+    "PHOR",
+    "CNY-12.26",
+    "CNYRUBF"
+  ],
+  "bottom_row": [
+    "GMKN RENI AFLT",
+    "X5 IRAO",
+    "BSPB MTSS",
+    "ETLN NVTK",
+    "MVID FEES",
+    "DATA TRNFP",
+    "OGKB POSI",
+    "SMLT WUSH MSNG",
+    "IVAT MAGN RTKM",
+    "MGNT FLOT"
+  ],
+  "top_geometry": {
+    "x": -1861,
+    "y": 248,
+    "w": 1805,
+    "h": 50
+  },
+  "bottom_geometry": {
+    "x": -1860,
+    "y": 1091,
+    "w": 1804,
+    "h": 50
+  }
+}

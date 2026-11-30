@@ -1,0 +1,27 @@
+.env
+data/
+output/
+dumps/
+logs/
+__pycache__/
+*.pyc
+*.bak
+.vscode/
+runner_log.txt
+runner_out.txt
+result.txt
+
+# вложенный клон cscalp-sdk — в родительском git не нужен
+PbSdkConsole_Project/
+
+# архив мёртвого кода (не коммитим)
+_archive/
+output/morning_report_*.txt
+
+tools/apply_*.py
+tools/disable_*.py
+tools/rollback_*.py
+dump_output.md
+
+# Windows Recent
+��������
