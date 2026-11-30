@@ -30,3 +30,7 @@ dump_output.md
 bridge_src/bin/
 bridge_src/obj/
 *.log
+
+# Logs and Recent
+Log/
+Недавние
