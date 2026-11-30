@@ -103,6 +103,9 @@ $btnStart.Add_Click({
     Start-Process pythonw -ArgumentList (Join-Path $projectDir "tools\entities_aggregator.py") -WindowStyle Hidden
     Start-Sleep -Milliseconds 300
     Start-Process pythonw -ArgumentList (Join-Path $projectDir "tools\overlay.py") -WindowStyle Hidden
+    Start-Sleep -Milliseconds 500
+
+    Start-Process "http://127.0.0.1:8765/bridge.html"
 
     Start-Sleep -Seconds 2
     Build-PidCache
