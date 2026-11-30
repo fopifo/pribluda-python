@@ -57,7 +57,6 @@ $services = @(
 )
 
 $script:pidCache = @{}
-$script:launcherJob = $null
 
 function Update-Status {
     $list.Items.Clear()
@@ -90,39 +89,26 @@ function Build-PidCache {
     }
 }
 
-function Check-LauncherJob {
-    if ($script:launcherJob -and $script:launcherJob.State -eq 'Completed') {
-        Build-PidCache
-        Update-Status
-        $status.Text = "All started"
-        $btnStart.Enabled = $true
-        Remove-Job $script:launcherJob -Force -ErrorAction SilentlyContinue
-        $script:launcherJob = $null
-    }
-}
-
 $btnStart.Add_Click({
-    if ($script:launcherJob -and $script:launcherJob.State -eq 'Running') {
-        $status.Text = "Already starting..."
-        return
-    }
-    $status.Text = "Starting..."
     $btnStart.Enabled = $false
+    $status.Text = "Starting..."
     $form.Refresh()
 
-    $script:launcherJob = Start-Job -ScriptBlock {
-        param($projectDir)
-        $env:PBSDK_PROJECT_ROOT = $projectDir
-        Start-Process -FilePath (Join-Path $projectDir "bridge_src\bin\Release\net7.0-windows\win-x64\PbSdkConsole.exe") -WindowStyle Minimized
-        Start-Sleep -Seconds 3
-        Start-Process pythonw -ArgumentList (Join-Path $projectDir "tools\tw_server.py") -WindowStyle Hidden
-        Start-Sleep -Seconds 1
-        Start-Process pythonw -ArgumentList (Join-Path $projectDir "tools\snapshot_positions.py"), "--loop" -WindowStyle Hidden
-        Start-Sleep -Seconds 1
-        Start-Process pythonw -ArgumentList (Join-Path $projectDir "tools\entities_aggregator.py") -WindowStyle Hidden
-        Start-Sleep -Seconds 1
-        Start-Process pythonw -ArgumentList (Join-Path $projectDir "tools\overlay.py") -WindowStyle Hidden
-    } -ArgumentList $projectDir
+    Start-Process -FilePath (Join-Path $projectDir "bridge_src\bin\Release\net7.0-windows\win-x64\PbSdkConsole.exe") -WindowStyle Minimized
+    Start-Sleep -Milliseconds 500
+    Start-Process pythonw -ArgumentList (Join-Path $projectDir "tools\tw_server.py") -WindowStyle Hidden
+    Start-Sleep -Milliseconds 300
+    Start-Process pythonw -ArgumentList (Join-Path $projectDir "tools\snapshot_positions.py"), "--loop" -WindowStyle Hidden
+    Start-Sleep -Milliseconds 300
+    Start-Process pythonw -ArgumentList (Join-Path $projectDir "tools\entities_aggregator.py") -WindowStyle Hidden
+    Start-Sleep -Milliseconds 300
+    Start-Process pythonw -ArgumentList (Join-Path $projectDir "tools\overlay.py") -WindowStyle Hidden
+
+    Start-Sleep -Seconds 2
+    Build-PidCache
+    Update-Status
+    $btnStart.Enabled = $true
+    $status.Text = "All started"
 })
 
 $btnOverlay.Add_Click({
@@ -145,24 +131,17 @@ $btnOverlay.Add_Click({
 $btnStop.Add_Click({
     Get-CimInstance Win32_Process -Filter "Name='PbSdkConsole.exe' OR Name='python.exe' OR Name='pythonw.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like "*$projectDir*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     $script:pidCache.Clear()
-    if ($script:launcherJob) { Remove-Job $script:launcherJob -Force -ErrorAction SilentlyContinue; $script:launcherJob = $null }
     $btnOverlay.Text = "Overlay: ON"
     $status.Text = "All stopped"
     Update-Status
 })
 
 $timer = New-Object System.Windows.Forms.Timer
-$timer.Interval = 2000
-$timer.Add_Tick({
-    Update-Status
-    Check-LauncherJob
-})
+$timer.Interval = 3000
+$timer.Add_Tick({ Update-Status })
 $timer.Start()
 
-$form.Add_FormClosed({
-    $timer.Stop()
-    if ($script:launcherJob) { Remove-Job $script:launcherJob -Force -ErrorAction SilentlyContinue }
-})
+$form.Add_FormClosed({ $timer.Stop() })
 
 Update-Status
 [void]$form.ShowDialog()

@@ -1,43 +1,27 @@
 # -*- coding: utf-8 -*-
-# Онлайн-агрегатор сущностей v5: склеивает принты ленты моста в серии ударов
-# и присваивает каждой серии cluster_id. ТОЛЬКО ЧИТАЕТ ленту моста.
-# Пишет: data/entities_YYYY-MM-DD.jsonl (закрытые серии),
-#        data/entities_live.json   (снапшот живых серий для GUI/оверлея).
-# v5: адаптивный допуск цены - tol растёт с возрастом серии (1x за 5 минут,
-#     потолок 10x базового 0.05%): медленные роботы перестают рвать серии;
-#     отсечка блоков: медиана лотов тикера за день (выборка до LOT_CAP сделок),
-#     серия выбрасывается целиком, если avg_lot > BLOCK_MULT x медианы тикера
-#     (крупный блок типа VTBR-12x104540 отсеивается, роботы остаются).
-# v4: MIN_N = 8 (серии короче восьми сделок - шум, не публикуем нигде);
-#     стартовый фильтр 5 с: первые секунды после запуска принты пропускаем,
-#     чтобы не собирать ложные серии из первых попавшихся сделок;
-#     тег big ужесточён: n >= 50 И total >= 1000.
-# v3: CD и NEXT считаются по локальным часам агрегатора (момент получения принта),
-#     INT и JMS - по меткам времени самих сделок.
 import json, os, time, statistics, sys
 
-ROOT = r"C:\Users\Public\MI_CODES\dpNEW"
+ROOT = r"C:\Users\Public\MI_CODES\Qwen_coder"
 DATA = os.path.join(ROOT, "data")
-MAX_GAP_S   = 90.0     # разрыв, после которого серия закрыта (по локальным часам)
-PRICE_TOL   = 0.0005   # базовый допуск цены внутри серии (0.05%)
-TOL_GROW_MIN = 5.0     # возраст серии в минутах, за который допуск удваивается (1x -> 2x)
-TOL_MAX_X   = 10.0     # потолок допуска: 10x базового (0.5%)
-MIN_N       = 8        # серии короче - шум, в файл и в живой вид не пишем
-STARTUP_S   = 5.0      # после старта столько секунд принты пропускаем
-BLOCK_MULT  = 50.0     # avg_lot серии > BLOCK_MULT x медианы лотов тикера = блок
-LOT_CAP     = 20000    # выборка лотов на тикер: столько последних сделок помним
-REFRESH     = 1.0      # период отрисовки и записи снапшота, сек
-MAX_ROWS    = 22       # строк в консольной таблице
+MAX_GAP_S   = 90.0
+PRICE_TOL   = 0.0005
+TOL_GROW_MIN = 5.0
+TOL_MAX_X   = 10.0
+MIN_N       = 8
+STARTUP_S   = 5.0
+BLOCK_MULT  = 50.0
+LOT_CAP     = 20000
+REFRESH     = 1.0
+MAX_ROWS    = 22
 
 def now_ms(): return int(time.time() * 1000)
-
 def today(): return time.strftime("%Y-%m-%d")
 
 class Series:
     def __init__(self, cid, sym, side, ts, price, lot, tloc):
         self.cid = cid; self.sym = sym; self.side = side
-        self.t0 = ts; self.tl = ts          # метки сделок (биржа) - для INT/JMS
-        self.l0 = tloc; self.ll = tloc      # локальные часы - для CD/NEXT и разрывов
+        self.t0 = ts; self.tl = ts
+        self.l0 = tloc; self.ll = tloc
         self.prices = [price]; self.lots = [lot]; self.ints = []
 
     def fits(self, ts, price, tloc):
@@ -75,7 +59,7 @@ class Series:
         if n >= 8 and len(set(self.prices)) <= 2: tags.append("iceberg")
         if cv is not None and cv < 0.2 and n >= 5: tags.append("twap")
         if n >= 50 and total >= 1000: tags.append("big")
-        next_ms = self.ll + int_ms          # по локальным часам агрегатора
+        next_ms = self.ll + int_ms
         span_min = max((self.tl - self.t0) / 60000.0, 1.0 / 60.0)
         return {
             "cluster_id": self.cid, "symbol": self.sym, "side": self.side,
@@ -92,10 +76,10 @@ class Series:
 
 class Aggregator:
     def __init__(self):
-        self.active = {}            # (sym, side) -> Series
-        self.seq = {}               # (sym, side) -> счётчик серий
-        self.lot_hist = {}          # sym -> выборка лотов сделок дня (до LOT_CAP)
-        self.t_start = now_ms()     # стартовый фильтр: отсчёт от запуска
+        self.active = {}
+        self.seq = {}
+        self.lot_hist = {}
+        self.t_start = now_ms()
         self.out_path = os.path.join(DATA, f"entities_{today()}.jsonl")
 
     def next_cid(self, sym, side):
@@ -120,7 +104,7 @@ class Aggregator:
 
     def process(self, rec):
         if now_ms() - self.t_start < STARTUP_S * 1000:
-            return                  # стартовый фильтр: первые секунды не трогаем
+            return
         sym = rec.get("symbol") or ""
         side = rec.get("side") or "?"
         price = float(rec.get("price") or 0)
@@ -168,20 +152,7 @@ class Aggregator:
         return {"updated_ms": now, "clusters": self._live_rows(now)}
 
     def render(self, now):
-        try: os.system("cls")
-        except Exception: pass
-        t = time.strftime("%H:%M:%S")
-        rows = self._live_rows(now)
-        print(f"=== AGGREGATOR v5  {t}  |  живых серий: {len(rows)}  ===")
-        print(f"{'CD':>5} {'TICKER':<12} {'QTY':>7} {'INT':>6} {'NEXT':>8} "
-              f"{'JMS':>7} {'LPP':>10} {'VPM':>9} {'LEN':>5}  TAGS")
-        for r in rows[:MAX_ROWS]:
-            nxt = time.strftime("%H:%M:%S", time.localtime(r["next_ms"] / 1000.0))
-            print(f"{r['cd_s']:>4.0f} {r['symbol']:<12} {r['lot_med']:>7.0f} "
-                  f"{r['int_s']:>5.1f} {nxt:>8} {r['jms_ms']:>6.0f} "
-                  f"{r['lpp']:>10.4g} {r['vpm']:>9.1f} {r['n']:>5}  {','.join(r['tags'])}")
-        if not rows:
-            print("(пока нет активных серий)")
+        pass
 
 def follow(agg):
     cur = None; off = 0; f = None
@@ -225,12 +196,9 @@ def follow(agg):
         time.sleep(REFRESH / 2.0)
 
 if __name__ == "__main__":
-    print("Entities aggregator v5: MIN_N=8, старт-фильтр 5с, "
-          "адаптивный допуск, отсечка блоков (50x медианы тикера). Ctrl+C - стоп.")
     agg = Aggregator()
     try:
         follow(agg)
     except KeyboardInterrupt:
         for s in list(agg.active.values()):
             agg.finalize(s)
-        print("Стоп. Активные серии записаны.")
