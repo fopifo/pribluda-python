@@ -56,11 +56,9 @@ $services = @(
     @{ Name = "Overlay";             Exe = "overlay.py" }
 )
 
-# Кэш PID: Name -> PID. Заполняется ОДИН раз при клике Start.
 $script:pidCache = @{}
 $script:launcherJob = $null
 
-# ЛЁГКАЯ проверка — только Get-Process по PID, БЕЗ WMI
 function Update-Status {
     $list.Items.Clear()
     foreach ($p in $services) {
@@ -75,10 +73,8 @@ function Update-Status {
     $status.Text = "Updated: $(Get-Date -Format 'HH:mm:ss')"
 }
 
-# ОДИН WMI-запрос при клике Start — заполняет кэш
 function Build-PidCache {
     $script:pidCache = @{}
-    # Один запрос, без фильтра — быстро
     $procs = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
         $_.Name -eq 'PbSdkConsole.exe' -or $_.Name -eq 'python.exe' -or $_.Name -eq 'pythonw.exe'
     }
@@ -130,7 +126,6 @@ $btnStart.Add_Click({
 })
 
 $btnOverlay.Add_Click({
-    # Ищем overlay по кэшу PID
     $ovPid = $script:pidCache["Overlay"]
     if ($ovPid -and (Get-Process -Id $ovPid -ErrorAction SilentlyContinue)) {
         Stop-Process -Id $ovPid -Force -ErrorAction SilentlyContinue
@@ -138,6 +133,7 @@ $btnOverlay.Add_Click({
         $btnOverlay.Text = "Overlay: ON"
         $status.Text = "Overlay stopped"
     } else {
+        Get-CimInstance Win32_Process -Filter "Name='pythonw.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like "*overlay*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
         $p = Start-Process pythonw -ArgumentList (Join-Path $projectDir "tools\overlay.py") -WindowStyle Hidden -PassThru
         $script:pidCache["Overlay"] = $p.Id
         $btnOverlay.Text = "Overlay: OFF"
@@ -147,19 +143,14 @@ $btnOverlay.Add_Click({
 })
 
 $btnStop.Add_Click({
-    $result = [System.Windows.Forms.MessageBox]::Show("Stop ALL processes?", "Confirm", "YesNo", "Warning")
-    if ($result -eq "Yes") {
-        foreach ($pid in $script:pidCache.Values) {
-            Stop-Process -Id $pid -Force -ErrorAction SilentlyContinue
-        }
-        $script:pidCache.Clear()
-        $btnOverlay.Text = "Overlay: ON"
-        $status.Text = "All stopped"
-        Update-Status
-    }
+    Get-CimInstance Win32_Process -Filter "Name='PbSdkConsole.exe' OR Name='python.exe' OR Name='pythonw.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like "*$projectDir*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    $script:pidCache.Clear()
+    if ($script:launcherJob) { Remove-Job $script:launcherJob -Force -ErrorAction SilentlyContinue; $script:launcherJob = $null }
+    $btnOverlay.Text = "Overlay: ON"
+    $status.Text = "All stopped"
+    Update-Status
 })
 
-# Таймер — ТОЛЬКО Get-Process по PID, БЕЗ WMI
 $timer = New-Object System.Windows.Forms.Timer
 $timer.Interval = 2000
 $timer.Add_Tick({
