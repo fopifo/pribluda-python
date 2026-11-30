@@ -1,0 +1,72 @@
+{
+  "format": 1,
+  "restore": {
+    "C:\\Users\\Public\\MI_CODES\\Qwen_coder\\bridge_src\\PbSdkConsole.csproj": {}
+  },
+  "projects": {
+    "C:\\Users\\Public\\MI_CODES\\Qwen_coder\\bridge_src\\PbSdkConsole.csproj": {
+      "version": "1.0.0",
+      "restore": {
+        "projectUniqueName": "C:\\Users\\Public\\MI_CODES\\Qwen_coder\\bridge_src\\PbSdkConsole.csproj",
+        "projectName": "PbSdkConsole",
+        "projectPath": "C:\\Users\\Public\\MI_CODES\\Qwen_coder\\bridge_src\\PbSdkConsole.csproj",
+        "packagesPath": "C:\\Users\\Николай Конев\\.nuget\\packages\\",
+        "outputPath": "C:\\Users\\Public\\MI_CODES\\Qwen_coder\\bridge_src\\obj\\",
+        "projectStyle": "PackageReference",
+        "configFilePaths": [
+          "C:\\Users\\Николай Конев\\AppData\\Roaming\\NuGet\\NuGet.Config"
+        ],
+        "originalTargetFrameworks": [
+          "net7.0-windows"
+        ],
+        "sources": {
+          "https://api.nuget.org/v3/index.json": {}
+        },
+        "frameworks": {
+          "net7.0-windows7.0": {
+            "targetAlias": "net7.0-windows",
+            "projectReferences": {}
+          }
+        },
+        "warningProperties": {
+          "warnAsError": [
+            "NU1605"
+          ]
+        }
+      },
+      "frameworks": {
+        "net7.0-windows7.0": {
+          "targetAlias": "net7.0-windows",
+          "dependencies": {
+            "PbSdk": {
+              "target": "Package",
+              "version": "[0.1.32, )"
+            }
+          },
+          "imports": [
+            "net461",
+            "net462",
+            "net47",
+            "net471",
+            "net472",
+            "net48",
+            "net481"
+          ],
+          "assetTargetFallback": true,
+          "warn": true,
+          "frameworkReferences": {
+            "Microsoft.NETCore.App": {
+              "privateAssets": "all"
+            }
+          },
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\7.0.410\\RuntimeIdentifierGraph.json"
+        }
+      },
+      "runtimes": {
+        "win-x64": {
+          "#import": []
+        }
+      }
+    }
+  }
+}
