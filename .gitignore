@@ -25,3 +25,8 @@ dump_output.md
 
 # Windows Recent
 Недавние
+
+# Build output
+bridge_src/bin/
+bridge_src/obj/
+*.log
