@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# Онлайн-агрегатор сущностей v6: фильтры cv и int_s, reject в отдельный файл.
 import json, os, time, statistics, sys
 
 ROOT = r"C:\Users\Public\MI_CODES\Qwen_coder"
@@ -13,6 +14,8 @@ BLOCK_MULT  = 50.0
 LOT_CAP     = 20000
 REFRESH     = 1.0
 MAX_ROWS    = 22
+CV_MAX      = 0.45
+INT_S_MIN   = 1.5
 
 def now_ms(): return int(time.time() * 1000)
 def today(): return time.strftime("%Y-%m-%d")
@@ -55,25 +58,25 @@ class Series:
         if len(self.ints) >= 4:
             m = statistics.mean(self.ints)
             if m > 0: cv = statistics.pstdev(self.ints) / m
-        
+
         tags = []
         if n >= 8 and len(set(self.prices)) <= 2: tags.append("iceberg")
         if cv is not None and cv < 0.2 and n >= 5: tags.append("twap")
         if n >= 50 and total >= 1000: tags.append("big")
-        
+
         next_ms = self.ll + int_ms
         span_min = max((self.tl - self.t0) / 60000.0, 1.0 / 60.0)
         return {
             "cluster_id": self.cid, "symbol": self.sym, "side": self.side,
             "n": n, "total_qty": round(total, 4), "avg_lot": round(avg, 4),
-            "lot_med": round(lot_med, 2), 
+            "lot_med": round(lot_med, 2),
             "lot_min": lot_min, "lot_max": lot_max,
             "price_first": self.prices[0], "lpp": self.prices[-1],
             "t_first": self.t0, "t_last": self.tl,
             "int_s": round(int_ms / 1000.0, 2), "jms_ms": round(jms, 1),
             "cv": None if cv is None else round(cv, 3),
             "vpm": round(total / span_min, 1),
-            "next_ms": next_ms, 
+            "next_ms": next_ms,
             "cd_s": round(max(0.0, (next_ms - now) / 1000.0), 1),
             "age_s": round((now - self.ll) / 1000.0, 1),
             "active": True, "tags": tags,
@@ -115,7 +118,7 @@ class Aggregator:
         ts = int(rec.get("timestamp") or now_ms())
         tloc = int(rec.get("_recv_ms") or now_ms())
         if not sym or price <= 0 or lot <= 0: return
-        
+
         self.observe(sym, lot)
         k = (sym, side)
         cur = self.active.get(k)
@@ -133,7 +136,18 @@ class Aggregator:
             reason = f"too_few_trades ({len(s.lots)} < {MIN_N})"
         elif self.blocked(s):
             reason = "blocked_by_volume (whale)"
-            
+        else:
+            cv = None
+            if len(s.ints) >= 4:
+                m = statistics.mean(s.ints)
+                if m > 0: cv = statistics.pstdev(s.ints) / m
+            if cv is not None and cv > CV_MAX:
+                reason = f"too_chaotic (cv {round(cv,3)} > {CV_MAX})"
+            else:
+                int_s = statistics.median(s.ints) / 1000.0 if s.ints else 0
+                if int_s < INT_S_MIN:
+                    reason = f"too_fast (int {round(int_s,1)}s < {INT_S_MIN}s)"
+
         if reason:
             snap["reject_reason"] = reason
             try:
@@ -161,8 +175,17 @@ class Aggregator:
         for s in self.active.values():
             if len(s.lots) < MIN_N or self.blocked(s):
                 continue
+            cv = None
+            if len(s.ints) >= 4:
+                m = statistics.mean(s.ints)
+                if m > 0: cv = statistics.pstdev(s.ints) / m
+            if cv is not None and cv > CV_MAX:
+                continue
+            int_s = statistics.median(s.ints) / 1000.0 if s.ints else 0
+            if int_s < INT_S_MIN:
+                continue
             keep.append(s.snapshot(now))
-            
+
         keep.sort(key=lambda r: -r["t_last"])
         return keep[:MAX_ROWS]
 
@@ -205,9 +228,12 @@ def follow(agg):
         time.sleep(REFRESH / 2.0)
 
 if __name__ == "__main__":
+    print(f"Entities aggregator v6: MIN_N={MIN_N}, CV_MAX={CV_MAX}, INT_S_MIN={INT_S_MIN}s")
+    print(f"Rejects -> {os.path.join(DATA, f'entities_rejected_{today()}.jsonl')}")
     agg = Aggregator()
     try:
         follow(agg)
     except KeyboardInterrupt:
         for s in list(agg.active.values()):
             agg.finalize(s)
+        print("Stop. Active series finalized.")
