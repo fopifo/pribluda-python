@@ -1,20 +1,8 @@
 # -*- coding: utf-8 -*-
-# Оверлей v2.8: полоска - всегда 10 равных ячеек поверх Привода.
-# В ячейке несколько тикеров (группа столбца). В пульте каждое окошко ячейки -
-# три строки, тикеры в столбик; в разметке на полоске тикеры тоже в столбик.
-# Редактирование: окошки в пульте ИЛИ двойной клик по ячейке полоски.
-# Робот проснулся у любого тикера группы - ячейка вспыхивает и показывает,
-# какой именно тикер жив (тикер, отсчёт в целых секундах, лот удара).
-# Цвет = направление: зелёный покупка, красный продажа. Двойной робот - две строки.
-# CD=0 без удара -> зачёркивание и пара миганий, дальше тускло; удар пришёл -> цикл;
-# робот умер -> ячейка скрыта.
-# Двигание/растягивание - СТРЕЛКАМИ из пульта: стрелки - 10 px, Shift - 1 px,
-# Ctrl+влево/вправо - ширина, Ctrl+вверх/вниз - высота.
-# Пульт: F9 - показать/скрыть. Всё хранится в data\overlay_layout.json.
 import json, os, time, ctypes
 import tkinter as tk
 
-ROOT   = r"C:\Users\Public\MI_CODES\dpNEW"
+ROOT   = r"C:\Users\Public\MI_CODES\Qwen_coder"
 DATA   = os.path.join(ROOT, "data")
 LIVE   = os.path.join(DATA, "entities_live.json")
 LAYOUT = os.path.join(DATA, "overlay_layout.json")
@@ -41,7 +29,6 @@ def load_live():
         return {"updated_ms": 0, "clusters": []}
 
 def parse_cell_text(raw):
-    """Тикеры одной ячейки: разделитель - любой пробел/перевод строки."""
     return [t.upper() for t in (raw or "").split() if t][:MAX_PER_CELL]
 
 def load_layout():
@@ -107,7 +94,6 @@ class Strip(tk.Toplevel):
                 lab.bind("<Double-Button-1>",
                          lambda e, ci=i, si=idx: self.app.open_cell_editor(si, ci))
             self.cells.append([buy, sell])
-        # Отдельные подписи для режима "Разметка": тикеры в столбик на всю ячейку
         self.guides = []
         for i in range(NSLOTS):
             g = tk.Label(self, font=FONT_GUIDE, anchor="nw", justify="left",
@@ -163,7 +149,7 @@ class Strip(tk.Toplevel):
 class App:
     def __init__(self):
         self.root = tk.Tk()
-        self.root.title("Оверлеи - пульт (F9)")
+        self.root.title("Overlay - pulpit (F9)")
         self.root.geometry("760x560")
         self.root.attributes("-topmost", True)
         self.lay = load_layout()
@@ -188,24 +174,23 @@ class App:
         self.vis = []
         for i, s in enumerate(self.strips):
             v = tk.BooleanVar(value=bool(self.lay["strips"][i].get("visible", True)))
-            cb = tk.Checkbutton(self.root, text="Полоска %d видима" % (i+1),
+            cb = tk.Checkbutton(self.root, text="Strip %d visible" % (i+1),
                                 variable=v,
                                 command=lambda i=i, v=v: self.on_vis(i, v))
             cb.grid(row=i, column=0, sticky="w", **pad)
             self.vis.append(v)
-        tk.Label(self.root, text="Активная полоска (управление стрелками):") \
+        tk.Label(self.root, text="Active strip (arrow control):") \
           .grid(row=4, column=0, sticky="w", **pad)
         self.sel_var = tk.IntVar(value=int(self.lay.get("sel", 0)))
         f = tk.Frame(self.root)
         f.grid(row=5, column=0, sticky="w", **pad)
-        for txt, val in (("Полоска 1", 0), ("Полоска 2", 1), ("нет", -1)):
+        for txt, val in (("Strip 1", 0), ("Strip 2", 1), ("none", -1)):
             tk.Radiobutton(f, text=txt, variable=self.sel_var, value=val,
                            command=self.on_sel).pack(side="left", padx=6)
-        # Десять окошек-столбиков на каждую полоску: до 3 тикеров, по одному на строку
         self.cell_boxes = []
         for i, s in enumerate(self.strips):
             tk.Label(self.root,
-                     text="Полоска %d, ячейки 1-10 (тикеры в столбик):" % (i+1)) \
+                     text="Strip %d, cells 1-10 (tickers in columns):" % (i+1)) \
               .grid(row=6+i*2, column=0, sticky="w", **pad)
             row = tk.Frame(self.root)
             row.grid(row=7+i*2, column=0, sticky="w", **pad)
@@ -219,22 +204,22 @@ class App:
                 boxes.append(b)
             self.cell_boxes.append(boxes)
         self.guide_var = tk.BooleanVar(value=bool(self.lay.get("guide", False)))
-        tk.Checkbutton(self.root, text="Разметка (видны все ячейки, для подгонки)",
+        tk.Checkbutton(self.root, text="Layout mode (all cells visible for setup)",
                        variable=self.guide_var, command=self.on_guide) \
           .grid(row=10, column=0, sticky="w", **pad)
-        tk.Label(self.root, text="Прозрачность полосок:") \
+        tk.Label(self.root, text="Strip transparency:") \
           .grid(row=11, column=0, sticky="w", **pad)
         sc = tk.Scale(self.root, from_=0.2, to=1.0, resolution=0.05,
                       orient="horizontal", length=300, command=self.on_alpha)
         sc.set(self.alpha)
         sc.grid(row=12, column=0, sticky="we", **pad)
         tk.Label(self.root,
-                 text="F9 - показать/скрыть пульт.\n"
-                      "Активную полоску двигают СТРЕЛКИ (по 10 px),\n"
-                      "Shift+стрелки - по 1 px,\n"
-                      "Ctrl+стрелки - размер (влево/вправо ширина, вверх/вниз высота).\n"
-                      "Правка тикеров: окошки здесь ИЛИ двойной клик по ячейке полоски.\n"
-                      "Настройки сохраняются автоматически.") \
+                 text="F9 - show/hide pulpit.\n"
+                      "Active strip moves with ARROWS (10 px),\n"
+                      "Shift+arrows - 1 px,\n"
+                      "Ctrl+arrows - resize (left/right width, up/down height).\n"
+                      "Edit tickers: boxes here OR double-click cell on strip.\n"
+                      "Settings save automatically.") \
           .grid(row=13, column=0, sticky="w", **pad)
         self.on_sel()
 
@@ -250,10 +235,10 @@ class App:
             self._editor.destroy()
         top = tk.Toplevel(self.root)
         self._editor = top
-        top.title("Ячейка %d - полоска %d" % (ci+1, si+1))
+        top.title("Cell %d - strip %d" % (ci+1, si+1))
         top.attributes("-topmost", True)
         top.resizable(False, False)
-        tk.Label(top, text="Тикеры ячейки %d полоски %d (по одному в строке):"
+        tk.Label(top, text="Tickers cell %d strip %d (one per line):"
                  % (ci+1, si+1)).pack(padx=10, pady=(10, 2))
         e = tk.Entry(top, width=34, font=("Consolas", 11, "bold"))
         e.insert(0, " ".join(self.strips[si].cells_grp[ci]))
@@ -268,15 +253,11 @@ class App:
             top.destroy()
         e.bind("<Return>", apply)
         e.bind("<FocusOut>", apply)
-        tk.Button(top, text="Готово", command=apply).pack(pady=(2, 10))
+        tk.Button(top, text="OK", command=apply).pack(pady=(2, 10))
         e.focus_set()
 
     def on_sel(self):
         self.lay["sel"] = self.sel_var.get()
-        for i, st in enumerate(self.strips):
-            for g in st.guides:
-                if st.idx == self.sel_var.get():
-                    pass
         self.schedule_save()
 
     def on_guide(self):
@@ -318,7 +299,7 @@ class App:
 
     def hotkey_loop(self):
         u = ctypes.windll.user32
-        combo = (u.GetAsyncKeyState(0x78) & 0x8000)   # F9
+        combo = (u.GetAsyncKeyState(0x78) & 0x8000)
         if combo and not self._hk:
             self._hk = True
             if self.root.state() in ("withdrawn", "iconic"):
@@ -345,8 +326,8 @@ class App:
                 new = set()
         if sel in (0, 1) and new:
             s = self.strips[sel]
-            fine = down(0x10)      # Shift
-            ctrl = down(0x11)      # Ctrl
+            fine = down(0x10)
+            ctrl = down(0x11)
             step = 1 if fine else 10
             for vk in new:
                 if ctrl:
@@ -456,6 +437,6 @@ class App:
             cell.place(x=int(i*cw), y=int(row*ch), width=int(cw), height=int(ch))
 
 if __name__ == "__main__":
-    print("Оверлей v2.8: 10 ячеек; в пульте тикеры в столбик, по 3 строки на ячейку.")
-    print("Правка: окошки в пульте ИЛИ двойной клик по ячейке полоски.")
+    print("Overlay v2.8: 10 cells; tickers in columns, 3 lines per cell.")
+    print("Edit: boxes in pulpit OR double-click cell on strip.")
     App()
