@@ -1,4 +1,4 @@
-Add-Type -AssemblyName System.Windows.Forms
+﻿Add-Type -AssemblyName System.Windows.Forms
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
 $projectDir = "C:\Users\Public\MI_CODES\Qwen_coder"
@@ -79,7 +79,8 @@ $services = @(
     @{ Name = "TW Server";           Exe = "tw_server.py" },
     @{ Name = "Snapshot Positions";  Exe = "snapshot_positions.py" },
     @{ Name = "Entities Aggregator"; Exe = "entities_aggregator.py" },
-    @{ Name = "Overlay";             Exe = "overlay.py" }
+    @{ Name = "Overlay";             Exe = "overlay.py" },
+    @{ Name = "MAX Bot";             Exe = "bot.py" }
 )
 
 $script:pidCache = @{}
@@ -128,13 +129,14 @@ function Update-Status {
     $obKb = if (Test-Path $obFile) { [math]::Round((Get-Item $obFile).Length / 1KB, 1) } else { 0 }
     $twCnt = Get-FastLineCount $twFile
     $anCnt = Get-FastLineCount $anFile
+    $snapCount = @(Get-ChildItem -Path (Join-Path $projectDir "data\positions_$($today)_*.json") -ErrorAction SilentlyContinue).Count
 
     $liveClusters = 0
     if (Test-Path $lvFile) {
         try {
             $raw = Get-Content $lvFile -Raw
             if ($raw -match '"clusters":\[(.+)\]') {
-                $liveClusters = ([regex]::Matches($raw, '"cid"')).Count
+                $liveClusters = ([regex]::Matches($raw, '"cluster_id"')).Count
             }
         } catch {}
     }
@@ -154,7 +156,8 @@ function Update-Status {
         switch ($p.Name) {
             "PbSdk Bridge"        { $extra = "(Trades: ${trKb}KB | Book: ${obKb}KB)" }
             "TW Server"           { $extra = "(TW: $twCnt | Ani: $anCnt)" }
-            "Entities Aggregator" { $extra = "(Active series: $liveClusters)" }
+            "Entities Aggregator" { $extra = "(Active clusters: $liveClusters)" }
+            "Snapshot Positions"  { $extra = "(Saved today: $snapCount)" }
         }
         $list.Items.Add(("{0} {1,-21} {2}" -f $icon, $p.Name, $extra))
     }
@@ -215,6 +218,10 @@ $btnStart.Add_Click({
     if (-not $script:pidCache["Overlay"]) {
         $p5 = Start-Process pythonw -WorkingDirectory $projectDir -ArgumentList "tools\overlay.py" -WindowStyle Hidden -PassThru
         $script:pidCache["Overlay"] = $p5.Id
+    }
+    if (-not $script:pidCache["MAX Bot"]) {
+        $p6 = Start-Process pythonw -WorkingDirectory $projectDir -ArgumentList "bot.py" -WindowStyle Hidden -PassThru
+        $script:pidCache["MAX Bot"] = $p6.Id
     }
 
     Open-ChromeTabs $false
