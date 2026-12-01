@@ -85,7 +85,7 @@ class Aggregator:
         self.seq = {}
         self.lot_hist = {}
         self.t_start = now_ms()
-        self.out_path = os.path.join(DATA, f"entities_{today()}.jsonl")`n        self.rej_path = os.path.join(DATA, "entities_rejects.jsonl")
+        self.out_path = os.path.join(DATA, f"entities_{today()}.jsonl")
         self.rej_path = os.path.join(DATA, f"entities_rejected_{today()}.jsonl")
 
     def next_cid(self, sym, side):
