@@ -81,6 +81,7 @@ class Aggregator:
         self.lot_hist = {}
         self.t_start = now_ms()
         self.out_path = os.path.join(DATA, f"entities_{today()}.jsonl")
+        self.rej_path = os.path.join(DATA, f"entities_rejected_{today()}.jsonl")
 
     def next_cid(self, sym, side):
         k = (sym, side)
@@ -124,9 +125,24 @@ class Aggregator:
             self.active[k] = Series(self.next_cid(sym, side), sym, side, ts, price, lot, tloc)
 
     def finalize(self, s):
-        if len(s.lots) < MIN_N or self.blocked(s):
-            return
+        reason = None
+        if len(s.lots) < MIN_N:
+            reason = f"too_few_trades ({len(s.lots)} < {MIN_N})"
+        elif self.blocked(s):
+            reason = "blocked_by_volume (whale)"
+
         snap = s.snapshot(now_ms())
+
+        if reason:
+            snap["reject_reason"] = reason
+            line = json.dumps(snap, ensure_ascii=False)
+            try:
+                with open(self.rej_path, "a", encoding="utf-8") as f:
+                    f.write(line + "\n")
+            except OSError:
+                pass
+            return
+
         line = json.dumps(snap, ensure_ascii=False)
         try:
             with open(self.out_path, "a", encoding="utf-8") as f:
