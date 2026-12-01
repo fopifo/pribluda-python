@@ -48,6 +48,14 @@ $btnStart.Location = New-Object System.Drawing.Point(10, 315)
 $btnStart.Size = New-Object System.Drawing.Size(130, 35)
 $form.Controls.Add($btnStart)
 
+$btnRadar = New-Object System.Windows.Forms.Button
+$btnRadar.Text = "Open Radar"
+$btnRadar.Location = New-Object System.Drawing.Point(148, 315)
+$btnRadar.Size = New-Object System.Drawing.Size(130, 35)
+$btnRadar.Add_Click({
+    Start-Process pythonw -WorkingDirectory $projectDir -ArgumentList "tools\radar.py" -WindowStyle Hidden
+})
+$form.Controls.Add($btnRadar)
 $btnChrome = New-Object System.Windows.Forms.Button
 $btnChrome.Text = "Chrome Tabs"
 $btnChrome.Location = New-Object System.Drawing.Point(148, 315)
