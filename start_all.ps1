@@ -1,4 +1,5 @@
-﻿Add-Type -AssemblyName System.Windows.Forms
+
+Add-Type -AssemblyName System.Windows.Forms
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
 $projectDir = "C:\Users\Public\MI_CODES\Qwen_coder"
@@ -17,27 +18,22 @@ if (Test-Path ".env") {
     }
 }
 
-$chromePath = "C:\Program Files\Google\Chrome\Application\chrome.exe"
-if (-not (Test-Path $chromePath)) {
-    $chromePath = "C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"
-}
-
 $form = New-Object System.Windows.Forms.Form
-$form.Text = "Pribluda Control Panel (Optimized)"
-$form.Size = New-Object System.Drawing.Size(580, 440)
+$form.Text = "Pribluda Control Panel"
+$form.Size = New-Object System.Drawing.Size(700, 460)
 $form.StartPosition = "CenterScreen"
 $form.TopMost = $true
 
 $list = New-Object System.Windows.Forms.ListBox
 $list.Location = New-Object System.Drawing.Point(10, 10)
-$list.Size = New-Object System.Drawing.Size(545, 250)
+$list.Size = New-Object System.Drawing.Size(665, 250)
 $list.Font = New-Object System.Drawing.Font("Consolas", 9.5)
 $form.Controls.Add($list)
 
 $lblStats = New-Object System.Windows.Forms.Label
 $lblStats.Text = "Stats: waiting for start..."
 $lblStats.Location = New-Object System.Drawing.Point(10, 268)
-$lblStats.Size = New-Object System.Drawing.Size(545, 36)
+$lblStats.Size = New-Object System.Drawing.Size(665, 36)
 $lblStats.Font = New-Object System.Drawing.Font("Consolas", 9)
 $lblStats.ForeColor = [System.Drawing.Color]::DarkBlue
 $form.Controls.Add($lblStats)
@@ -45,40 +41,42 @@ $form.Controls.Add($lblStats)
 $btnStart = New-Object System.Windows.Forms.Button
 $btnStart.Text = "Start All"
 $btnStart.Location = New-Object System.Drawing.Point(10, 315)
-$btnStart.Size = New-Object System.Drawing.Size(130, 35)
+$btnStart.Size = New-Object System.Drawing.Size(125, 35)
 $form.Controls.Add($btnStart)
 
 $btnRadar = New-Object System.Windows.Forms.Button
-$btnRadar.Text = "Open Radar"
-$btnRadar.Location = New-Object System.Drawing.Point(148, 315)
-$btnRadar.Size = New-Object System.Drawing.Size(130, 35)
+$btnRadar.Text = "Radar"
+$btnRadar.Location = New-Object System.Drawing.Point(142, 315)
+$btnRadar.Size = New-Object System.Drawing.Size(125, 35)
 $btnRadar.Add_Click({
     Start-Process pythonw -WorkingDirectory $projectDir -ArgumentList "tools\radar.py" -WindowStyle Hidden
 })
 $form.Controls.Add($btnRadar)
-$btnChrome = New-Object System.Windows.Forms.Button
-$btnChrome.Text = "Chrome Tabs"
-$btnChrome.Location = New-Object System.Drawing.Point(148, 315)
-$btnChrome.Size = New-Object System.Drawing.Size(130, 35)
-$form.Controls.Add($btnChrome)
 
 $btnOverlay = New-Object System.Windows.Forms.Button
 $btnOverlay.Text = "Overlay: Toggle"
-$btnOverlay.Location = New-Object System.Drawing.Point(286, 315)
-$btnOverlay.Size = New-Object System.Drawing.Size(130, 35)
+$btnOverlay.Location = New-Object System.Drawing.Point(274, 315)
+$btnOverlay.Size = New-Object System.Drawing.Size(125, 35)
 $form.Controls.Add($btnOverlay)
 
 $btnStop = New-Object System.Windows.Forms.Button
 $btnStop.Text = "STOP ALL"
-$btnStop.Location = New-Object System.Drawing.Point(424, 315)
-$btnStop.Size = New-Object System.Drawing.Size(131, 35)
+$btnStop.Location = New-Object System.Drawing.Point(406, 315)
+$btnStop.Size = New-Object System.Drawing.Size(125, 35)
 $btnStop.BackColor = [System.Drawing.Color]::LightCoral
 $form.Controls.Add($btnStop)
+
+$btnBridgeStop = New-Object System.Windows.Forms.Button
+$btnBridgeStop.Text = "Bridge: Stop"
+$btnBridgeStop.Location = New-Object System.Drawing.Point(538, 315)
+$btnBridgeStop.Size = New-Object System.Drawing.Size(125, 35)
+$btnBridgeStop.BackColor = [System.Drawing.Color]::Khaki
+$form.Controls.Add($btnBridgeStop)
 
 $status = New-Object System.Windows.Forms.Label
 $status.Text = "Ready"
 $status.Location = New-Object System.Drawing.Point(10, 362)
-$status.Size = New-Object System.Drawing.Size(545, 25)
+$status.Size = New-Object System.Drawing.Size(665, 25)
 $status.Font = New-Object System.Drawing.Font("Segoe UI", 9)
 $form.Controls.Add($status)
 
@@ -91,31 +89,6 @@ $services = @(
 )
 
 $script:pidCache = @{}
-$script:lineCache = @{}
-
-function Get-FastLineCount($path) {
-    if (-not (Test-Path $path)) { return 0 }
-    $fi = Get-Item $path
-    $len = $fi.Length
-    if ($len -eq 0) { return 0 }
-    $cached = $script:lineCache[$path]
-    if ($cached -and $cached.Len -eq $len) { return $cached.Cnt }
-    $cnt = 0
-    $sr = [System.IO.File]::OpenText($path)
-    try {
-        while ($null -ne $sr.ReadLine()) { $cnt++ }
-    } finally {
-        $sr.Dispose()
-    }
-    $script:lineCache[$path] = @{ Len = $len; Cnt = $cnt }
-    return $cnt
-}
-
-function Open-ChromeTabs([bool]$openAll) {
-    $url = "https://status.tbank.ru/?mirror=hidden"
-    if (-not (Test-Path $chromePath)) { Start-Process $url; return }
-    Start-Process $chromePath -ArgumentList "--disable-background-timer-throttling", $url
-}
 
 function Update-Status {
     $today = Get-Date -Format "yyyy-MM-dd"
@@ -137,8 +110,6 @@ function Update-Status {
         } catch {}
     }
 
-    $chromeCnt = @(Get-Process -Name "chrome" -ErrorAction SilentlyContinue).Count
-
     $list.BeginUpdate()
     $list.Items.Clear()
     foreach ($p in $services) {
@@ -156,12 +127,10 @@ function Update-Status {
         }
         $list.Items.Add(("{0} {1,-21} {2}" -f $icon, $p.Name, $extra))
     }
-    $chIcon = if ($chromeCnt -gt 0) { "[OK]" } else { "[--]" }
-    $list.Items.Add(("{0} {1,-21} (Processes: {2})" -f $chIcon, "Google Chrome", $chromeCnt))
     $list.EndUpdate()
 
     $lblStats.Text = "Data ($today): Trades ${trKb} KB | Book ${obKb} KB`r`nLive clusters=$liveClusters"
-    $status.Text = "Updated: $(Get-Date -Format 'HH:mm:ss') (Low-CPU mode)"
+    $status.Text = "Updated: $(Get-Date -Format 'HH:mm:ss')"
 }
 
 function Build-PidCache {
@@ -170,11 +139,18 @@ function Build-PidCache {
         $_.Name -eq "PbSdkConsole.exe" -or $_.Name -eq "python.exe" -or $_.Name -eq "pythonw.exe"
     }
     foreach ($pr in $procs) {
-        if (-not $pr.CommandLine) { continue }
         foreach ($p in $services) {
-            if ($pr.CommandLine -like "*$($p.Exe)*" -and $pr.CommandLine -like "*$projectDir*") {
-                if (-not $script:pidCache.ContainsKey($p.Name)) {
-                    $script:pidCache[$p.Name] = $pr.ProcessId
+            if ($p.Name -eq "PbSdk Bridge") {
+                if ($pr.Name -eq "PbSdkConsole.exe") {
+                    if (-not $script:pidCache.ContainsKey($p.Name)) {
+                        $script:pidCache[$p.Name] = $pr.ProcessId
+                    }
+                }
+            } else {
+                if ($pr.CommandLine -and $pr.CommandLine -like "*$($p.Exe)*" -and $pr.CommandLine -like "*$projectDir*") {
+                    if (-not $script:pidCache.ContainsKey($p.Name)) {
+                        $script:pidCache[$p.Name] = $pr.ProcessId
+                    }
                 }
             }
         }
@@ -214,17 +190,10 @@ $btnStart.Add_Click({
         $script:pidCache["MAX Bot"] = $p6.Id
     }
 
-    Open-ChromeTabs $false
     Start-Sleep -Milliseconds 800
     Update-Status
     $btnStart.Enabled = $true
     $status.Text = "All services running"
-})
-
-$btnChrome.Add_Click({
-    Open-ChromeTabs $true
-    $status.Text = "Chrome tabs opened"
-    Update-Status
 })
 
 $btnOverlay.Add_Click({
@@ -243,14 +212,42 @@ $btnOverlay.Add_Click({
 
 $btnStop.Add_Click({
     foreach ($key in @($script:pidCache.Keys)) {
+        if ($key -eq "PbSdk Bridge") { continue }
         $idToStop = $script:pidCache[$key]
         if ($idToStop) { Stop-Process -Id $idToStop -Force -ErrorAction SilentlyContinue }
     }
-Get-CimInstance Win32_Process -Filter "Name='PbSdkConsole.exe' OR Name='python.exe' OR Name='pythonw.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like "$projectDir" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-$script:pidCache.Clear()
-$status.Text = "All Pribluda services stopped (Chrome kept open)"
-Update-Status
+    Get-CimInstance Win32_Process -Filter "Name='python.exe' OR Name='pythonw.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like "*$projectDir*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    foreach ($key in @($script:pidCache.Keys)) {
+        if ($key -ne "PbSdk Bridge") { $script:pidCache.Remove($key) }
+    }
+    $status.Text = "All python services stopped (bridge kept running)"
+    Update-Status
 })
+
+$btnBridgeStop.Add_Click({
+    $bridgePid = $script:pidCache["PbSdk Bridge"]
+    if (-not $bridgePid) {
+        $procs = Get-CimInstance Win32_Process -Filter "Name='PbSdkConsole.exe'" -ErrorAction SilentlyContinue
+        if ($procs) { $bridgePid = $procs[0].ProcessId }
+    }
+    if (-not $bridgePid) {
+        $status.Text = "Bridge not running"
+        return
+    }
+    $ans = [System.Windows.Forms.MessageBox]::Show(
+        "Stop PbSdk Bridge (pid=$bridgePid)?`nLive data flow will stop.",
+        "Bridge: Stop",
+        [System.Windows.Forms.MessageBoxButtons]::YesNo,
+        [System.Windows.Forms.MessageBoxIcon]::Warning
+    )
+    if ($ans -eq [System.Windows.Forms.DialogResult]::Yes) {
+        Stop-Process -Id $bridgePid -Force -ErrorAction SilentlyContinue
+        $script:pidCache.Remove("PbSdk Bridge")
+        $status.Text = "Bridge stopped"
+        Update-Status
+    }
+})
+
 $timer = New-Object System.Windows.Forms.Timer
 $timer.Interval = 5000
 $timer.Add_Tick({ Update-Status })
@@ -259,5 +256,3 @@ $form.Add_FormClosed({ $timer.Stop() })
 Build-PidCache
 Update-Status
 [void]$form.ShowDialog()
-
-
