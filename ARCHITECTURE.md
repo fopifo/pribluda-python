@@ -69,12 +69,15 @@ PbSdkConsole.exe -> файлы моста
 - radar: полная информация по кластеру (все поля), без усложнения кода.
 - Защита от устаревших данных: overlay/radar не показывают entities_live_interval.json, если updated_ms старше 10 сек.
 
-## Пульт: Challenger On/Off
-- Кнопка "Challenger: ON/OFF" в start_all.ps1.
-- Состояние хранится в detector_settings.json (challenger_enabled).
-- При Start All challenger запускается только если enabled и файл tools\detector_interval.py существует.
-- Кнопка управляет только challenger; baseline и мост не трогает.
-- STOP ALL гасит python-службы (включая challenger), мост остаётся.
+## Пульт: кнопки
+- Start All — поднимает всё, чего не хватает: мост + python-скрипты (snapshot, aggregator, overlay, MAX bot) + challenger (если enabled и файл есть).
+- STOP Scripts — гасит только python-скрипты (включая challenger). Мост не трогает.
+- Bridge: Start — поднимает только мост (если не запущен).
+- Bridge: Stop — останавливает только мост (с подтверждением).
+- Radar — открывает окно радара.
+- Overlay: Toggle — включает/выключает overlay.
+- Challenger: ON/OFF — включает/выключает challenger, состояние в detector_settings.json.
+- STOP Scripts и Start All мост не убивают; мост управляется только Bridge: Start / Bridge: Stop.
 
 ## Что не трогать
 Мост (PbSdkConsole.exe, connectors/bridge/*), .env, core/* без нужды, поисковое ядро без решения.

@@ -60,9 +60,30 @@ $btnStart.Location = New-Object System.Drawing.Point(10, 315)
 $btnStart.Size = New-Object System.Drawing.Size(125, 35)
 $form.Controls.Add($btnStart)
 
+$btnStop = New-Object System.Windows.Forms.Button
+$btnStop.Text = "STOP Scripts"
+$btnStop.Location = New-Object System.Drawing.Point(142, 315)
+$btnStop.Size = New-Object System.Drawing.Size(125, 35)
+$btnStop.BackColor = [System.Drawing.Color]::LightCoral
+$form.Controls.Add($btnStop)
+
+$btnBridgeStart = New-Object System.Windows.Forms.Button
+$btnBridgeStart.Text = "Bridge: Start"
+$btnBridgeStart.Location = New-Object System.Drawing.Point(274, 315)
+$btnBridgeStart.Size = New-Object System.Drawing.Size(125, 35)
+$btnBridgeStart.BackColor = [System.Drawing.Color]::LightGreen
+$form.Controls.Add($btnBridgeStart)
+
+$btnBridgeStop = New-Object System.Windows.Forms.Button
+$btnBridgeStop.Text = "Bridge: Stop"
+$btnBridgeStop.Location = New-Object System.Drawing.Point(406, 315)
+$btnBridgeStop.Size = New-Object System.Drawing.Size(125, 35)
+$btnBridgeStop.BackColor = [System.Drawing.Color]::Khaki
+$form.Controls.Add($btnBridgeStop)
+
 $btnRadar = New-Object System.Windows.Forms.Button
 $btnRadar.Text = "Radar"
-$btnRadar.Location = New-Object System.Drawing.Point(142, 315)
+$btnRadar.Location = New-Object System.Drawing.Point(538, 315)
 $btnRadar.Size = New-Object System.Drawing.Size(125, 35)
 $btnRadar.Add_Click({
     Start-Process pythonw -WorkingDirectory $projectDir -ArgumentList "tools\radar.py" -WindowStyle Hidden
@@ -71,27 +92,13 @@ $form.Controls.Add($btnRadar)
 
 $btnOverlay = New-Object System.Windows.Forms.Button
 $btnOverlay.Text = "Overlay: Toggle"
-$btnOverlay.Location = New-Object System.Drawing.Point(274, 315)
+$btnOverlay.Location = New-Object System.Drawing.Point(10, 355)
 $btnOverlay.Size = New-Object System.Drawing.Size(125, 35)
 $form.Controls.Add($btnOverlay)
 
-$btnStop = New-Object System.Windows.Forms.Button
-$btnStop.Text = "STOP ALL"
-$btnStop.Location = New-Object System.Drawing.Point(406, 315)
-$btnStop.Size = New-Object System.Drawing.Size(125, 35)
-$btnStop.BackColor = [System.Drawing.Color]::LightCoral
-$form.Controls.Add($btnStop)
-
-$btnBridgeStop = New-Object System.Windows.Forms.Button
-$btnBridgeStop.Text = "Bridge: Stop"
-$btnBridgeStop.Location = New-Object System.Drawing.Point(538, 315)
-$btnBridgeStop.Size = New-Object System.Drawing.Size(125, 35)
-$btnBridgeStop.BackColor = [System.Drawing.Color]::Khaki
-$form.Controls.Add($btnBridgeStop)
-
 $btnChallenger = New-Object System.Windows.Forms.Button
 $btnChallenger.Text = "Challenger: OFF"
-$btnChallenger.Location = New-Object System.Drawing.Point(10, 355)
+$btnChallenger.Location = New-Object System.Drawing.Point(142, 355)
 $btnChallenger.Size = New-Object System.Drawing.Size(250, 35)
 $form.Controls.Add($btnChallenger)
 
@@ -242,20 +249,6 @@ $btnStart.Add_Click({
     $status.Text = "All services running"
 })
 
-$btnOverlay.Add_Click({
-    $ovPid = $script:pidCache["Overlay"]
-    if ($ovPid -and (Get-Process -Id $ovPid -ErrorAction SilentlyContinue)) {
-        Stop-Process -Id $ovPid -Force -ErrorAction SilentlyContinue
-        $script:pidCache.Remove("Overlay")
-        $status.Text = "Overlay stopped"
-    } else {
-        $p = Start-Process pythonw -WorkingDirectory $projectDir -ArgumentList "tools\overlay.py" -WindowStyle Hidden -PassThru
-        $script:pidCache["Overlay"] = $p.Id
-        $status.Text = "Overlay started"
-    }
-    Update-Status
-})
-
 $btnStop.Add_Click({
     foreach ($key in @($script:pidCache.Keys)) {
         if ($key -eq "PbSdk Bridge") { continue }
@@ -267,7 +260,26 @@ $btnStop.Add_Click({
     foreach ($key in @($script:pidCache.Keys)) {
         if ($key -ne "PbSdk Bridge") { $script:pidCache.Remove($key) }
     }
-    $status.Text = "All python services stopped (bridge kept running)"
+    $status.Text = "All python scripts stopped (bridge kept running)"
+    Update-Status
+})
+
+$btnBridgeStart.Add_Click({
+    Build-PidCache
+    if ($script:pidCache["PbSdk Bridge"]) {
+        $status.Text = "Bridge already running"
+        Update-Status
+        return
+    }
+    $bridgeExe = Join-Path $projectDir "bridge_src\bin\Release\net7.0-windows\win-x64\PbSdkConsole.exe"
+    if (-not (Test-Path $bridgeExe)) {
+        $status.Text = "Bridge exe not found"
+        return
+    }
+    $p = Start-Process -FilePath $bridgeExe -WorkingDirectory $projectDir -WindowStyle Hidden -PassThru
+    $script:pidCache["PbSdk Bridge"] = $p.Id
+    Start-Sleep -Milliseconds 400
+    $status.Text = "Bridge started"
     Update-Status
 })
 
@@ -293,6 +305,20 @@ $btnBridgeStop.Add_Click({
         $status.Text = "Bridge stopped"
         Update-Status
     }
+})
+
+$btnOverlay.Add_Click({
+    $ovPid = $script:pidCache["Overlay"]
+    if ($ovPid -and (Get-Process -Id $ovPid -ErrorAction SilentlyContinue)) {
+        Stop-Process -Id $ovPid -Force -ErrorAction SilentlyContinue
+        $script:pidCache.Remove("Overlay")
+        $status.Text = "Overlay stopped"
+    } else {
+        $p = Start-Process pythonw -WorkingDirectory $projectDir -ArgumentList "tools\overlay.py" -WindowStyle Hidden -PassThru
+        $script:pidCache["Overlay"] = $p.Id
+        $status.Text = "Overlay started"
+    }
+    Update-Status
 })
 
 $btnChallenger.Add_Click({
