@@ -45,9 +45,6 @@ FUNDING_CHECK_SEC = 60
 FUNDING_RETRY_SEC = 1800
 _funding_state = {"last_update_date": None, "clearing_done_date": None, "next_retry_ts": 0}
 
-TW_WATCHDOG_SILENT_SEC = 120
-TW_WATCHDOG_COOLDOWN_SEC = 600
-_tw_watchdog_state = {"last_alert_ts": 0}
 
 TRADE_CONFIG = {
     "MTLR":      {"lots": [1, 99, 100, 200, 300, 500], "label": "🎯 MTLR"},
@@ -416,36 +413,6 @@ async def funding_updater(session):
         except Exception as e:
             print(f"[FUNDING] updater error: {e}")
         await asyncio.sleep(FUNDING_CHECK_SEC)
-
-async def tw_watchdog(session):
-    while True:
-        try:
-            now_dt = datetime.now(MSK)
-            if 10 <= now_dt.hour < 19 or (now_dt.hour == 19 and now_dt.minute == 0):
-                today = now_dt.date().isoformat()
-                fname = f"tw_robots_{today}.jsonl"
-                fpath = DATA_DIR / fname
-                is_silent = False
-                if not fpath.exists():
-                    is_silent = True
-                else:
-                    age = time.time() - os.path.getmtime(fpath)
-                    if age > TW_WATCHDOG_SILENT_SEC:
-                        is_silent = True
-                if is_silent and (time.time() - _tw_watchdog_state["last_alert_ts"]) > TW_WATCHDOG_COOLDOWN_SEC:
-                    msg = (
-                        "⚠️ **Внимание: T-Widgets не пишет роботов!**\n\n"
-                        "Проверьте:\n"
-                        "1. Браузер открыт с вкладкой терминала.\n"
-                        "2. Расширение 'Pribluda TW Intercept' включено.\n"
-                        "3. Нажата кнопка 'Разрешить' при запросе доступа.\n\n"
-                        "Без этого эталон для детектора не собирается."
-                    )
-                    await send_message(session, msg, user_id=OWNER_ID)
-                    _tw_watchdog_state["last_alert_ts"] = time.time()
-        except Exception as e:
-            print(f"[TW WATCHDOG ERROR] {e}")
-        await asyncio.sleep(60)
 
 async def api_get(session, path, params=None):
     async with session.get(BASE_URL + path, headers=HEADERS, params=params) as resp:
@@ -973,7 +940,6 @@ async def main():
             asyncio.create_task(monitor_mtlr_spread(session_moex))
             asyncio.create_task(watchdog_bridge(session_max))
             asyncio.create_task(funding_updater(session_max))
-            asyncio.create_task(tw_watchdog(session_max))
             if SPOOF_ENABLED: asyncio.create_task(monitor_spoof(session_max))
             print(f"✅ Бот запущен v3.34 (PnL фьючерсов исправлен через фолбэк-множитель).")
             marker = None
