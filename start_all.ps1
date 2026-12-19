@@ -84,7 +84,6 @@ $form.Controls.Add($status)
 
 $services = @(
     @{ Name = "PbSdk Bridge";        Exe = "PbSdkConsole.exe" },
-    @{ Name = "TW Server";           Exe = "tw_server.py" },
     @{ Name = "Snapshot Positions";  Exe = "snapshot_positions.py" },
     @{ Name = "Entities Aggregator"; Exe = "entities_aggregator.py" },
     @{ Name = "Overlay";             Exe = "overlay.py" },
@@ -113,30 +112,19 @@ function Get-FastLineCount($path) {
 }
 
 function Open-ChromeTabs([bool]$openAll) {
-    if (-not (Test-Path $chromePath)) {
-        Start-Process "http://127.0.0.1:8765/bridge.html"
-        return
-    }
-    $chromeRunning = @(Get-Process -Name "chrome" -ErrorAction SilentlyContinue).Count -gt 0
-    if (-not $chromeRunning -or $openAll) {
-        Start-Process $chromePath -ArgumentList "--disable-background-timer-throttling", "http://127.0.0.1:8765/bridge.html", ("https://" + "status.tbank.ru/?mirror=hidden"), "https://aniscan.ru"
-    } else {
-        $bridgeOpen = Get-Process chrome -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -match "bridge" -or $_.MainWindowTitle -match "127.0.0.1:8765" }`r`n        if (-not $bridgeOpen) {`r`n            $chk = Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" | Where-Object { $_.CommandLine -match '127.0.0.1:8765' }; if (-not $chk) { Start-Process $chromePath -ArgumentList "http://127.0.0.1:8765/bridge.html" }`r`n        }
-    }
+    $url = "https://status.tbank.ru/?mirror=hidden"
+    if (-not (Test-Path $chromePath)) { Start-Process $url; return }
+    Start-Process $chromePath -ArgumentList "--disable-background-timer-throttling", $url
 }
 
 function Update-Status {
     $today = Get-Date -Format "yyyy-MM-dd"
     $trFile = Join-Path $projectDir "data\pbsdk_trades_$today.jsonl"
     $obFile = Join-Path $projectDir "data\orderbook_$today.jsonl"
-    $twFile = Join-Path $projectDir "data\tw_robots_$today.jsonl"
-    $anFile = Join-Path $projectDir "data\aniscan_robots_$today.jsonl"
     $lvFile = Join-Path $projectDir "data\entities_live.json"
 
     $trKb = if (Test-Path $trFile) { [math]::Round((Get-Item $trFile).Length / 1KB, 1) } else { 0 }
     $obKb = if (Test-Path $obFile) { [math]::Round((Get-Item $obFile).Length / 1KB, 1) } else { 0 }
-    $twCnt = Get-FastLineCount $twFile
-    $anCnt = Get-FastLineCount $anFile
     $snapCount = @(Get-ChildItem -Path (Join-Path $projectDir "data\positions_$($today)_*.json") -ErrorAction SilentlyContinue).Count
 
     $liveClusters = 0
@@ -163,7 +151,6 @@ function Update-Status {
         $extra = ""
         switch ($p.Name) {
             "PbSdk Bridge"        { $extra = "(Trades: ${trKb}KB | Book: ${obKb}KB)" }
-            "TW Server"           { $extra = "(TW: $twCnt | Ani: $anCnt)" }
             "Entities Aggregator" { $extra = "(Active clusters: $liveClusters)" }
             "Snapshot Positions"  { $extra = "(Saved today: $snapCount)" }
         }
@@ -173,7 +160,7 @@ function Update-Status {
     $list.Items.Add(("{0} {1,-21} (Processes: {2})" -f $chIcon, "Google Chrome", $chromeCnt))
     $list.EndUpdate()
 
-    $lblStats.Text = "Data ($today): Trades ${trKb} KB | Book ${obKb} KB`r`nRobots: TW=$twCnt, Aniscan=$anCnt | Live clusters=$liveClusters"
+    $lblStats.Text = "Data ($today): Trades ${trKb} KB | Book ${obKb} KB`r`nLive clusters=$liveClusters"
     $status.Text = "Updated: $(Get-Date -Format 'HH:mm:ss') (Low-CPU mode)"
 }
 
@@ -207,11 +194,6 @@ $btnStart.Add_Click({
             $script:pidCache["PbSdk Bridge"] = $p1.Id
         }
         Start-Sleep -Milliseconds 400
-    }
-    if (-not $script:pidCache["TW Server"]) {
-        $p2 = Start-Process pythonw -WorkingDirectory $projectDir -ArgumentList "tools\tw_server.py" -WindowStyle Hidden -PassThru
-        $script:pidCache["TW Server"] = $p2.Id
-        Start-Sleep -Milliseconds 250
     }
     if (-not $script:pidCache["Snapshot Positions"]) {
         $p3 = Start-Process pythonw -WorkingDirectory $projectDir -ArgumentList "tools\snapshot_positions.py", "--loop" -WindowStyle Hidden -PassThru
@@ -264,7 +246,7 @@ $btnStop.Add_Click({
         $idToStop = $script:pidCache[$key]
         if ($idToStop) { Stop-Process -Id $idToStop -Force -ErrorAction SilentlyContinue }
     }
-Get-CimInstance Win32_Process -Filter "Name='PbSdkConsole.exe' OR Name='python.exe' OR Name='pythonw.exe'" -ErrorAction SilentlyContinue | Where-Object { $.CommandLine -like "$projectDir" } | ForEach-Object { Stop-Process -Id $.ProcessId -Force -ErrorAction SilentlyContinue }
+Get-CimInstance Win32_Process -Filter "Name='PbSdkConsole.exe' OR Name='python.exe' OR Name='pythonw.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like "$projectDir" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 $script:pidCache.Clear()
 $status.Text = "All Pribluda services stopped (Chrome kept open)"
 Update-Status
