@@ -1,4 +1,4 @@
-﻿"""
+"""
 Приблуда на python — вкладка "Статистика" (Н-005).
 v4: BASE_DIR = 4 уровня .parent (файл лежит в gui/tabs/stats/);
 раньше было 3 → data/ искалась в gui/data/ и читалась пустой.
@@ -19,7 +19,6 @@ from gui import theme
 # gui/tabs/stats/stats_tab.py -> корень: 4 уровня вверх
 BASE_DIR = Path(__file__).resolve().parent.parent.parent.parent
 OURS = BASE_DIR / "data" / "robots_history.jsonl"
-COMP = BASE_DIR / "data" / "competitor_history.jsonl"
 
 WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
 
@@ -79,7 +78,7 @@ class StatsTab(QWidget):
         self._refresh()
 
     def _refresh(self):
-        rows = _load(OURS, "наш") + _load(COMP, "конкурент")
+        rows = _load(OURS, "наш")
         flt = self.search_ed.text().strip().upper()
         agg = defaultdict(lambda: {"count": 0, "ints": [], "wd": defaultdict(int),
                                    "hr": defaultdict(int), "first": None, "last": None})
@@ -121,4 +120,4 @@ class StatsTab(QWidget):
                 self.table.setItem(r, c, it)
         n_ours = sum(1 for x in rows if x["_src"] == "наш")
         n_comp = len(rows) - n_ours
-        self.info_lbl.setText(f"записей: {len(rows)} (наш={n_ours}, конкурент={n_comp})")
+        self.info_lbl.setText(f"записей: {len(rows)}")
