@@ -21,7 +21,7 @@ PbSdkConsole.exe -> файлы моста
   -> tools/reader.py (отдельный процесс): пишет data/events_*.jsonl + reader_state.json
      -> entities_aggregator (baseline) -> data/entities_live.json
      -> detector_interval (challenger) -> data/entities_live_interval.json
-        -> overlay/radar/web_panel (--source, метка DET)
+        -> overlay/radar/web_panel (--source, метка D)
 
 ## Компоненты
 - Мост: bridge_src/.../PbSdkConsole.exe, connectors/bridge/*. Не трогать.
@@ -42,7 +42,7 @@ PbSdkConsole.exe -> файлы моста
 - output/ — отчёты, логи.
 
 ## Переключатели
-- detector_settings.json (план): какие детекторы запускать (aggregator/interval/both).
+- detector_settings.json: challenger_enabled (true/false) — состояние кнопки Challenger.
 - --source у overlay/radar/web_panel (план): какой файл смотреть.
 - .env — не трогать.
 
@@ -50,10 +50,31 @@ PbSdkConsole.exe -> файлы моста
 1. Обёртка: читает events_*.jsonl или pbsdk_trades_*.jsonl, пишет entities_live_<name>.json в формате clusters (bot_id, symbol, side, qty, interval, count, last_price, min_price, max_price, ms_str, waiting_price, debt_lots, detector).
 2. Флаг в detector_settings.json.
 3. --source у потребителей.
-4. Метка DET в overlay/radar.
+4. Метка D в overlay/radar.
 
 ## Проверка качества
-Только в live, во время торговли. Офлайн-прогоны не используются для решений (только замер железа при необходимости). В overlay/radar каждый кластер помечается детектором: agg / int / both.
+Только в live, во время торговли. Офлайн-прогоны не используются для решений (только замер железа при необходимости). В overlay/radar кластеры challenger помечаются D; baseline без метки.
+
+## Дедупликация и метка D
+- На одном тикере и даже на одной стороне может быть несколько роботов — дедупликация 1-к-1 (жадная), не "если есть похожий — скрыть".
+- Ключ группы: symbol + side. Внутри — сопоставление каждый с каждым.
+- Близость: qty |a-b| <= max(1, 0.15*max(a,b)); interval |a-b|/max(a,b) <= 0.20. Расстояние = d_qty/qty + d_iv/iv.
+- Жадное сопоставление по расстоянию; каждый кластер участвует не более одного раза.
+- Дедупликация на стороне challenger (читает entities_live.json, пишет только уникальные в entities_live_interval.json + лог совпадений challenger_matches.jsonl).
+- Метка D — только у уникальных кластеров challenger (найденных улучшенным алгоритмом). Baseline без метки. После внедрения алгоритма метка снимается.
+- В оверлее D — один символ (места мало), цвет для заметности. В радаре — полное поле detector.
+
+## Отображение (UI)
+- overlay: компактно, содержимое ячеек по центру (горизонтально и вертикально), одинаковые отступы; метка D только у challenger; после внедрения — без метки.
+- radar: полная информация по кластеру (все поля), без усложнения кода.
+- Защита от устаревших данных: overlay/radar не показывают entities_live_interval.json, если updated_ms старше 10 сек.
+
+## Пульт: Challenger On/Off
+- Кнопка "Challenger: ON/OFF" в start_all.ps1.
+- Состояние хранится в detector_settings.json (challenger_enabled).
+- При Start All challenger запускается только если enabled и файл tools\detector_interval.py существует.
+- Кнопка управляет только challenger; baseline и мост не трогает.
+- STOP ALL гасит python-службы (включая challenger), мост остаётся.
 
 ## Что не трогать
 Мост (PbSdkConsole.exe, connectors/bridge/*), .env, core/* без нужды, поисковое ядро без решения.
@@ -64,4 +85,3 @@ PbSdkConsole.exe -> файлы моста
 ## Открытые вопросы
 - Гибрид (union) детекторов.
 - Примеры логики коллег (research/colleagues/).
-- Метки DET в overlay/radar.
