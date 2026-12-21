@@ -170,6 +170,55 @@ def feed_trade(dets, tr):
             pass
 
 
+def _push_trade(dets, pending, tr, merge_ms):
+    sym = tr.get("symbol")
+    if not sym or sym not in dets:
+        return
+    side = (tr.get("side") or "").lower()
+    if side not in ("buy", "sell"):
+        return
+    try:
+        ts = int(tr.get("timestamp") or 0)
+        qty = float(tr.get("qty") or 0)
+        price = float(tr.get("price") or 0)
+    except (TypeError, ValueError):
+        return
+    if ts <= 0 or qty <= 0:
+        return
+    if merge_ms <= 0:
+        feed_trade(dets, tr)
+        return
+    prev = pending.get(sym)
+    if prev is not None and prev["side"] == side and (ts - prev["timestamp"]) <= merge_ms:
+        prev["qty"] += qty
+        prev["timestamp"] = ts
+        prev["price"] = price
+        return
+    if prev is not None:
+        feed_trade(dets, prev)
+    pending[sym] = {"symbol": sym, "side": side, "qty": qty, "timestamp": ts, "price": price}
+
+
+def _flush_pending(dets, pending, sym):
+    tr = pending.pop(sym, None)
+    if tr is not None:
+        feed_trade(dets, tr)
+
+
+def _flush_all_pending(dets, pending):
+    for sym in list(pending.keys()):
+        _flush_pending(dets, pending, sym)
+
+
+def _flush_stale_pending(dets, pending, max_age_ms, now_ms_val):
+    for sym in list(pending.keys()):
+        tr = pending.get(sym)
+        if tr is None:
+            continue
+        if now_ms_val - tr["timestamp"] > max_age_ms:
+            _flush_pending(dets, pending, sym)
+
+
 def collect_snapshot(dets, now_sec):
     rows = []
     for sym, dlist in dets.items():
@@ -235,6 +284,7 @@ def main():
     ap.add_argument("--baseline", default=str(DATA / "entities_live.json"))
     ap.add_argument("--symbols", default=None)
     ap.add_argument("--from-start", action="store_true")
+    ap.add_argument("--merge-ms", type=int, default=60, help="склейка дробных сделок, мс (0=выкл)")
     args = ap.parse_args()
 
     settings = load_settings()
@@ -258,6 +308,7 @@ def main():
             return 1
         last_ts = 0
         n = 0
+        pending = {}
         with open(src, "r", encoding="utf-8", errors="ignore") as f:
             for line in f:
                 line = line.strip()
@@ -267,7 +318,7 @@ def main():
                     tr = json.loads(line)
                 except Exception:
                     continue
-                feed_trade(dets, tr)
+                _push_trade(dets, pending, tr, args.merge_ms)
                 try:
                     last_ts = max(last_ts, int(tr.get("timestamp") or 0))
                 except (TypeError, ValueError):
@@ -275,6 +326,7 @@ def main():
                 n += 1
                 if args.max_lines and n >= args.max_lines:
                     break
+        _flush_all_pending(dets, pending)
         now_sec = last_ts / 1000.0 if last_ts else time.time()
         rows = collect_snapshot(dets, now_sec)
         if baseline:
@@ -293,6 +345,7 @@ def main():
     print("[detector_interval] live mode, waiting for %s" % src)
     fh = None
     last_write = 0.0
+    pending = {}
     try:
         while True:
             try:
@@ -316,8 +369,10 @@ def main():
                         tr = json.loads(line)
                     except Exception:
                         continue
-                    feed_trade(dets, tr)
+                    _push_trade(dets, pending, tr, args.merge_ms)
                 now = time.time()
+                if pending:
+                    _flush_stale_pending(dets, pending, args.merge_ms + 50, int(now * 1000))
                 if now - last_write >= 0.5:
                     rows = collect_snapshot(dets, now)
                     if baseline:
@@ -335,6 +390,10 @@ def main():
                 print("[detector_interval] error: %s" % e)
                 time.sleep(1)
     finally:
+        try:
+            _flush_all_pending(dets, pending)
+        except Exception:
+            pass
         try:
             if fh:
                 fh.close()
