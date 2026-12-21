@@ -1,38 +1,47 @@
 # -*- coding: utf-8 -*-
 import json, os, time, argparse
 import tkinter as tk
-from tkinter import ttk
 
 ROOT = r"C:\Users\Public\MI_CODES\Qwen_coder"
 DATA = os.path.join(ROOT, "data")
 LIVE = os.path.join(DATA, "entities_live.json")
 LIVE_INT = os.path.join(DATA, "entities_live_interval.json")
 
-BG_COLOR = "#10151c"
-FG_COLOR = "#c9d1d9"
+BG = "#10151c"
+HDR_BG = "#1c2430"
+FG = "#c9d1d9"
+HDR_FG = "#8b949e"
 GREEN = "#3fb950"
 RED = "#f85149"
 YELLOW = "#ffd166"
 MUTED = "#5a6572"
+FONT = ("Consolas", 9)
+FONT_HDR = ("Consolas", 9, "bold")
+FONT_SYM = ("Consolas", 9, "bold")
+
+COLS = ("det", "next", "sym", "qty", "iv", "len", "ms", "vpm", "pr")
+HEADERS = ("D", "NEXT", "TICKER", "QTY", "IV", "LEN", ".MS", "VPM", "PRICE (min–max)")
+WIDTHS = (22, 56, 66, 56, 54, 34, 140, 52, 150)
 
 
 def load_live(source="baseline"):
-    files = []
     if source == "baseline":
         files = [LIVE]
     elif source == "challenger":
         files = [LIVE_INT]
     elif source == "both":
         files = [LIVE, LIVE_INT]
+    else:
+        files = [LIVE]
     clusters = []
     for p in files:
         try:
             with open(p, "r", encoding="utf-8") as f:
                 j = json.load(f)
-            clusters.extend(j.get("clusters", []))
-        except Exception:
+            clusters.extend(j.get("clusters") or [])
+        except (OSError, ValueError, TypeError):
             pass
-    return {"clusters": clusters}
+    return clusters
 
 
 def _fmt_price(v):
@@ -46,12 +55,10 @@ def _fmt_price(v):
     return s if s else "0"
 
 
-def _parse_ms_values(ms_str):
-    """entities_aggregator пишет ms_str в секундах ('+0.12 -0.05 skip').
-    Возвращает [(ms_int|None, is_skip)] или None, если данных нет."""
+def _parse_ms(ms_str):
     if not ms_str:
         return None
-    s = ms_str.strip()
+    s = str(ms_str).strip()
     if s in ("", "—", "-"):
         return None
     out = []
@@ -67,12 +74,12 @@ def _parse_ms_values(ms_str):
     return out or None
 
 
-def fmt_ms(ms_str, is_wait):
+def ms_display(ms_str, is_wait):
     if is_wait:
-        return "⏸"
-    parsed = _parse_ms_values(ms_str)
+        return "⏸", YELLOW
+    parsed = _parse_ms(ms_str)
     if parsed is None:
-        return "—"
+        return "—", MUTED
     has_skip = any(sk for _, sk in parsed)
     vals = [v for v, sk in parsed if not sk and v is not None]
     max_diff = max((abs(v) for v in vals), default=0)
@@ -80,16 +87,147 @@ def fmt_ms(ms_str, is_wait):
     for v, sk in parsed:
         if sk:
             parts.append("skip")
-        elif v is None:
-            continue
-        else:
+        elif v is not None:
             parts.append(f"{v:+d}" if v != 0 else "0")
     label = " ".join(parts) if parts else "—"
     if has_skip or max_diff > 300:
-        return "🔴 " + label
-    if max_diff > 70:
-        return "🟡 " + label
-    return "🟢 " + label
+        color = RED
+    elif max_diff > 70:
+        color = YELLOW
+    else:
+        color = GREEN
+    return label, color
+
+
+def _vpm(c):
+    try:
+        q = float(c.get("qty") or 0)
+        iv = float(c.get("interval") or 0)
+        return (q * 60.0 / iv) if iv > 0 else 0.0
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _price_str(c):
+    last_p = _fmt_price(c.get("last_price"))
+    min_p = _fmt_price(c.get("min_price"))
+    max_p = _fmt_price(c.get("max_price"))
+    if min_p != "—" and max_p != "—" and min_p != max_p:
+        return f"{last_p} ({min_p}–{max_p})"
+    return last_p
+
+
+class SideTable:
+    def __init__(self, parent, on_select):
+        self.on_select = on_select
+        self.wrap = tk.Frame(parent, bg=BG)
+        self.wrap.pack(fill="both", expand=True)
+        self.grid = tk.Frame(self.wrap, bg=BG)
+        self.grid.pack(fill="both", expand=True)
+
+        for i, (h, w) in enumerate(zip(HEADERS, WIDTHS)):
+            lbl = tk.Label(self.grid, text=h, bg=HDR_BG, fg=HDR_FG, font=FONT_HDR,
+                           anchor="center", padx=2, pady=2)
+            lbl.grid(row=0, column=i, sticky="nsew")
+            self.grid.grid_columnconfigure(i, minsize=w)
+        self.grid.grid_rowconfigure(0, weight=0)
+
+        self.rows = {}     # row_id -> [labels]
+        self.by_id = {}    # row_id -> cluster
+        self.selected = None
+
+    def _make_row(self, row_idx, row_id):
+        labels = []
+        for i in range(len(COLS)):
+            lbl = tk.Label(self.grid, bg=BG, fg=FG, font=FONT,
+                           anchor="center", padx=2, pady=0)
+            lbl.grid(row=row_idx, column=i, sticky="nsew")
+            lbl.bind("<Button-1>", lambda e, rid=row_id: self._click(rid))
+            labels.append(lbl)
+        self.rows[row_id] = labels
+        return labels
+
+    def _click(self, row_id):
+        self.selected = row_id
+        self.on_select(self.by_id.get(row_id))
+
+    def update(self, clusters, now, side):
+        # row_id: detector|bot_id|idx
+        new_by_id = {}
+        ordered = []
+        for idx, c in enumerate(clusters):
+            det = c.get("detector") or "agg"
+            bot_id = c.get("bot_id") or f"{c.get('symbol','')}_{c.get('side','')}_{idx}"
+            rid = f"{det}:{bot_id}#{idx}"
+            new_by_id[rid] = c
+            ordered.append(rid)
+
+        # remove old
+        for rid in list(self.rows.keys()):
+            if rid not in new_by_id:
+                for lbl in self.rows[rid]:
+                    lbl.destroy()
+                self.rows.pop(rid, None)
+
+        # add/update
+        for pos, rid in enumerate(ordered, start=1):
+            c = new_by_id[rid]
+            labels = self.rows.get(rid)
+            if labels is None:
+                labels = self._make_row(pos, rid)
+
+            # values
+            is_wait = bool(c.get("waiting_price", False))
+            debt = int(round(c.get("debt_lots", 0) or 0))
+            sym = c.get("symbol", "")
+            if sym == "CNY000000TOD": sym = "TOD"
+            elif sym == "CNYRUB_TOM": sym = "TOM"
+
+            qmin = int(round(c.get("min_qty", 0) or 0))
+            qmax = int(round(c.get("max_qty", 0) or 0))
+            qty_disp = f"{qmin}" if qmin == qmax else f"{qmin}-{qmax}"
+
+            iv = float(c.get("interval", 0) or 0)
+            if is_wait:
+                next_disp = f"⏸ {debt}л"
+            else:
+                last_t = float(c.get("last_time", now) or now)
+                rem = int(round(last_t + iv - now))
+                if rem < 0: rem = 0
+                next_disp = f"{rem}s"
+
+            ms_disp, ms_color = ms_display(c.get("ms_str", ""), is_wait)
+            vpm_val = round(_vpm(c))
+            n = c.get("count", 0)
+            iv_disp = f"{iv:.1f}s" if iv > 0 else "—"
+            pr = _price_str(c)
+
+            is_int = (c.get("detector") == "interval")
+            det_disp = "D" if is_int else ""
+
+            vals = (det_disp, next_disp, sym, qty_disp, iv_disp, str(n), ms_disp, str(vpm_val), pr)
+            colors = (MUTED if not det_disp else "#00d4ff", FG, GREEN if side == "buy" else RED,
+                      FG, FG, FG, ms_color, FG, FG)
+
+            for i, (lbl, val, col) in enumerate(zip(labels, vals, colors)):
+                if lbl.cget("text") != val:
+                    lbl.config(text=val)
+                if lbl.cget("fg") != col:
+                    lbl.config(fg=col)
+                # позиция в гриде — если порядок изменился
+                if int(lbl.grid_info().get("row", 0)) != pos:
+                    lbl.grid_configure(row=pos)
+                lbl.configure(bg=BG)
+
+            # выделение выбранной строки
+            if self.selected == rid:
+                for lbl in labels:
+                    lbl.configure(bg="#253041")
+            else:
+                for lbl in labels:
+                    lbl.configure(bg=BG)
+
+        self.by_id = new_by_id
 
 
 class RadarApp:
@@ -98,190 +236,53 @@ class RadarApp:
         self.root = tk.Tk()
         self.root.title("Pribluda Radar — %s" % source)
         self.root.geometry("1180x600")
-        self.root.configure(bg=BG_COLOR)
+        self.root.configure(bg=BG)
         self.root.attributes("-topmost", True)
 
-        style = ttk.Style(self.root)
-        style.theme_use("clam")
-        style.configure("Treeview",
-                        background=BG_COLOR, foreground=FG_COLOR,
-                        fieldbackground=BG_COLOR, rowheight=20,
-                        borderwidth=0, font=("Consolas", 9))
-        style.configure("Treeview.Heading",
-                        background="#1c2430", foreground="#8b949e",
-                        font=("Consolas", 9, "bold"))
-
-        frame_buy = tk.Frame(self.root, bg=BG_COLOR)
+        frame_buy = tk.Frame(self.root, bg=BG)
         frame_buy.pack(side="left", fill="both", expand=True, padx=(5, 2), pady=5)
         tk.Label(frame_buy, text="▲ ПОКУПКИ (LONG)",
-                 bg="#1c2430", fg=GREEN, font=("Consolas", 10, "bold")).pack(fill="x")
+                 bg=HDR_BG, fg=GREEN, font=("Consolas", 10, "bold")).pack(fill="x")
+        self.tbl_buy = SideTable(frame_buy, self._on_select)
 
-        frame_sell = tk.Frame(self.root, bg=BG_COLOR)
+        frame_sell = tk.Frame(self.root, bg=BG)
         frame_sell.pack(side="right", fill="both", expand=True, padx=(2, 5), pady=5)
         tk.Label(frame_sell, text="▼ ПРОДАЖИ (SHORT)",
-                 bg="#1c2430", fg=RED, font=("Consolas", 10, "bold")).pack(fill="x")
+                 bg=HDR_BG, fg=RED, font=("Consolas", 10, "bold")).pack(fill="x")
+        self.tbl_sell = SideTable(frame_sell, self._on_select)
 
-        cols = ("det", "next", "sym", "qty", "iv", "len", "ms", "vpm", "pr")
-        self.tree_buy = ttk.Treeview(frame_buy, columns=cols, show="headings")
-        self._setup_tree(self.tree_buy, GREEN)
-        self.tree_sell = ttk.Treeview(frame_sell, columns=cols, show="headings")
-        self._setup_tree(self.tree_sell, RED)
-
-        self.detail_lbl = tk.Label(self.root, text="—", bg=BG_COLOR, fg=MUTED,
+        self.detail_lbl = tk.Label(self.root, text="—", bg=BG, fg=MUTED,
                                    font=("Consolas", 9), anchor="w", justify="left")
         self.detail_lbl.pack(side="bottom", fill="x", padx=6, pady=(0, 4))
-        self.tree_buy.bind("<<TreeviewSelect>>", self._on_select)
-        self.tree_sell.bind("<<TreeviewSelect>>", self._on_select)
-
-        self.cache_buy = {}
-        self.cache_sell = {}
-        self.by_id = {}
 
         self.update_data()
 
-    def _setup_tree(self, tree, color):
-        tree.heading("det", text="D")
-        tree.heading("next", text="NEXT")
-        tree.heading("sym", text="TICKER")
-        tree.heading("qty", text="QTY")
-        tree.heading("iv", text="IV")
-        tree.heading("len", text="LEN")
-        tree.heading("ms", text=".MS")
-        tree.heading("vpm", text="VPM")
-        tree.heading("pr", text="PRICE (min–max)")
-
-        tree.column("det", width=22, anchor="center")
-        tree.column("next", width=64, anchor="center")
-        tree.column("sym", width=66, anchor="w")
-        tree.column("qty", width=66, anchor="center")
-        tree.column("iv", width=56, anchor="center")
-        tree.column("len", width=36, anchor="center")
-        tree.column("ms", width=130, anchor="center")
-        tree.column("vpm", width=48, anchor="e")
-        tree.column("pr", width=160, anchor="center")
-
-        tree.tag_configure("base", foreground=color)
-        tree.tag_configure("sleep", foreground=YELLOW)
-        tree.pack(fill="both", expand=True)
-
-    def _on_select(self, event):
-        sel = event.widget.selection()
-        if not sel:
-            self.detail_lbl.config(text="—")
-            return
-        c = self.by_id.get(sel[0])
+    def _on_select(self, c):
         if not c:
             self.detail_lbl.config(text="—")
             return
         sym = c.get("symbol", "")
         side = c.get("side", "?")
-        qmin = int(round(c.get("min_qty", 0)))
-        qmax = int(round(c.get("max_qty", 0)))
+        qmin = int(round(c.get("min_qty", 0) or 0))
+        qmax = int(round(c.get("max_qty", 0) or 0))
         qty = f"{qmin}" if qmin == qmax else f"{qmin}-{qmax}"
         det = c.get("detector") or "aggregator"
         iv = float(c.get("interval", 0) or 0)
-        pr = self._price_str(c)
         txt = (
             f"{sym} {side.upper()} | qty={qty} | iv={iv:.2f}s | count={c.get('count', 0)} | "
-            f"price={pr} | wait={bool(c.get('waiting_price', False))} "
-            f"debt={int(round(c.get('debt_lots', 0)))} | ms={c.get('ms_str', '—')!r} | det={det}"
+            f"price={_price_str(c)} | wait={bool(c.get('waiting_price', False))} "
+            f"debt={int(round(c.get('debt_lots', 0) or 0))} | ms={c.get('ms_str', '—')!r} | det={det}"
         )
         self.detail_lbl.config(text=txt)
 
-    def _price_str(self, c):
-        last_p = _fmt_price(c.get("last_price"))
-        min_p = _fmt_price(c.get("min_price"))
-        max_p = _fmt_price(c.get("max_price"))
-        if min_p != "—" and max_p != "—" and min_p != max_p:
-            return f"{last_p} ({min_p}–{max_p})"
-        return last_p
-
     def update_data(self):
-        data = load_live(self.source)
-        clusters = data.get("clusters", [])
+        clusters = load_live(self.source)
         now = time.time()
-
-        def _vpm(c):
-            try:
-                q = float(c.get("qty", 0) or 0)
-                iv = float(c.get("interval", 0) or 0)
-                return (q * 60.0 / iv) if iv > 0 else 0.0
-            except (TypeError, ValueError):
-                return 0.0
-
         clusters = sorted(clusters, key=_vpm, reverse=True)
-        active_buy, active_sell = set(), set()
-        new_by_id = {}
-
-        for idx, c in enumerate(clusters):
-            bot_id = c.get("bot_id") or f"{c.get('symbol','')}_{c.get('side','')}_{idx}"
-            det = c.get("detector") or "agg"
-            cache_key = (det, bot_id)
-
-            sym = c.get("symbol", "")
-            side = c.get("side", "buy")
-            if sym == "CNY000000TOD": sym = "TOD"
-            elif sym == "CNYRUB_TOM": sym = "TOM"
-
-            q_min = int(round(c.get("min_qty", 0)))
-            q_max = int(round(c.get("max_qty", 0)))
-            qty_disp = f"{q_min}" if q_min == q_max else f"{q_min}-{q_max}"
-
-            is_wait = bool(c.get("waiting_price", False))
-            debt = int(round(c.get("debt_lots", 0)))
-            ms_disp = fmt_ms(c.get("ms_str", "—"), is_wait)
-
-            iv = float(c.get("interval", 0) or 0)
-            if is_wait:
-                next_disp = f"⏸ {debt}л"
-                tag = "sleep"
-            else:
-                last_t = c.get("last_time", now)
-                rem = int(round(last_t + iv - now))
-                if rem < 0:
-                    rem = 0
-                next_disp = f"{rem}s"
-                tag = "base"
-
-            is_int = (c.get("detector") == "interval")
-            det_disp = "D" if is_int else ""
-
-            vpm_val = round(float(c.get("qty", 0)) * 60.0 / iv) if iv > 0 else 0
-            n = c.get("count", 0)
-            pr = self._price_str(c)
-            iv_disp = f"{iv:.1f}s" if iv > 0 else "—"
-
-            val = (det_disp, next_disp, sym, qty_disp, iv_disp, n, ms_disp, vpm_val, pr)
-
-            if side == "buy":
-                active_buy.add(cache_key)
-                if cache_key in self.cache_buy:
-                    iid_tree = self.cache_buy[cache_key]
-                    self.tree_buy.item(iid_tree, values=val, tags=(tag,))
-                else:
-                    iid_tree = f"{cache_key[0]}:{cache_key[1]}#b{idx}"
-                    self.tree_buy.insert("", "end", iid=iid_tree, values=val, tags=(tag,))
-                    self.cache_buy[cache_key] = iid_tree
-                new_by_id[iid_tree] = c
-            else:
-                active_sell.add(cache_key)
-                if cache_key in self.cache_sell:
-                    iid_tree = self.cache_sell[cache_key]
-                    self.tree_sell.item(iid_tree, values=val, tags=(tag,))
-                else:
-                    iid_tree = f"{cache_key[0]}:{cache_key[1]}#s{idx}"
-                    self.tree_sell.insert("", "end", iid=iid_tree, values=val, tags=(tag,))
-                    self.cache_sell[cache_key] = iid_tree
-                new_by_id[iid_tree] = c
-
-        for key in list(self.cache_buy.keys()):
-            if key not in active_buy:
-                self.tree_buy.delete(self.cache_buy.pop(key))
-        for key in list(self.cache_sell.keys()):
-            if key not in active_sell:
-                self.tree_sell.delete(self.cache_sell.pop(key))
-
-        self.by_id = new_by_id
+        buy = [c for c in clusters if (c.get("side") or "buy") == "buy"]
+        sell = [c for c in clusters if (c.get("side") or "buy") != "buy"]
+        self.tbl_buy.update(buy, now, "buy")
+        self.tbl_sell.update(sell, now, "sell")
         self.root.after(500, self.update_data)
 
 
