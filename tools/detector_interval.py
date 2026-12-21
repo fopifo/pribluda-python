@@ -123,7 +123,7 @@ def row_to_cluster(row):
         "max_price": max_price,
         "waiting_price": False,
         "debt_lots": 0,
-        "ms_str": "—",
+        "ms_str": row.get("ms_str", "—"),
         "detector": "interval",
         "regularity": row.get("regularity"),
         "jitter_ms": row.get("jitter_ms"),

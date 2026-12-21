@@ -626,6 +626,22 @@ class IntervalRobotDetector(Detector):
                                            "просрочка": f"{gap:.1f}s > {max_fit:.1f}s"})
         return signals, warnings
 
+    def _ms_str(self, candidate):
+        ivs = candidate.intervals_ms
+        if len(ivs) < 3:
+            return "—"
+        med = statistics.median(ivs)
+        if med <= 0:
+            return "—"
+        parts = []
+        for iv in ivs[-3:]:
+            diff = int(round(iv - med))
+            if abs(diff) > med * 0.45:
+                parts.append("skip")
+            else:
+                parts.append(f"{diff:+d}" if diff != 0 else "0")
+        return " ".join(parts)
+
     def get_active_snapshot(self, now_ts):
         rows = []
         for side, cands in self.active.items():
@@ -647,12 +663,14 @@ class IntervalRobotDetector(Detector):
                 if c.first_price is not None and c.last_price is not None:
                     price_shift = c.last_price - c.first_price
                 regularity = self._regularity(c)
+                ms_str = self._ms_str(c)
                 rows.append({"symbol": self.symbol, "preset": self.preset_name, "side": side,
                              "qty_variants": sorted(c.qty_variants), "interval": base,
                              "repeats": c.count, "seconds_to_next": seconds_to_next,
                              "start_ts": c.start_ts, "end_ts": c.last_ts,
                              "end_ms": c.last_ms, "regularity": regularity,
                              "jitter_ms": jitter_ms,
+                             "ms_str": ms_str,
                              "price_first": c.first_price, "price_last": c.last_price,
                              "price_shift": price_shift, "same_price_ratio": same_price_ratio,
                              "sum_qty": c.sum_qty, "metro": self._metro(c)})
