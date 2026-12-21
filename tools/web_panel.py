@@ -1,13 +1,17 @@
 # -*- coding: utf-8 -*-
-# Веб-панель сущностей v8 final: отсчёт CD относительный (не зависит от рассинхрона
-# часов), заглушка "серий нет" корректно убирается, без мигания, данные раз в секунду.
-# Покупки слева, продажи справа, сортировка по LEN.
-import json, os, socket
+# Веб-панель сущностей v9: --source (baseline/challenger/both),
+# маппинг наших кластеров в схему страницы, метка D для challenger.
+import json, os, socket, argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-ROOT = r"C:\Users\Public\MI_CODES\dpNEW"
+ROOT = r"C:\Users\Public\MI_CODES\Qwen_coder"
 DATA = os.path.join(ROOT, "data")
 PORT = 8788
+
+LIVE = os.path.join(DATA, "entities_live.json")
+LIVE_INT = os.path.join(DATA, "entities_live_interval.json")
+SOURCE = "baseline"
+
 
 def load_json(name):
     try:
@@ -16,11 +20,90 @@ def load_json(name):
     except (OSError, ValueError):
         return None
 
+
+def load_live(source="baseline"):
+    if source == "baseline":
+        files = [LIVE]
+    elif source == "challenger":
+        files = [LIVE_INT]
+    elif source == "both":
+        files = [LIVE, LIVE_INT]
+    else:
+        files = [LIVE]
+    clusters = []
+    updated_ms = 0
+    for path in files:
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                j = json.load(f)
+            clusters.extend(j.get("clusters") or [])
+            updated_ms = max(updated_ms, int(j.get("updated_ms") or 0))
+        except (OSError, ValueError, TypeError):
+            pass
+    return {"updated_ms": updated_ms, "clusters": clusters}
+
+
+def _parse_ms(ms_str):
+    if not ms_str or ms_str == "—":
+        return 0.0
+    vals = []
+    for tok in str(ms_str).split():
+        if tok == "skip":
+            vals.append(400.0)
+            continue
+        try:
+            vals.append(abs(float(tok.replace("+", ""))))
+        except ValueError:
+            pass
+    return max(vals) if vals else 0.0
+
+
+def map_clusters(data):
+    out = []
+    for i, c in enumerate(data.get("clusters") or []):
+        try:
+            sym = c.get("symbol", "")
+            side = c.get("side", "buy")
+            det = c.get("detector")
+            qty = c.get("qty", 0)
+            try:
+                iv = float(c.get("interval") or 0)
+            except (TypeError, ValueError):
+                iv = 0.0
+            try:
+                last_t = float(c.get("last_time") or 0)
+            except (TypeError, ValueError):
+                last_t = 0.0
+            next_ms = (last_t + iv) * 1000.0 if last_t else 0.0
+            jms = _parse_ms(c.get("ms_str", ""))
+            vpm = (float(qty) * 60.0 / iv) if iv > 0 else 0.0
+            tags = []
+            if det == "interval":
+                tags.append("D")
+            out.append({
+                "cluster_id": c.get("bot_id") or "%s_%s_%d" % (sym, side, i),
+                "symbol": sym,
+                "side": side,
+                "lot_med": qty,
+                "avg_lot": qty,
+                "int_s": iv,
+                "next_ms": next_ms,
+                "jms_ms": jms,
+                "lpp": c.get("last_price", 0),
+                "vpm": vpm,
+                "n": c.get("count", 0),
+                "tags": tags,
+            })
+        except Exception:
+            continue
+    return out
+
+
 PAGE = """<!doctype html>
 <html lang="ru"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Entities - dpNEW</title>
+<title>Entities - Qwen_coder</title>
 <style>
  :root { color-scheme: dark; }
  body { background:#0d1117; color:#c9d1d9; font:14px/1.45 Consolas,monospace; margin:0; padding:10px; }
@@ -44,7 +127,7 @@ PAGE = """<!doctype html>
  .cd-alarm { color:#f85149; font-weight:bold; }
  #upd { color:#8b949e; font-size:12px; margin-top:8px; }
 </style></head><body>
-<h1>СУЩНОСТИ - серии ударов роботов</h1>
+<h1>СУЩНОСТИ - серии ударов роботов <span style="color:#8b949e;font-size:12px;">[__SOURCE__]</span></h1>
 <div id="bal">
  <span>Баланс: <b id="b_total">-</b></span><span>Свободно: <b id="b_free">-</b></span>
  <span>Заблок.: <b id="b_blocked">-</b></span><span>ПнЛ: <b id="b_pnl">-</b></span>
@@ -62,7 +145,7 @@ PAGE = """<!doctype html>
 </div>
 <div id="upd"></div>
 <script>
-const ROWMAP = {B:new Map(), S:new Map()};   // cluster_id -> {tr, cells, cd0, t0}
+const ROWMAP = {B:new Map(), S:new Map()};
 function jmsCls(v){ return v<100 ? 'jms-g' : (v<=300 ? 'jms-y' : 'jms-r'); }
 function fmt(n,d){ if(n==null) return '-'; return Number(n).toLocaleString('ru-RU',
   {maximumFractionDigits:d==null?2:d}); }
@@ -155,6 +238,7 @@ function tickCd(){
 pull(); setInterval(pull,1000); setInterval(tickCd,200);
 </script></body></html>"""
 
+
 class Handler(BaseHTTPRequestHandler):
     def _send(self, code, ctype, body):
         self.send_response(code)
@@ -165,19 +249,22 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path.startswith("/api/live"):
-            j = load_json("entities_live.json") or {"updated_ms": 0, "clusters": []}
+            j = load_live(SOURCE)
+            j["clusters"] = map_clusters(j)
             st = load_json("bridge_state.json")
             if st:
                 j["balance"] = st.get("balance") or st
             self._send(200, "application/json; charset=utf-8",
                        json.dumps(j, ensure_ascii=False).encode("utf-8"))
         elif self.path in ("/", "/index.html"):
-            self._send(200, "text/html; charset=utf-8", PAGE.encode("utf-8"))
+            html = PAGE.replace("__SOURCE__", SOURCE)
+            self._send(200, "text/html; charset=utf-8", html.encode("utf-8"))
         else:
             self._send(404, "text/plain", b"not found")
 
     def log_message(self, *a):
         pass
+
 
 def lan_ip():
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -189,8 +276,13 @@ def lan_ip():
     finally:
         s.close()
 
+
 if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--source", choices=["baseline", "challenger", "both"], default="baseline")
+    args, _ = ap.parse_known_args()
+    SOURCE = args.source
     ip = lan_ip()
-    print("Панель v8: http://127.0.0.1:%d  (телефон: http://%s:%d)" % (PORT, ip, PORT))
+    print("Панель v9 [%s]: http://127.0.0.1:%d  (телефон: http://%s:%d)" % (SOURCE, PORT, ip, PORT))
     print("Ctrl+C - стоп.")
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
