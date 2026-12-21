@@ -235,7 +235,7 @@ class RadarApp:
         self.source = source
         self.root = tk.Tk()
         self.root.title("Pribluda Radar — %s" % source)
-        self.root.geometry("1180x600")
+        self.root.geometry("1320x600")
         self.root.configure(bg=BG)
         self.root.attributes("-topmost", True)
 
