@@ -46,7 +46,7 @@ def _fmt_price(v):
     return s if s else "0"
 
 
-def _parse_ms_seconds(ms_str):
+def _parse_ms_values(ms_str):
     """entities_aggregator пишет ms_str в секундах ('+0.12 -0.05 skip').
     Возвращает [(ms_int|None, is_skip)] или None, если данных нет."""
     if not ms_str:
@@ -63,14 +63,14 @@ def _parse_ms_seconds(ms_str):
             v = float(part.replace("+", ""))
         except ValueError:
             continue
-        out.append((int(round(v * 1000.0)), False))
+        out.append((int(round(v)), False))
     return out or None
 
 
 def fmt_ms(ms_str, is_wait):
     if is_wait:
         return "⏸"
-    parsed = _parse_ms_seconds(ms_str)
+    parsed = _parse_ms_values(ms_str)
     if parsed is None:
         return "—"
     has_skip = any(sk for _, sk in parsed)

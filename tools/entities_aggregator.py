@@ -72,7 +72,8 @@ class Bot:
             if med_iv > 0 and abs(diff) > med_iv * 0.45:
                 parts.append("skip")
             else:
-                parts.append(f"{diff:+.2f}".rstrip('0').rstrip('.'))
+                diff_ms = int(round(diff * 1000.0))
+                parts.append(f"{diff_ms:+d}" if diff_ms != 0 else "0")
         return " ".join(parts)
 
     def to_dict(self):
