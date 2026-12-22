@@ -1,15 +1,17 @@
 # -*- coding: utf-8 -*-
 """
 tools/shell.py — оболочка «Приблуда — панель управления».
-A3a: инфополоса с цветом по событию + Мечел (MOEX ISS).
+Оптимизировано: один psutil-скан за тик, SSL без проверки для ISS, Мечел раз в 30с.
 """
 import json
 import os
 import sys
+import ssl
 import time
 import threading
 import ctypes
 import subprocess
+import urllib.request
 import tkinter as tk
 from tkinter import ttk, scrolledtext
 from pathlib import Path
@@ -58,6 +60,7 @@ if not PYTHONW.exists():
     PYTHONW = Path(sys.executable)
 
 SPREAD_THRESHOLD = 3.0
+MECHEL_POLL_SEC = 30
 
 
 def load_env():
@@ -114,14 +117,15 @@ def _set_challenger_enabled(val):
         print("detector_settings write error:", e)
 
 
+_SSL_CTX = ssl._create_unverified_context()
+
+
 def _fetch_moex_last(ticker):
-    """Синхронно: last цена с MOEX ISS (или prev, если last пусто)."""
-    import urllib.request
     url = ("https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/"
            f"securities/{ticker}.json?iss.only=marketdata")
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=5) as resp:
+        with urllib.request.urlopen(req, timeout=5, context=_SSL_CTX) as resp:
             data = json.loads(resp.read().decode("utf-8"))
         md = (data or {}).get("marketdata") or {}
         cols = md.get("columns") or []
@@ -201,43 +205,9 @@ class Service:
         self.args = args or []
         self.info_fn = info_fn or (lambda: "")
 
-    def _find_exe(self):
-        if psutil is None:
-            return None
-        target = self.path.name.lower()
-        for p in psutil.process_iter(['name']):
-            try:
-                if p.info.get('name') and p.info['name'].lower() == target:
-                    return p
-            except (psutil.NoSuchProcess, psutil.AccessDenied):
-                continue
-        return None
-
-    def _find_py(self):
-        if psutil is None:
-            return None
-        try:
-            script = str(self.path.relative_to(BASE))
-        except ValueError:
-            script = str(self.path)
-        needle = script.replace("\\", "/").lower()
-        for p in psutil.process_iter(['name', 'cmdline']):
-            try:
-                name = (p.info.get('name') or '').lower()
-                if name not in ('python.exe', 'pythonw.exe'):
-                    continue
-                cmd = p.info.get('cmdline') or []
-                joined = " ".join(cmd).replace("\\", "/").lower()
-                if needle in joined:
-                    return p
-            except (psutil.NoSuchProcess, psutil.AccessDenied):
-                continue
-        return None
-
-    def is_running(self):
-        if psutil is None:
-            return None
-        return self._find_exe() if self.kind == 'exe' else self._find_py()
+    def pid_in(self, exes, py):
+        key = self.path.name.lower()
+        return exes.get(key) if self.kind == 'exe' else py.get(key)
 
     def start(self):
         try:
@@ -252,12 +222,12 @@ class Service:
             print(f"[services] start {self.name} error: {e}")
             return None
 
-    def stop(self):
-        proc = self.is_running()
-        if proc is None:
+    def stop(self, exes, py):
+        pid = self.pid_in(exes, py)
+        if not pid:
             return False
         try:
-            proc.terminate()
+            psutil.Process(pid).terminate()
             return True
         except Exception as e:
             print(f"[services] stop {self.name} error: {e}")
@@ -275,7 +245,7 @@ class App:
 
         self._f9_prev = False
         self._tray = None
-        self._mechel_last = None  # (p1, p2, ts)
+        self._mechel_last = None
 
         self.services = [
             Service("PbSdk Bridge", "exe",
@@ -299,9 +269,38 @@ class App:
         self._start_tray()
         threading.Thread(target=self._mechel_loop, daemon=True).start()
         self.root.after(80, self._hotkey_tick)
-        self.root.after(1000, self._tick_status)
-        self.root.after(2000, self._tick_services)
+        self.root.after(2000, self._tick_status)
+        self.root.after(1500, self._tick_services)
         self.root.after(1500, self._tick_infobar)
+
+    # ---------- один скан процессов ----------
+    def _scan_processes(self):
+        exes, py = {}, {}
+        if psutil is None:
+            return exes, py
+        py_pids = []
+        for p in psutil.process_iter(['name']):
+            try:
+                name = (p.info.get('name') or '').lower()
+                if not name:
+                    continue
+                if name in ('python.exe', 'pythonw.exe'):
+                    py_pids.append(p.pid)
+                else:
+                    exes.setdefault(name, p.pid)
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                continue
+        for pid in py_pids:
+            try:
+                cmd = psutil.Process(pid).cmdline()
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                continue
+            for arg in cmd:
+                al = arg.replace("\\", "/").lower()
+                if al.endswith('.py'):
+                    py[Path(al).name] = pid
+                    break
+        return exes, py
 
     # ---------- фоновый Мечел ----------
     def _mechel_loop(self):
@@ -313,13 +312,12 @@ class App:
                     self._mechel_last = (p1, p2, time.time())
             except Exception as e:
                 print("mechel loop error:", e)
-            time.sleep(20)
+            time.sleep(MECHEL_POLL_SEC)
 
     # ---------- инфополоса ----------
     def _tick_infobar(self):
         try:
-            events = []  # (priority, text, color)
-            # --- мост ---
+            events = []
             st_path = DATA / "bridge_state.json"
             if not st_path.exists():
                 events.append((1, "мост: нет bridge_state.json", YELLOW))
@@ -337,7 +335,6 @@ class App:
                 except Exception:
                     events.append((1, "мост: bridge_state.json битый", YELLOW))
 
-            # --- Мечел ---
             if self._mechel_last:
                 p1, p2, _ = self._mechel_last
                 sp = p1 - p2
@@ -349,6 +346,7 @@ class App:
 
             if not events:
                 self.infobar_lbl.config(text="—", fg=MUTED, bg=BG2)
+                self.infobar.config(bg=BG2)
             else:
                 events.sort(key=lambda x: -x[0])
                 top_prio = events[0][0]
@@ -416,10 +414,8 @@ class App:
                                font=("Consolas", 9), anchor="w", padx=6)
         self.status.pack(side="bottom", fill="x")
 
-    # ---------- Пульт ----------
     def _tab_pult(self):
         f = ttk.Frame(self.nb)
-
         bar = tk.Frame(f, bg=BG)
         bar.pack(fill="x", padx=6, pady=(6, 2))
         tk.Button(bar, text="▶ Запустить всё", command=self._btn_start_all,
@@ -439,6 +435,11 @@ class App:
                   bg="#333333", fg="white", relief="flat", font=FONT,
                   padx=8, pady=5)
         self.btn_challenger.pack(side="left", padx=2)
+        self.btn_source = tk.Button(bar, text="Istochnik: Most",
+                  command=self._btn_source_toggle,
+                  bg="#2b4a2d", fg="white", relief="flat", font=FONT,
+                  padx=8, pady=5)
+        self.btn_source.pack(side="left", padx=2)
 
         self.svc_tv = ttk.Treeview(f, columns=("name", "status", "pid", "info"),
                                    show="headings", height=8)
@@ -455,7 +456,6 @@ class App:
         self.pult_msg = tk.Label(f, text="", bg=BG, fg=MUTED,
                                  font=("Consolas", 9), anchor="w")
         self.pult_msg.pack(fill="x", padx=6, pady=(0, 4))
-
         if psutil is None:
             self.pult_msg.config(text="⚠ psutil не установлен — список процессов недоступен.")
         return f
@@ -466,7 +466,7 @@ class App:
         except Exception:
             pass
 
-    def _refresh_svc_table(self):
+    def _refresh_svc_table(self, exes, py):
         try:
             items = list(self.svc_tv.get_children())
             if len(items) != len(self.services):
@@ -476,9 +476,8 @@ class App:
                     self.svc_tv.insert("", "end", iid=svc.name,
                                        values=(svc.name, "--", "", ""))
             for svc in self.services:
-                proc = svc.is_running()
-                running = proc is not None
-                pid = str(proc.pid) if running else ""
+                pid = svc.pid_in(exes, py)
+                running = pid is not None
                 status = "работает" if running else "остановлен"
                 if svc.name == "Challenger" and not _get_challenger_enabled() and not running:
                     status = "выключен"
@@ -486,12 +485,14 @@ class App:
                     info = svc.info_fn()
                 except Exception as e:
                     info = f"ошибка: {e}"
-                self.svc_tv.item(svc.name, values=(svc.name, status, pid, info))
+                self.svc_tv.item(svc.name,
+                                 values=(svc.name, status, str(pid or ""), info))
         except Exception as e:
             print("[shell] refresh_svc_table error:", e)
 
     def _tick_services(self):
-        self._refresh_svc_table()
+        exes, py = self._scan_processes()
+        self._refresh_svc_table(exes, py)
         try:
             if _get_challenger_enabled():
                 self.btn_challenger.config(text="Кандидат: ВКЛ", bg="#254e2b")
@@ -499,53 +500,64 @@ class App:
                 self.btn_challenger.config(text="Кандидат: ВЫКЛ", bg="#333333")
         except Exception:
             pass
-        self.root.after(2000, self._tick_services)
+        try:
+            from connectors.tbank.bridge_controller import get_active_source
+            src_val = get_active_source()
+            if src_val == "tbank":
+                self.btn_source.config(text="Istochnik: T-Bank", bg="#1f4e78")
+            else:
+                self.btn_source.config(text="Istochnik: Most", bg="#2b4a2d")
+        except Exception:
+            pass
+        self.root.after(3000, self._tick_services)
 
     def _btn_start_all(self):
         self._pult_log("запускаю все службы...")
         threading.Thread(target=self._do_start_all, daemon=True).start()
 
     def _do_start_all(self):
+        exes, py = self._scan_processes()
         for svc in self.services:
             if svc.name == "Challenger" and not _get_challenger_enabled():
                 continue
-            try:
-                if svc.is_running() is None:
-                    pid = svc.start()
-                    if pid:
-                        self.root.after(0, lambda s=svc.name, p=pid:
-                                        self._pult_log(f"запущено: {s} (pid {p})"))
-                    time.sleep(0.35)
-            except Exception as e:
-                self.root.after(0, lambda e=e: self._pult_log(f"ошибка: {e}"))
-        self.root.after(1500, self._refresh_svc_table)
+            if svc.pid_in(exes, py) is None:
+                pid = svc.start()
+                if pid:
+                    self.root.after(0, lambda s=svc.name, p=pid:
+                                    self._pult_log(f"запущено: {s} (pid {p})"))
+                time.sleep(0.35)
+        self.root.after(1500, self._tick_services)
 
     def _btn_stop_scripts(self):
         self._pult_log("останавливаю скрипты (мост не трогаю)...")
+        exes, py = self._scan_processes()
         for svc in self.services:
             if svc.name == "PbSdk Bridge":
                 continue
-            if svc.is_running() is not None:
-                svc.stop()
-        self.root.after(1000, self._refresh_svc_table)
+            if svc.pid_in(exes, py) is not None:
+                svc.stop(exes, py)
+        self.root.after(1000, self._tick_services)
 
     def _btn_bridge_start(self):
         self._pult_log("запуск моста...")
+        exes, py = self._scan_processes()
         bridge = self.services[0]
-        if bridge.is_running() is None:
+        if bridge.pid_in(exes, py) is None:
             bridge.start()
-        self.root.after(1000, self._refresh_svc_table)
+        self.root.after(1000, self._tick_services)
 
     def _btn_bridge_stop(self):
         self._pult_log("остановка моста...")
-        self.services[0].stop()
-        self.root.after(800, self._refresh_svc_table)
+        exes, py = self._scan_processes()
+        self.services[0].stop(exes, py)
+        self.root.after(800, self._tick_services)
 
     def _btn_challenger(self):
         en = _get_challenger_enabled()
         ch = [s for s in self.services if s.name == "Challenger"][0]
+        exes, py = self._scan_processes()
         if en:
-            ch.stop()
+            ch.stop(exes, py)
             _set_challenger_enabled(False)
             self._pult_log("Кандидат выключен")
         else:
@@ -553,12 +565,27 @@ class App:
                 self._pult_log(f"не найден {ch.path}")
                 return
             _set_challenger_enabled(True)
-            if ch.is_running() is None:
+            if ch.pid_in(exes, py) is None:
                 ch.start()
             self._pult_log("Кандидат включён")
-        self.root.after(500, self._refresh_svc_table)
+        self.root.after(500, self._tick_services)
 
-    # ---------- Заглушки ----------
+    def _btn_source_toggle(self):
+        try:
+            import sys as _sys
+            from pathlib import Path as _Path
+            _base = _Path(__file__).resolve().parent.parent
+            if str(_base) not in _sys.path:
+                _sys.path.insert(0, str(_base))
+            from connectors.tbank.bridge_controller import get_active_source, set_active_source
+            current = get_active_source()
+            new_source = "tbank" if current == "bridge" else "bridge"
+            set_active_source(new_source)
+            self._pult_log(f"Istochnik: {current} -> {new_source}")
+        except Exception as e:
+            self._pult_log(f"Oshibka istochnik: {e}")
+        self.root.after(500, self._tick_services)
+
     def _tab_stub(self, name, text):
         f = ttk.Frame(self.nb)
         tk.Label(f, text=text, bg=BG, fg=MUTED, font=FONT).pack(pady=40)
@@ -587,7 +614,6 @@ class App:
         self.instr_text.insert("1.0", txt)
         self.instr_text.config(state="disabled")
 
-    # ---------- Трей ----------
     def _start_tray(self):
         try:
             import pystray
@@ -627,7 +653,6 @@ class App:
         except Exception:
             pass
 
-    # ---------- F9 / статус ----------
     def _hotkey_tick(self):
         try:
             u = ctypes.windll.user32
@@ -655,7 +680,7 @@ class App:
                                     " | F9 — показать/скрыть окно | крестик — в трей")
         except Exception:
             pass
-        self.root.after(1000, self._tick_status)
+        self.root.after(2000, self._tick_status)
 
     def run(self):
         self.root.mainloop()
