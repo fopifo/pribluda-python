@@ -7,3 +7,4 @@ loguru>=0.7
 pytest>=8.0pystray>=0.19.5
 pillow>=10.0
 segno>=1.6.1
+psutil>=5.9

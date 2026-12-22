@@ -1,23 +1,31 @@
 # -*- coding: utf-8 -*-
 """
 tools/shell.py — оболочка «Приблуда — панель управления».
-Этап A1: каркас окна, вкладки, «Инструкция», трей, F9.
+Этап A2: каркас, вкладки, «Инструкция», трей, F9,
+верхняя инфополоса, вкладка «Пульт» (кнопки + дашборд).
 """
 import json
 import os
 import sys
+import time
 import threading
 import ctypes
+import subprocess
 import tkinter as tk
 from tkinter import ttk, scrolledtext
 from pathlib import Path
 from datetime import datetime
 
+try:
+    import psutil
+except ImportError:
+    psutil = None
+
 BASE = Path(__file__).resolve().parent.parent
+DATA = BASE / "data"
 OUTPUT = BASE / "output"
 INSTRUCTION = BASE / "ИНСТРУКЦИЯ.md"
 
-# перехват stdout/stderr для pythonw
 if sys.stdout is None or sys.stderr is None:
     try:
         OUTPUT.mkdir(exist_ok=True)
@@ -43,9 +51,12 @@ FONT = ("Segoe UI", 10)
 FONT_B = ("Segoe UI", 10, "bold")
 FONT_MONO = ("Consolas", 10)
 
+PYTHONW = Path(sys.executable).with_name("pythonw.exe")
+if not PYTHONW.exists():
+    PYTHONW = Path(sys.executable)
+
 
 def load_env():
-    """Прочитать .env в os.environ (utf-8-sig, иначе cp1251)."""
     p = BASE / ".env"
     if not p.exists():
         return
@@ -63,9 +74,7 @@ def load_env():
         if not s or s.startswith("#") or "=" not in s:
             continue
         k, v = s.split("=", 1)
-        k = k.strip()
-        v = v.strip().strip('"').strip("'")
-        os.environ[k] = v
+        os.environ[k.strip()] = v.strip().strip('"').strip("'")
 
 
 def _make_icon_image():
@@ -77,17 +86,178 @@ def _make_icon_image():
     return img
 
 
+def _today():
+    return datetime.now().strftime("%Y-%m-%d")
+
+
+def _get_challenger_enabled():
+    p = BASE / "detector_settings.json"
+    if not p.exists():
+        return False
+    try:
+        return bool(json.loads(p.read_text(encoding="utf-8")).get("challenger_enabled", False))
+    except Exception:
+        return False
+
+
+def _set_challenger_enabled(val):
+    p = BASE / "detector_settings.json"
+    try:
+        j = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+        j["challenger_enabled"] = bool(val)
+        p.write_text(json.dumps(j, ensure_ascii=False), encoding="utf-8")
+    except Exception as e:
+        print("detector_settings write error:", e)
+
+
+def _info_bridge():
+    tr = DATA / f"pbsdk_trades_{_today()}.jsonl"
+    ob = DATA / f"orderbook_{_today()}.jsonl"
+    def _kb(p):
+        try:
+            return round(p.stat().st_size / 1024, 1)
+        except OSError:
+            return 0
+    return f"Trades: {_kb(tr)} KB | Book: {_kb(ob)} KB"
+
+
+def _info_snapshot():
+    n = len(list(DATA.glob(f"positions_{_today()}_*.json")))
+    return f"снимков сегодня: {n}"
+
+
+def _info_aggregator():
+    try:
+        j = json.loads((DATA / "entities_live.json").read_text(encoding="utf-8"))
+        c = len(j.get("clusters") or [])
+        upd = j.get("updated_ms") or 0
+        age = int((time.time() * 1000 - upd) / 1000) if upd else -1
+        return f"кластеров: {c} | обновлено: {age}с"
+    except Exception:
+        return "нет данных (файл битый/отсутствует)"
+
+
+def _info_overlay():
+    return "полоски поверх графика"
+
+
+def _info_maxbot():
+    p = DATA / f"funding_{_today()}.json"
+    if p.exists():
+        return f"фандинг: есть ({p.stat().st_size} Б)"
+    return "фандинг: нет файла"
+
+
+def _info_challenger():
+    en = _get_challenger_enabled()
+    try:
+        j = json.loads((DATA / "entities_live_interval.json").read_text(encoding="utf-8"))
+        c = len(j.get("clusters") or [])
+        upd = j.get("updated_ms") or 0
+        age = int((time.time() * 1000 - upd) / 1000) if upd else -1
+        return f"{'вкл' if en else 'выкл'} | кластеров: {c} | обновлено: {age}с"
+    except Exception:
+        return f"{'вкл' if en else 'выкл'} | нет данных"
+
+
+class Service:
+    def __init__(self, name, kind, rel_path, args=None, info_fn=None):
+        self.name = name
+        self.kind = kind
+        self.path = (BASE / rel_path) if not Path(rel_path).is_absolute() else Path(rel_path)
+        self.args = args or []
+        self.info_fn = info_fn or (lambda: "")
+
+    def _find_exe(self):
+        if psutil is None:
+            return None
+        target = self.path.name.lower()
+        for p in psutil.process_iter(['name']):
+            try:
+                if p.info.get('name') and p.info['name'].lower() == target:
+                    return p
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                continue
+        return None
+
+    def _find_py(self):
+        if psutil is None:
+            return None
+        try:
+            script = str(self.path.relative_to(BASE))
+        except ValueError:
+            script = str(self.path)
+        needle = script.replace("\\", "/").lower()
+        for p in psutil.process_iter(['name', 'cmdline']):
+            try:
+                name = (p.info.get('name') or '').lower()
+                if name not in ('python.exe', 'pythonw.exe'):
+                    continue
+                cmd = p.info.get('cmdline') or []
+                joined = " ".join(cmd).replace("\\", "/").lower()
+                if needle in joined:
+                    return p
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                continue
+        return None
+
+    def is_running(self):
+        if psutil is None:
+            return None
+        return self._find_exe() if self.kind == 'exe' else self._find_py()
+
+    def start(self):
+        try:
+            if self.kind == 'exe':
+                cmd = [str(self.path)]
+            else:
+                cmd = [str(PYTHONW), str(self.path)] + list(self.args)
+            p = subprocess.Popen(cmd, cwd=str(BASE), env=os.environ.copy(),
+                                 creationflags=0x00000008)
+            return p.pid
+        except Exception as e:
+            print(f"[services] start {self.name} error: {e}")
+            return None
+
+    def stop(self):
+        proc = self.is_running()
+        if proc is None:
+            return False
+        try:
+            proc.terminate()
+            return True
+        except Exception as e:
+            print(f"[services] stop {self.name} error: {e}")
+            return False
+
+
 class App:
     def __init__(self):
         load_env()
         self.root = tk.Tk()
         self.root.title("Приблуда — панель управления")
-        self.root.geometry("1180x640")
+        self.root.geometry("1180x660")
         self.root.configure(bg=BG)
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
 
         self._f9_prev = False
         self._tray = None
+
+        self.services = [
+            Service("PbSdk Bridge", "exe",
+                    "bridge_src/bin/Release/net7.0-windows/win-x64/PbSdkConsole.exe",
+                    info_fn=_info_bridge),
+            Service("Snapshot Positions", "py", "tools/snapshot_positions.py",
+                    args=["--loop"], info_fn=_info_snapshot),
+            Service("Entities Aggregator", "py", "tools/entities_aggregator.py",
+                    info_fn=_info_aggregator),
+            Service("Overlay", "py", "tools/overlay.py",
+                    info_fn=_info_overlay),
+            Service("MAX Bot", "py", "bot.py",
+                    info_fn=_info_maxbot),
+            Service("Challenger", "py", "tools/detector_interval.py",
+                    info_fn=_info_challenger),
+        ]
 
         self._style()
         self._build()
@@ -95,6 +265,8 @@ class App:
         self._start_tray()
         self.root.after(80, self._hotkey_tick)
         self.root.after(1000, self._tick_status)
+        self.root.after(2000, self._tick_services)
+        self.root.after(3000, self._tick_infobar)
 
     def _style(self):
         st = ttk.Style(self.root)
@@ -111,19 +283,30 @@ class App:
         st.configure("TLabel", background=BG, foreground=FG, font=FONT)
         st.configure("TButton", background=BG3, foreground=FG, font=FONT,
                      borderwidth=0, padding=5)
+        st.configure("Treeview", background=BG2, foreground=FG,
+                     fieldbackground=BG2, borderwidth=0, font=FONT_MONO)
+        st.configure("Treeview.Heading", background=BG3, foreground=MUTED,
+                     font=FONT_B)
+        st.map("Treeview", background=[("selected", "#253041")])
 
     def _build(self):
-        self.nb = ttk.Notebook(self.root)
-        self.nb.pack(fill="both", expand=True, padx=6, pady=(6, 4))
+        # Верхняя информационная полоса — всегда над вкладками.
+        self.infobar = tk.Frame(self.root, bg=BG2, height=30)
+        self.infobar.pack(fill="x", padx=6, pady=(6, 0))
+        self.infobar_lbl = tk.Label(self.infobar, text="—", bg=BG2, fg=FG,
+                                    font=FONT_MONO, anchor="w")
+        self.infobar_lbl.pack(fill="x", padx=8, pady=4)
 
-        self.tab_pult = self._tab_stub("Пульт",
-                                       "Этап A2: кнопки управления и дашборд сервисов.")
+        self.nb = ttk.Notebook(self.root)
+        self.nb.pack(fill="both", expand=True, padx=6, pady=(4, 4))
+
+        self.tab_pult = self._tab_pult()
         self.tab_radar = self._tab_stub("Радар",
-                                        "Этап A3: таблица роботов (покупки/продажи).")
+                                        "Этап A5: таблица роботов (покупки/продажи).")
         self.tab_overlay = self._tab_stub("Оверлей",
-                                          "Этап A5: управление полосками (сами полоски плавают поверх).")
+                                          "Этап A7: управление полосками (сами полоски плавают поверх).")
         self.tab_web = self._tab_stub("Веб",
-                                      "Этап A4: сервер, адреса, QR, кнопки браузеров.")
+                                      "Этап A6: сервер, адреса, QR, кнопки браузеров.")
         self.tab_instr = self._tab_instruction()
 
         self.nb.add(self.tab_pult, text="Пульт")
@@ -136,6 +319,175 @@ class App:
                                font=("Consolas", 9), anchor="w", padx=6)
         self.status.pack(side="bottom", fill="x")
 
+    # ---------- Пульт ----------
+    def _tab_pult(self):
+        f = ttk.Frame(self.nb)
+
+        bar = tk.Frame(f, bg=BG)
+        bar.pack(fill="x", padx=6, pady=(6, 2))
+        tk.Button(bar, text="▶ Запустить всё", command=self._btn_start_all,
+                  bg="#254e2b", fg="white", relief="flat", font=FONT_B,
+                  padx=10, pady=5).pack(side="left", padx=2)
+        tk.Button(bar, text="⏹ Остановить скрипты", command=self._btn_stop_scripts,
+                  bg="#5a2a2a", fg="white", relief="flat", font=FONT_B,
+                  padx=10, pady=5).pack(side="left", padx=2)
+        tk.Button(bar, text="Мост: старт", command=self._btn_bridge_start,
+                  bg="#2b4a2d", fg="white", relief="flat", font=FONT,
+                  padx=8, pady=5).pack(side="left", padx=2)
+        tk.Button(bar, text="Мост: стоп", command=self._btn_bridge_stop,
+                  bg="#4a3a15", fg="white", relief="flat", font=FONT,
+                  padx=8, pady=5).pack(side="left", padx=2)
+        self.btn_challenger = tk.Button(bar, text="Кандидат: ВЫКЛ",
+                  command=self._btn_challenger,
+                  bg="#333333", fg="white", relief="flat", font=FONT,
+                  padx=8, pady=5)
+        self.btn_challenger.pack(side="left", padx=2)
+
+        self.svc_tv = ttk.Treeview(f, columns=("name", "status", "pid", "info"),
+                                   show="headings", height=8)
+        self.svc_tv.heading("name", text="Служба")
+        self.svc_tv.heading("status", text="Статус")
+        self.svc_tv.heading("pid", text="PID")
+        self.svc_tv.heading("info", text="Информация")
+        self.svc_tv.column("name", width=200, anchor="w")
+        self.svc_tv.column("status", width=90, anchor="center")
+        self.svc_tv.column("pid", width=70, anchor="center")
+        self.svc_tv.column("info", width=700, anchor="w")
+        self.svc_tv.pack(fill="both", expand=True, padx=6, pady=4)
+
+        self.pult_msg = tk.Label(f, text="", bg=BG, fg=MUTED,
+                                 font=("Consolas", 9), anchor="w")
+        self.pult_msg.pack(fill="x", padx=6, pady=(0, 4))
+
+        if psutil is None:
+            self.pult_msg.config(text="⚠ psutil не установлен — список процессов недоступен. Установите: pip install psutil")
+
+        return f
+
+    def _pult_log(self, msg):
+        try:
+            self.pult_msg.config(text=f"{datetime.now().strftime('%H:%M:%S')} {msg}")
+        except Exception:
+            pass
+
+    def _refresh_svc_table(self):
+        try:
+            items = list(self.svc_tv.get_children())
+            if len(items) != len(self.services):
+                for iid in items:
+                    self.svc_tv.delete(iid)
+                for svc in self.services:
+                    self.svc_tv.insert("", "end", iid=svc.name,
+                                       values=(svc.name, "--", "", ""))
+            for svc in self.services:
+                proc = svc.is_running()
+                running = proc is not None
+                pid = str(proc.pid) if running else ""
+                status = "работает" if running else "остановлен"
+                if svc.name == "Challenger" and not _get_challenger_enabled() and not running:
+                    status = "выключен"
+                try:
+                    info = svc.info_fn()
+                except Exception as e:
+                    info = f"ошибка: {e}"
+                self.svc_tv.item(svc.name, values=(svc.name, status, pid, info))
+        except Exception as e:
+            print("[shell] refresh_svc_table error:", e)
+
+    def _tick_services(self):
+        self._refresh_svc_table()
+        try:
+            en = _get_challenger_enabled()
+            if en:
+                self.btn_challenger.config(text="Кандидат: ВКЛ", bg="#254e2b")
+            else:
+                self.btn_challenger.config(text="Кандидат: ВЫКЛ", bg="#333333")
+        except Exception:
+            pass
+        self.root.after(2000, self._tick_services)
+
+    def _btn_start_all(self):
+        self._pult_log("запускаю все службы...")
+        threading.Thread(target=self._do_start_all, daemon=True).start()
+
+    def _do_start_all(self):
+        for svc in self.services:
+            if svc.name == "Challenger" and not _get_challenger_enabled():
+                continue
+            try:
+                if svc.is_running() is None:
+                    pid = svc.start()
+                    if pid:
+                        self.root.after(0, lambda s=svc.name, p=pid:
+                                        self._pult_log(f"запущено: {s} (pid {p})"))
+                    time.sleep(0.35)
+            except Exception as e:
+                self.root.after(0, lambda e=e: self._pult_log(f"ошибка: {e}"))
+        self.root.after(1500, self._refresh_svc_table)
+
+    def _btn_stop_scripts(self):
+        self._pult_log("останавливаю скрипты (мост не трогаю)...")
+        for svc in self.services:
+            if svc.name == "PbSdk Bridge":
+                continue
+            if svc.is_running() is not None:
+                svc.stop()
+        self.root.after(1000, self._refresh_svc_table)
+
+    def _btn_bridge_start(self):
+        self._pult_log("запуск моста...")
+        bridge = self.services[0]
+        if bridge.is_running() is None:
+            bridge.start()
+        self.root.after(1000, self._refresh_svc_table)
+
+    def _btn_bridge_stop(self):
+        self._pult_log("остановка моста...")
+        bridge = self.services[0]
+        bridge.stop()
+        self.root.after(800, self._refresh_svc_table)
+
+    def _btn_challenger(self):
+        en = _get_challenger_enabled()
+        ch = [s for s in self.services if s.name == "Challenger"][0]
+        if en:
+            ch.stop()
+            _set_challenger_enabled(False)
+            self._pult_log("Кандидат выключен")
+        else:
+            if not ch.path.exists():
+                self._pult_log(f"не найден {ch.path}")
+                return
+            _set_challenger_enabled(True)
+            if ch.is_running() is None:
+                ch.start()
+            self._pult_log("Кандидат включён")
+        self.root.after(500, self._refresh_svc_table)
+
+    # ---------- Инфополоса ----------
+    def _tick_infobar(self):
+        try:
+            parts = []
+            st_path = DATA / "bridge_state.json"
+            if not st_path.exists():
+                parts.append("мост: нет bridge_state.json")
+            else:
+                try:
+                    j = json.loads(st_path.read_text(encoding="utf-8"))
+                    upd = j.get("updated_ms") or 0
+                    age = int((time.time() * 1000 - upd) / 1000)
+                    if age > 60:
+                        parts.append(f"мост не отвечает {age}с")
+                    else:
+                        parts.append(f"мост: ок ({age}с)")
+                except Exception:
+                    parts.append("мост: bridge_state.json битый")
+            self.infobar_lbl.config(text="  |  ".join(parts) if parts else "—")
+        except Exception as e:
+            print("[shell] infobar error:", e)
+        self.root.after(3000, self._tick_infobar)
+
+    # ---------- Заглушки ----------
     def _tab_stub(self, name, text):
         f = ttk.Frame(self.nb)
         tk.Label(f, text=text, bg=BG, fg=MUTED, font=FONT).pack(pady=40)
@@ -164,7 +516,7 @@ class App:
         self.instr_text.insert("1.0", txt)
         self.instr_text.config(state="disabled")
 
-    # -------- трей --------
+    # ---------- Трей ----------
     def _start_tray(self):
         try:
             import pystray
@@ -172,13 +524,13 @@ class App:
         except Exception as e:
             print("tray: pystray not available:", e)
             return
-
         img = _make_icon_image()
         menu = Menu(
             MenuItem("Показать", lambda: self.root.after(0, self._show)),
             MenuItem("Выход", lambda: self.root.after(0, self._quit)),
         )
-        self._tray = pystray.Icon("pribluda", img, "Приблуда — панель управления", menu)
+        self._tray = pystray.Icon("pribluda", img,
+                                  "Приблуда — панель управления", menu)
         threading.Thread(target=self._tray.run, daemon=True).start()
 
     def _show(self):
@@ -191,7 +543,6 @@ class App:
             pass
 
     def _on_close(self):
-        # крестик — в трей
         self.root.withdraw()
 
     def _quit(self):
@@ -205,11 +556,11 @@ class App:
         except Exception:
             pass
 
-    # -------- F9 / статус --------
+    # ---------- F9 / статус ----------
     def _hotkey_tick(self):
         try:
             u = ctypes.windll.user32
-            down = bool(u.GetAsyncKeyState(0x78) & 0x8000)  # F9
+            down = bool(u.GetAsyncKeyState(0x78) & 0x8000)
             if down and not self._f9_prev:
                 self._toggle_window()
             self._f9_prev = down
@@ -228,7 +579,8 @@ class App:
 
     def _tick_status(self):
         try:
-            self.status.config(text="Обновлено: " + datetime.now().strftime("%H:%M:%S") +
+            self.status.config(text="Обновлено: " +
+                                    datetime.now().strftime("%H:%M:%S") +
                                     " | F9 — показать/скрыть окно | крестик — в трей")
         except Exception:
             pass
