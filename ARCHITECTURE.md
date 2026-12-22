@@ -98,3 +98,21 @@ PbSdkConsole.exe -> файлы моста
 ## Формат ms_str (2026-12-21)
 - ms_str — целые миллисекунды со знаком: `+120 -50 skip` (0 = идеальный ритм). Единый формат для aggregator (baseline) и challenger (interval).
 - Порог отображения в radar: |x| ≤ 70 → зелёный; ≤ 300 → жёлтый; > 300 или skip → красный.
+## Challenger (v13.7) — что сделано без моста (2026-12-22)
+- tools/reader.py: читает pbsdk_trades_*.jsonl (tail) -> data/events_*.jsonl + reader_state.json.
+- tools/detector_interval.py: обёртка над detectors/interval_robot.py (v13.7).
+  - история пишется в data/challenger_history.jsonl (не в robots_history.jsonl);
+  - ms_str в миллисекундах (единый формат с aggregator);
+  - склейка дробных сделок 60 мс, опция --merge-ms N (0=выкл);
+  - waiting_price + debt_lots по лимиту цены (как у aggregator);
+  - дедупликация 1-к-1 против data/entities_live.json (жадная, symbol+side, допуски qty ±15%, interval ±20%);
+  - пишет data/entities_live_interval.json (только уникальные, detector="interval") + data/challenger_matches.jsonl.
+- detectors/interval_robot.py: добавлено поле ms_str в get_active_snapshot (по intervals_ms, мс).
+- tools/entities_aggregator.py: get_ms_str теперь возвращает мс (было секунды — исправлено).
+- UI: overlay/radar/web_panel — --source baseline|challenger|both (по умолчанию baseline), метка D (interval), в radar .MS красится числом (<=70 зел, <=300 жёлт, >300/skip красн).
+- start_all.ps1: кнопка Challenger: ON/OFF, состояние в detector_settings.json.
+
+### TODO для challenger (после live)
+- Пред-проверка merge: если сделка уже совпадает с активным роботом — не склеивать (как у коллеги).
+- Настройка порогов (min_repeats, interval_tolerance и т.п.) — только по live.
+- Отдельные детекторы: разнолот [РЛ], [БЛ], [СП], [КБ], обновляшки, айсберги.
