@@ -1,5 +1,5 @@
-"""
-connectors/tbank/stream_client.py — T-Bank Invest API trade stream.
+﻿"""
+connectors/tbank/stream_client.py вЂ” T-Bank Invest API trade stream.
 Writes to data/pbsdk_trades_*.jsonl in bridge format (symbol, side, qty, price, timestamp_ms).
 Reconnects on error. Reads allowed tickers from core/ticker_settings.
 """
@@ -25,7 +25,7 @@ from t_tech.invest import (
     TradeInstrument,
 )
 
-from connectors.tbank.token import load_token
+from connectors.tbank.token_loader import load_token
 from core.ticker_settings import load_settings
 
 MSK = ZoneInfo("Europe/Moscow")
@@ -58,7 +58,7 @@ async def stream_trades(token: str, allowed: set):
     while True:
         try:
             async with AsyncClient(token) as client:
-                # Get ticker → figi mapping
+                # Get ticker в†’ figi mapping
                 shares_resp = await client.instruments.shares()
                 ticker_to_figi = {}
                 for s in shares_resp.instruments:
