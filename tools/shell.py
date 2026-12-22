@@ -1,8 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 tools/shell.py — оболочка «Приблуда — панель управления».
-Этап A2: каркас, вкладки, «Инструкция», трей, F9,
-верхняя инфополоса, вкладка «Пульт» (кнопки + дашборд).
+A3a: инфополоса с цветом по событию + Мечел (MOEX ISS).
 """
 import json
 import os
@@ -47,6 +46,9 @@ GREEN = "#3fb950"
 RED = "#f85149"
 YELLOW = "#ffd166"
 
+WARN_BG = "#3a2e10"
+CRIT_BG = "#4a1a1a"
+
 FONT = ("Segoe UI", 10)
 FONT_B = ("Segoe UI", 10, "bold")
 FONT_MONO = ("Consolas", 10)
@@ -54,6 +56,8 @@ FONT_MONO = ("Consolas", 10)
 PYTHONW = Path(sys.executable).with_name("pythonw.exe")
 if not PYTHONW.exists():
     PYTHONW = Path(sys.executable)
+
+SPREAD_THRESHOLD = 3.0
 
 
 def load_env():
@@ -108,6 +112,35 @@ def _set_challenger_enabled(val):
         p.write_text(json.dumps(j, ensure_ascii=False), encoding="utf-8")
     except Exception as e:
         print("detector_settings write error:", e)
+
+
+def _fetch_moex_last(ticker):
+    """Синхронно: last цена с MOEX ISS (или prev, если last пусто)."""
+    import urllib.request
+    url = ("https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/"
+           f"securities/{ticker}.json?iss.only=marketdata")
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        md = (data or {}).get("marketdata") or {}
+        cols = md.get("columns") or []
+        rows = md.get("data") or []
+        idx = {c: i for i, c in enumerate(cols)}
+        for col in ("LAST", "PREVPRICE"):
+            if col in idx:
+                for r in rows:
+                    v = r[idx[col]]
+                    if v is not None:
+                        try:
+                            fv = float(v)
+                            if fv > 0:
+                                return fv
+                        except (TypeError, ValueError):
+                            continue
+    except Exception as e:
+        print(f"MOEX ISS {ticker}: {e}")
+    return None
 
 
 def _info_bridge():
@@ -242,6 +275,7 @@ class App:
 
         self._f9_prev = False
         self._tray = None
+        self._mechel_last = None  # (p1, p2, ts)
 
         self.services = [
             Service("PbSdk Bridge", "exe",
@@ -263,9 +297,73 @@ class App:
         self._build()
 
         self._start_tray()
+        threading.Thread(target=self._mechel_loop, daemon=True).start()
         self.root.after(80, self._hotkey_tick)
         self.root.after(1000, self._tick_status)
         self.root.after(2000, self._tick_services)
+        self.root.after(1500, self._tick_infobar)
+
+    # ---------- фоновый Мечел ----------
+    def _mechel_loop(self):
+        while True:
+            try:
+                p1 = _fetch_moex_last("MTLR")
+                p2 = _fetch_moex_last("MTLRP")
+                if p1 and p2:
+                    self._mechel_last = (p1, p2, time.time())
+            except Exception as e:
+                print("mechel loop error:", e)
+            time.sleep(20)
+
+    # ---------- инфополоса ----------
+    def _tick_infobar(self):
+        try:
+            events = []  # (priority, text, color)
+            # --- мост ---
+            st_path = DATA / "bridge_state.json"
+            if not st_path.exists():
+                events.append((1, "мост: нет bridge_state.json", YELLOW))
+            else:
+                try:
+                    j = json.loads(st_path.read_text(encoding="utf-8"))
+                    upd = j.get("updated_ms") or 0
+                    age = int((time.time() * 1000 - upd) / 1000)
+                    if age > 300:
+                        events.append((3, f"мост: не отвечает {age}с", RED))
+                    elif age > 60:
+                        events.append((2, f"мост: не отвечает {age}с", YELLOW))
+                    else:
+                        events.append((0, f"мост: ок ({age}с)", FG))
+                except Exception:
+                    events.append((1, "мост: bridge_state.json битый", YELLOW))
+
+            # --- Мечел ---
+            if self._mechel_last:
+                p1, p2, _ = self._mechel_last
+                sp = p1 - p2
+                mag = abs(sp)
+                if mag >= SPREAD_THRESHOLD:
+                    events.append((2, f"Мечел: MTLR {p1:.2f} / MTLRP {p2:.2f} → {sp:+.2f} ₽", YELLOW))
+                else:
+                    events.append((0, f"Мечел: {sp:+.2f} ₽ (порог {SPREAD_THRESHOLD:.0f})", FG))
+
+            if not events:
+                self.infobar_lbl.config(text="—", fg=MUTED, bg=BG2)
+            else:
+                events.sort(key=lambda x: -x[0])
+                top_prio = events[0][0]
+                text = "  |  ".join(e[1] for e in events)
+                if top_prio >= 3:
+                    self.infobar_lbl.config(text=text, fg=RED, bg=CRIT_BG)
+                    self.infobar.config(bg=CRIT_BG)
+                elif top_prio >= 1:
+                    self.infobar_lbl.config(text=text, fg=YELLOW, bg=WARN_BG)
+                    self.infobar.config(bg=WARN_BG)
+                else:
+                    self.infobar_lbl.config(text=text, fg=FG, bg=BG2)
+                    self.infobar.config(bg=BG2)
+        except Exception as e:
+            print("[shell] infobar error:", e)
         self.root.after(3000, self._tick_infobar)
 
     def _style(self):
@@ -290,7 +388,6 @@ class App:
         st.map("Treeview", background=[("selected", "#253041")])
 
     def _build(self):
-        # Верхняя информационная полоса — всегда над вкладками.
         self.infobar = tk.Frame(self.root, bg=BG2, height=30)
         self.infobar.pack(fill="x", padx=6, pady=(6, 0))
         self.infobar_lbl = tk.Label(self.infobar, text="—", bg=BG2, fg=FG,
@@ -360,8 +457,7 @@ class App:
         self.pult_msg.pack(fill="x", padx=6, pady=(0, 4))
 
         if psutil is None:
-            self.pult_msg.config(text="⚠ psutil не установлен — список процессов недоступен. Установите: pip install psutil")
-
+            self.pult_msg.config(text="⚠ psutil не установлен — список процессов недоступен.")
         return f
 
     def _pult_log(self, msg):
@@ -397,8 +493,7 @@ class App:
     def _tick_services(self):
         self._refresh_svc_table()
         try:
-            en = _get_challenger_enabled()
-            if en:
+            if _get_challenger_enabled():
                 self.btn_challenger.config(text="Кандидат: ВКЛ", bg="#254e2b")
             else:
                 self.btn_challenger.config(text="Кандидат: ВЫКЛ", bg="#333333")
@@ -443,8 +538,7 @@ class App:
 
     def _btn_bridge_stop(self):
         self._pult_log("остановка моста...")
-        bridge = self.services[0]
-        bridge.stop()
+        self.services[0].stop()
         self.root.after(800, self._refresh_svc_table)
 
     def _btn_challenger(self):
@@ -463,29 +557,6 @@ class App:
                 ch.start()
             self._pult_log("Кандидат включён")
         self.root.after(500, self._refresh_svc_table)
-
-    # ---------- Инфополоса ----------
-    def _tick_infobar(self):
-        try:
-            parts = []
-            st_path = DATA / "bridge_state.json"
-            if not st_path.exists():
-                parts.append("мост: нет bridge_state.json")
-            else:
-                try:
-                    j = json.loads(st_path.read_text(encoding="utf-8"))
-                    upd = j.get("updated_ms") or 0
-                    age = int((time.time() * 1000 - upd) / 1000)
-                    if age > 60:
-                        parts.append(f"мост не отвечает {age}с")
-                    else:
-                        parts.append(f"мост: ок ({age}с)")
-                except Exception:
-                    parts.append("мост: bridge_state.json битый")
-            self.infobar_lbl.config(text="  |  ".join(parts) if parts else "—")
-        except Exception as e:
-            print("[shell] infobar error:", e)
-        self.root.after(3000, self._tick_infobar)
 
     # ---------- Заглушки ----------
     def _tab_stub(self, name, text):
