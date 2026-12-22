@@ -1,7 +1,8 @@
 ﻿"""
-connectors/tbank/stream_client.py вЂ” T-Bank Invest API trade stream.
+connectors/tbank/stream_client.py — T-Bank Invest API trade stream.
 Writes to data/pbsdk_trades_*.jsonl in bridge format (symbol, side, qty, price, timestamp_ms).
 Reconnects on error. Reads allowed tickers from core/ticker_settings.
+Supports all instrument types: shares, futures, bonds, currencies.
 """
 import asyncio
 import json
@@ -47,6 +48,56 @@ def get_allowed_tickers() -> set:
     return {t.upper() for t in settings.keys()}
 
 
+async def fetch_instruments(client: AsyncClient, allowed: set) -> dict:
+    """Fetch ticker→figi mapping for all instrument types in parallel."""
+    ticker_to_figi = {}
+
+    async def fetch_shares():
+        try:
+            resp = await client.instruments.shares()
+            return {s.ticker.upper(): s.figi for s in resp.instruments if s.ticker.upper() in allowed}
+        except Exception as e:
+            _log.warning(f"Failed to fetch shares: {e}")
+            return {}
+
+    async def fetch_futures():
+        try:
+            resp = await client.instruments.futures()
+            return {f.ticker.upper(): f.figi for f in resp.instruments if f.ticker.upper() in allowed}
+        except Exception as e:
+            _log.warning(f"Failed to fetch futures: {e}")
+            return {}
+
+    async def fetch_bonds():
+        try:
+            resp = await client.instruments.bonds()
+            return {b.ticker.upper(): b.figi for b in resp.instruments if b.ticker.upper() in allowed}
+        except Exception as e:
+            _log.warning(f"Failed to fetch bonds: {e}")
+            return {}
+
+    async def fetch_currencies():
+        try:
+            resp = await client.instruments.currencies()
+            return {c.ticker.upper(): c.figi for c in resp.instruments if c.ticker.upper() in allowed}
+        except Exception as e:
+            _log.warning(f"Failed to fetch currencies: {e}")
+            return {}
+
+    results = await asyncio.gather(
+        fetch_shares(), fetch_futures(), fetch_bonds(), fetch_currencies(),
+        return_exceptions=True
+    )
+
+    for res in results:
+        if isinstance(res, dict):
+            ticker_to_figi.update(res)
+        elif isinstance(res, Exception):
+            _log.warning(f"Instrument fetch error: {res}")
+
+    return ticker_to_figi
+
+
 async def stream_trades(token: str, allowed: set):
     """Subscribe to trade stream and write to pbsdk_trades_*.jsonl."""
     if not token or not token.startswith("t."):
@@ -58,23 +109,15 @@ async def stream_trades(token: str, allowed: set):
     while True:
         try:
             async with AsyncClient(token) as client:
-                # Get ticker в†’ figi mapping
-                shares_resp = await client.instruments.shares()
-                ticker_to_figi = {}
-                for s in shares_resp.instruments:
-                    if (
-                        s.class_code == "TQBR"
-                        and s.currency == "rub"
-                        and s.ticker.upper() in allowed
-                    ):
-                        ticker_to_figi[s.ticker.upper()] = s.figi
+                # Get ticker → figi mapping for all instrument types
+                ticker_to_figi = await fetch_instruments(client, allowed)
 
                 if not ticker_to_figi:
                     _log.error("No tickers found in allowed list")
                     await asyncio.sleep(10)
                     continue
 
-                _log.info(f"Subscribed to {len(ticker_to_figi)} tickers")
+                _log.info(f"Subscribed to {len(ticker_to_figi)} tickers (shares+futures+bonds+currencies)")
 
                 # Open today's file
                 today = datetime.now(MSK).strftime("%Y-%m-%d")
