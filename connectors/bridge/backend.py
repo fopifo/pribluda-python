@@ -30,6 +30,7 @@ from modules.arbitrage.spring_monitor import SpringMonitor, load_spring_settings
 
 MSK = ZoneInfo("Europe/Moscow")
 DATA_DIR = BASE / "data"
+SETTINGS_FILE = BASE / "detector_settings.json"
 
 _log = logging.getLogger("quik_backend")
 if not _log.handlers:
@@ -62,10 +63,20 @@ class BridgeTapeReader:
         self._last_write = 0.0
         self._fed = 0
         self._skipped = 0
+        self._cur_source = None
+
+    def _get_active_source(self):
+        if not SETTINGS_FILE.exists():
+            return "bridge"
+        try:
+            return json.loads(SETTINGS_FILE.read_text(encoding="utf-8")).get("active_source", "bridge")
+        except Exception:
+            return "bridge"
 
     def _open_today(self):
         today = datetime.now(MSK).strftime("%Y-%m-%d")
-        if today == self._cur_date:
+        source = self._get_active_source()
+        if today == self._cur_date and source == self._cur_source:
             return
         if self._fh is not None:
             try:
@@ -73,17 +84,19 @@ class BridgeTapeReader:
             except Exception:
                 pass
         self._cur_date = today
-        path = DATA_DIR / f"pbsdk_trades_{today}.jsonl"
+        self._cur_source = source
+        prefix = "tbank_trades" if source == "tbank" else "pbsdk_trades"
+        path = DATA_DIR / f"{prefix}_{today}.jsonl"
         if path.exists():
             self._fh = open(path, "r", encoding="utf-8", errors="ignore")
             self._fh.seek(0, 2)
             self._last_size = self._fh.tell()
             self._last_write = time.time()
-            _log.info(f"[bridge_tape] открыт {path.name} (size={self._last_size})")
+            _log.info(f"[bridge_tape] открыт {path.name} (source={source}, size={self._last_size})")
         else:
             self._fh = None
             self._last_size = 0
-            _log.info(f"[bridge_tape] файл {path.name} ещё не создан, жду...")
+            _log.info(f"[bridge_tape] файл {path.name} ещё не создан (source={source}), жду...")
 
     def tick(self):
         """Один цикл чтения. Вызывается из потока раз в BRIDGE_TAPE_POLL_SEC."""
