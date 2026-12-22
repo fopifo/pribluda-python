@@ -97,7 +97,55 @@ def dedup(challenger, baseline):
     return unique, matches
 
 
-def row_to_cluster(row):
+GRACE_PERIOD_SEC = 5.0
+MAX_WAIT_TIME_SEC = 300.0
+
+
+def _calc_wait_debt(row, last_prices, now_sec):
+    """(waiting_price, debt_lots) по логике aggregator'а."""
+    if not last_prices:
+        return False, 0
+    sym = row.get("symbol")
+    cur_p = last_prices.get(sym)
+    if cur_p is None or cur_p <= 0:
+        return False, 0
+    side = row.get("side")
+    price_last = row.get("price_last")
+    if price_last is None:
+        return False, 0
+    try:
+        cur_p = float(cur_p)
+        price_last = float(price_last)
+    except (TypeError, ValueError):
+        return False, 0
+    end_ts = row.get("end_ts")
+    interval = row.get("interval")
+    if not end_ts or not interval or interval <= 0:
+        return False, 0
+    elapsed = now_sec - float(end_ts)
+    if elapsed <= 0:
+        return False, 0
+    overdue = elapsed > (float(interval) + GRACE_PERIOD_SEC)
+    if not overdue:
+        return False, 0
+    if side == "buy":
+        out_of_range = cur_p > price_last
+    elif side == "sell":
+        out_of_range = cur_p < price_last
+    else:
+        return False, 0
+    if not out_of_range or elapsed > MAX_WAIT_TIME_SEC:
+        return False, 0
+    qv = row.get("qty_variants") or []
+    try:
+        qty = float(qv[0]) if qv else 0.0
+    except (TypeError, ValueError):
+        qty = 0.0
+    missed = max(1, int(elapsed // float(interval)))
+    return True, missed * qty
+
+
+def row_to_cluster(row, waiting_price=False, debt_lots=0):
     qv = [float(x) for x in (row.get("qty_variants") or [])]
     qty = qv[0] if qv else 0.0
     min_q = min(qv) if qv else qty
@@ -121,8 +169,8 @@ def row_to_cluster(row):
         "last_price": last_price,
         "min_price": min_price,
         "max_price": max_price,
-        "waiting_price": False,
-        "debt_lots": 0,
+        "waiting_price": bool(waiting_price),
+        "debt_lots": int(round(debt_lots)),
         "ms_str": row.get("ms_str", "—"),
         "detector": "interval",
         "regularity": row.get("regularity"),
@@ -145,10 +193,17 @@ def build_detectors(settings):
     return dets
 
 
-def feed_trade(dets, tr):
+def feed_trade(dets, tr, last_prices=None):
     sym = tr.get("symbol")
     if not sym or sym not in dets:
         return
+    if last_prices is not None:
+        try:
+            _p = float(tr.get("price") or 0)
+            if _p > 0:
+                last_prices[sym] = _p
+        except (TypeError, ValueError):
+            pass
     side = (tr.get("side") or "").lower()
     if side not in ("buy", "sell"):
         return
@@ -170,10 +225,17 @@ def feed_trade(dets, tr):
             pass
 
 
-def _push_trade(dets, pending, tr, merge_ms):
+def _push_trade(dets, pending, tr, merge_ms, last_prices=None):
     sym = tr.get("symbol")
     if not sym or sym not in dets:
         return
+    if last_prices is not None:
+        try:
+            _p = float(tr.get("price") or 0)
+            if _p > 0:
+                last_prices[sym] = _p
+        except (TypeError, ValueError):
+            pass
     side = (tr.get("side") or "").lower()
     if side not in ("buy", "sell"):
         return
@@ -186,7 +248,7 @@ def _push_trade(dets, pending, tr, merge_ms):
     if ts <= 0 or qty <= 0:
         return
     if merge_ms <= 0:
-        feed_trade(dets, tr)
+        feed_trade(dets, tr, last_prices)
         return
     prev = pending.get(sym)
     if prev is not None and prev["side"] == side and (ts - prev["timestamp"]) <= merge_ms:
@@ -195,7 +257,7 @@ def _push_trade(dets, pending, tr, merge_ms):
         prev["price"] = price
         return
     if prev is not None:
-        feed_trade(dets, prev)
+        feed_trade(dets, prev, last_prices)
     pending[sym] = {"symbol": sym, "side": side, "qty": qty, "timestamp": ts, "price": price}
 
 
@@ -219,7 +281,7 @@ def _flush_stale_pending(dets, pending, max_age_ms, now_ms_val):
             _flush_pending(dets, pending, sym)
 
 
-def collect_snapshot(dets, now_sec):
+def collect_snapshot(dets, now_sec, last_prices=None):
     rows = []
     for sym, dlist in dets.items():
         for d in dlist:
@@ -232,7 +294,8 @@ def collect_snapshot(dets, now_sec):
             except Exception:
                 snap = []
             for row in snap:
-                rows.append(row_to_cluster(row))
+                wp, dl = _calc_wait_debt(row, last_prices, now_sec)
+                rows.append(row_to_cluster(row, wp, dl))
     rows.sort(key=lambda c: (c.get("count") or 0,
                              (c.get("qty") or 0) * 60.0 / max(c.get("interval") or 1.0, 0.1)),
               reverse=True)
@@ -309,6 +372,7 @@ def main():
         last_ts = 0
         n = 0
         pending = {}
+        last_prices = {}
         with open(src, "r", encoding="utf-8", errors="ignore") as f:
             for line in f:
                 line = line.strip()
@@ -318,7 +382,7 @@ def main():
                     tr = json.loads(line)
                 except Exception:
                     continue
-                _push_trade(dets, pending, tr, args.merge_ms)
+                _push_trade(dets, pending, tr, args.merge_ms, last_prices)
                 try:
                     last_ts = max(last_ts, int(tr.get("timestamp") or 0))
                 except (TypeError, ValueError):
@@ -328,7 +392,7 @@ def main():
                     break
         _flush_all_pending(dets, pending)
         now_sec = last_ts / 1000.0 if last_ts else time.time()
-        rows = collect_snapshot(dets, now_sec)
+        rows = collect_snapshot(dets, now_sec, last_prices)
         if baseline:
             unique, matches = dedup(rows, baseline)
         else:
@@ -346,6 +410,7 @@ def main():
     fh = None
     last_write = 0.0
     pending = {}
+    last_prices = {}
     try:
         while True:
             try:
@@ -369,12 +434,12 @@ def main():
                         tr = json.loads(line)
                     except Exception:
                         continue
-                    _push_trade(dets, pending, tr, args.merge_ms)
+                    _push_trade(dets, pending, tr, args.merge_ms, last_prices)
                 now = time.time()
                 if pending:
                     _flush_stale_pending(dets, pending, args.merge_ms + 50, int(now * 1000))
                 if now - last_write >= 0.5:
-                    rows = collect_snapshot(dets, now)
+                    rows = collect_snapshot(dets, now, last_prices)
                     if baseline:
                         unique, matches = dedup(rows, baseline)
                     else:
