@@ -62,6 +62,15 @@ if not PYTHONW.exists():
 SPREAD_THRESHOLD = 3.0
 MECHEL_POLL_SEC = 30
 
+# Radar constants
+RADAR_LIVE = DATA / "entities_live.json"
+RADAR_LIVE_INT = DATA / "entities_live_interval.json"
+RADAR_FONT_HDR = ("Consolas", 9, "bold")
+RADAR_COLS = ("det", "next", "sym", "qty", "iv", "len", "ms", "vpm", "pr")
+RADAR_HEADERS = ("D", "NEXT", "TICKER", "QTY", "IV", "LEN", ".MS", "VPM", "PRICE (min-max)")
+RADAR_WIDTHS = (22, 56, 66, 56, 54, 34, 140, 52, 150)
+
+
 
 def load_env():
     p = BASE / ".env"
@@ -197,6 +206,94 @@ def _info_challenger():
         return f"{'вкл' if en else 'выкл'} | нет данных"
 
 
+
+def _radar_fmt_price(v):
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return "—"
+    if v <= 0:
+        return "—"
+    s = f"{v:.6f}".rstrip("0").rstrip(".")
+    return s if s else "0"
+
+def _radar_parse_ms(ms_str):
+    if not ms_str:
+        return None
+    s = str(ms_str).strip()
+    if s in ("", "—", "-"):
+        return None
+    out = []
+    for part in s.split():
+        if part == "skip":
+            out.append((None, True))
+            continue
+        try:
+            v = float(part.replace("+", ""))
+        except ValueError:
+            continue
+        out.append((int(round(v)), False))
+    return out or None
+
+def _radar_ms_display(ms_str, is_wait):
+    if is_wait:
+        return "⏸", YELLOW
+    parsed = _radar_parse_ms(ms_str)
+    if parsed is None:
+        return "—", MUTED
+    has_skip = any(sk for _, sk in parsed)
+    vals = [v for v, sk in parsed if not sk and v is not None]
+    max_diff = max((abs(v) for v in vals), default=0)
+    parts = []
+    for v, sk in parsed:
+        if sk:
+            parts.append("skip")
+        elif v is not None:
+            parts.append(f"{v:+d}" if v != 0 else "0")
+    label = " ".join(parts) if parts else "—"
+    if has_skip or max_diff > 300:
+        color = RED
+    elif max_diff > 70:
+        color = YELLOW
+    else:
+        color = GREEN
+    return label, color
+
+def _radar_vpm(c):
+    try:
+        q = float(c.get("qty") or 0)
+        iv = float(c.get("interval") or 0)
+        return (q * 60.0 / iv) if iv > 0 else 0.0
+    except (TypeError, ValueError):
+        return 0.0
+
+def _radar_price_str(c):
+    last_p = _radar_fmt_price(c.get("last_price"))
+    min_p = _radar_fmt_price(c.get("min_price"))
+    max_p = _radar_fmt_price(c.get("max_price"))
+    if min_p != "—" and max_p != "—" and min_p != max_p:
+        return f"{last_p} ({min_p}–{max_p})"
+    return last_p
+
+def _radar_load_live(source="baseline"):
+    if source == "baseline":
+        files = [RADAR_LIVE]
+    elif source == "challenger":
+        files = [RADAR_LIVE_INT]
+    elif source == "both":
+        files = [RADAR_LIVE, RADAR_LIVE_INT]
+    else:
+        files = [RADAR_LIVE]
+    clusters = []
+    for p in files:
+        try:
+            with open(p, "r", encoding="utf-8") as f:
+                j = json.load(f)
+            clusters.extend(j.get("clusters") or [])
+        except (OSError, ValueError, TypeError):
+            pass
+    return clusters
+
 class Service:
     def __init__(self, name, kind, rel_path, args=None, info_fn=None):
         self.name = name
@@ -233,6 +330,113 @@ class Service:
             print(f"[services] stop {self.name} error: {e}")
             return False
 
+
+
+class _RadarSideTable:
+    def __init__(self, parent, on_select):
+        self.on_select = on_select
+        self.wrap = tk.Frame(parent, bg=BG)
+        self.wrap.pack(fill="both", expand=True)
+        self.grid = tk.Frame(self.wrap, bg=BG)
+        self.grid.pack(fill="both", expand=True)
+
+        for i, (h, w) in enumerate(zip(RADAR_HEADERS, RADAR_WIDTHS)):
+            lbl = tk.Label(self.grid, text=h, bg=BG3, fg=MUTED, font=RADAR_FONT_HDR,
+                           anchor="center", padx=2, pady=2)
+            lbl.grid(row=0, column=i, sticky="nsew")
+            self.grid.grid_columnconfigure(i, minsize=w)
+        self.grid.grid_rowconfigure(0, weight=0)
+
+        self.rows = {}
+        self.by_id = {}
+        self.selected = None
+
+    def _make_row(self, row_idx, row_id):
+        labels = []
+        for i in range(len(RADAR_COLS)):
+            lbl = tk.Label(self.grid, bg=BG, fg=FG, font=FONT,
+                           anchor="center", padx=2, pady=0)
+            lbl.grid(row=row_idx, column=i, sticky="nsew")
+            lbl.bind("<Button-1>", lambda e, rid=row_id: self._click(rid))
+            labels.append(lbl)
+        self.rows[row_id] = labels
+        return labels
+
+    def _click(self, row_id):
+        self.selected = row_id
+        self.on_select(self.by_id.get(row_id))
+
+    def update(self, clusters, now, side):
+        new_by_id = {}
+        ordered = []
+        for idx, c in enumerate(clusters):
+            det = c.get("detector") or "agg"
+            bot_id = c.get("bot_id") or f"{c.get('symbol','')}_{c.get('side','')}_{idx}"
+            rid = f"{det}:{bot_id}#{idx}"
+            new_by_id[rid] = c
+            ordered.append(rid)
+
+        for rid in list(self.rows.keys()):
+            if rid not in new_by_id:
+                for lbl in self.rows[rid]:
+                    lbl.destroy()
+                self.rows.pop(rid, None)
+
+        for pos, rid in enumerate(ordered, start=1):
+            c = new_by_id[rid]
+            labels = self.rows.get(rid)
+            if labels is None:
+                labels = self._make_row(pos, rid)
+
+            is_wait = bool(c.get("waiting_price", False))
+            debt = int(round(c.get("debt_lots", 0) or 0))
+            sym = c.get("symbol", "")
+            if sym == "CNY000000TOD": sym = "TOD"
+            elif sym == "CNYRUB_TOM": sym = "TOM"
+
+            qmin = int(round(c.get("min_qty", 0) or 0))
+            qmax = int(round(c.get("max_qty", 0) or 0))
+            qty_disp = f"{qmin}" if qmin == qmax else f"{qmin}-{qmax}"
+
+            iv = float(c.get("interval", 0) or 0)
+            if is_wait:
+                next_disp = f"⏸ {debt}л"
+            else:
+                last_t = float(c.get("last_time", now) or now)
+                rem = int(round(last_t + iv - now))
+                if rem < 0: rem = 0
+                next_disp = f"{rem}s"
+
+            ms_disp, ms_color = _radar_ms_display(c.get("ms_str", ""), is_wait)
+            vpm_val = round(_radar_vpm(c))
+            n = c.get("count", 0)
+            iv_disp = f"{iv:.1f}s" if iv > 0 else "—"
+            pr = _radar_price_str(c)
+
+            is_int = (c.get("detector") == "interval")
+            det_disp = "D" if is_int else ""
+
+            vals = (det_disp, next_disp, sym, qty_disp, iv_disp, str(n), ms_disp, str(vpm_val), pr)
+            colors = (MUTED if not det_disp else "#00d4ff", FG, GREEN if side == "buy" else RED,
+                      FG, FG, FG, ms_color, FG, FG)
+
+            for i, (lbl, val, col) in enumerate(zip(labels, vals, colors)):
+                if lbl.cget("text") != val:
+                    lbl.config(text=val)
+                if lbl.cget("fg") != col:
+                    lbl.config(fg=col)
+                if int(lbl.grid_info().get("row", 0)) != pos:
+                    lbl.grid_configure(row=pos)
+                lbl.configure(bg=BG)
+
+            if self.selected == rid:
+                for lbl in labels:
+                    lbl.configure(bg="#253041")
+            else:
+                for lbl in labels:
+                    lbl.configure(bg=BG)
+
+        self.by_id = new_by_id
 
 class App:
     def __init__(self):
@@ -402,8 +606,7 @@ class App:
         self.tab_pult = self._tab_pult()
         self.tab_funding = self._tab_funding()
         self.tab_arbitrage = self._tab_arbitrage()
-        self.tab_radar = self._tab_stub("Радар",
-                                        "Этап A5: таблица роботов (покупки/продажи).")
+        self.tab_radar = self._tab_radar()
         self.tab_overlay = self._tab_stub("Оверлей",
                                           "Этап A7: управление полосками (сами полоски плавают поверх).")
         self.tab_web = self._tab_stub("Веб",
@@ -893,8 +1096,70 @@ class App:
                 self._reload_funding()
             elif sel == str(self.tab_arbitrage):
                 self._btn_arb_update()
+            elif sel == str(self.tab_radar):
+                self._radar_refresh()
         except Exception:
             pass
+
+    def _tab_radar(self):
+        f = ttk.Frame(self.nb)
+        frame_buy = tk.Frame(f, bg=BG)
+        frame_buy.pack(side="left", fill="both", expand=True, padx=(5, 2), pady=5)
+        tk.Label(frame_buy, text="▲ ПОКУПКИ", bg=BG, fg=MUTED,
+                 font=("Consolas", 9), anchor="w", justify="left").pack(fill="x")
+        self.radar_tbl_buy = _RadarSideTable(frame_buy, self._radar_on_select)
+        self.radar_detail_buy = tk.Label(frame_buy, text="—", bg=BG, fg=MUTED,
+                                         font=FONT, anchor="w", justify="left")
+        self.radar_detail_buy.pack(side="bottom", fill="x", padx=6, pady=(0, 4))
+
+        frame_sell = tk.Frame(f, bg=BG)
+        frame_sell.pack(side="right", fill="both", expand=True, padx=(2, 5), pady=5)
+        tk.Label(frame_sell, text="▼ ПРОДАЖИ", bg=BG, fg=MUTED,
+                 font=("Consolas", 9), anchor="w", justify="left").pack(fill="x")
+        self.radar_tbl_sell = _RadarSideTable(frame_sell, self._radar_on_select)
+        self.radar_detail_sell = tk.Label(frame_sell, text="—", bg=BG, fg=MUTED,
+                                          font=FONT, anchor="w", justify="left")
+        self.radar_detail_sell.pack(side="bottom", fill="x", padx=6, pady=(0, 4))
+
+        self.radar_source = tk.StringVar(value="baseline")
+        src_frame = tk.Frame(f, bg=BG)
+        src_frame.pack(fill="x", padx=6, pady=(0, 4))
+        tk.Label(src_frame, text="Источник:", bg=BG, fg=MUTED, font=FONT).pack(side="left")
+        for val, txt in [("baseline", "Baseline"), ("challenger", "Challenger"), ("both", "Both")]:
+            tk.Radiobutton(src_frame, text=txt, variable=self.radar_source, value=val,
+                          bg=BG, fg=FG, selectcolor=BG3, font=FONT,
+                          command=self._radar_refresh).pack(side="left", padx=4)
+        return f
+
+    def _radar_on_select(self, c):
+        if not c:
+            return
+        sym = c.get("symbol", "")
+        side = c.get("side", "?")
+        qmin = int(round(c.get("min_qty", 0) or 0))
+        qmax = int(round(c.get("max_qty", 0) or 0))
+        qty = f"{qmin}" if qmin == qmax else f"{qmin}-{qmax}"
+        det = c.get("detector") or "aggregator"
+        iv = float(c.get("interval", 0) or 0)
+        txt = (
+            f"{sym} {side.upper()} | qty={qty} | iv={iv:.2f}s | count={c.get('count', 0)} | "
+            f"price={_radar_price_str(c)} | wait={bool(c.get('waiting_price', False))} "
+            f"debt={int(round(c.get('debt_lots', 0) or 0))} | ms={c.get('ms_str', '—')!r} | det={det}"
+        )
+        if side == "buy":
+            self.radar_detail_buy.config(text=txt)
+        else:
+            self.radar_detail_sell.config(text=txt)
+
+    def _radar_refresh(self):
+        clusters = _radar_load_live(self.radar_source.get())
+        now = time.time()
+        clusters = sorted(clusters, key=_radar_vpm, reverse=True)
+        buy = [c for c in clusters if (c.get("side") or "buy") == "buy"]
+        sell = [c for c in clusters if (c.get("side") or "buy") != "buy"]
+        self.radar_tbl_buy.update(buy, now, "buy")
+        self.radar_tbl_sell.update(sell, now, "sell")
+        self.root.after(500, self._radar_refresh)
 
     def _tab_stub(self, name, text):
         f = ttk.Frame(self.nb)
