@@ -400,6 +400,7 @@ class App:
         self.nb.grid(row=1, column=0, sticky="nsew", padx=6, pady=(4, 4))
 
         self.tab_pult = self._tab_pult()
+        self.tab_funding = self._tab_funding()
         self.tab_radar = self._tab_stub("Радар",
                                         "Этап A5: таблица роботов (покупки/продажи).")
         self.tab_overlay = self._tab_stub("Оверлей",
@@ -409,10 +410,12 @@ class App:
         self.tab_instr = self._tab_instruction()
 
         self.nb.add(self.tab_pult, text="Пульт")
+        self.nb.add(self.tab_funding, text="Фандинг")
         self.nb.add(self.tab_radar, text="Радар")
         self.nb.add(self.tab_overlay, text="Оверлей")
         self.nb.add(self.tab_web, text="Веб")
         self.nb.add(self.tab_instr, text="Инструкция")
+        self.nb.bind("<<NotebookTabChanged>>", self._on_tab_changed)
 
         self.status = tk.Label(self.root, text="Готово", bg=BG2, fg=MUTED,
                                font=("Consolas", 9), anchor="w", padx=6)
@@ -598,6 +601,161 @@ class App:
         except Exception as e:
             self._pult_log(f"Oshibka istochnik: {e}")
         self.root.after(500, self._tick_services)
+
+    def _tab_funding(self):
+        f = ttk.Frame(self.nb)
+        top = tk.Frame(f, bg=BG)
+        top.pack(fill="x", padx=6, pady=(6, 2))
+        self.fund_info = tk.Label(top, text="—", bg=BG, fg=MUTED, font=FONT, anchor="w")
+        self.fund_info.pack(side="left", fill="x", expand=True)
+        tk.Button(top, text="⟳ Обновить", command=self._btn_funding_update,
+                  bg=BG3, fg=FG, relief="flat", font=FONT).pack(side="right")
+
+        tk.Label(f, text="МОИ ПОЗИЦИИ", bg=BG, fg=YELLOW, font=FONT_B, anchor="w").pack(fill="x", padx=6, pady=(4, 0))
+        pos_cols = ("sym", "pos", "lot", "settled", "fpc", "total")
+        self.fund_pos_tv = ttk.Treeview(f, columns=pos_cols, show="headings", height=5)
+        for c, t, w in [("sym", "Тикер", 80), ("pos", "Позиция", 80), ("lot", "Лот", 60),
+                        ("settled", "Ставка ₽/ед", 100), ("fpc", "За контракт ₽", 110),
+                        ("total", "Итого ₽", 110)]:
+            self.fund_pos_tv.heading(c, text=t)
+            self.fund_pos_tv.column(c, width=w, anchor="center")
+        self.fund_pos_tv.pack(fill="x", padx=6, pady=(0, 4))
+
+        tk.Label(f, text="ВСЕ ФАНДИНГИ (вечные фьючерсы)", bg=BG, fg=ACCENT, font=FONT_B, anchor="w").pack(fill="x", padx=6, pady=(4, 0))
+        sr = tk.Frame(f, bg=BG); sr.pack(fill="x", padx=6, pady=(2, 2))
+        tk.Label(sr, text="Фильтр по тикеру:", bg=BG, fg=MUTED, font=FONT).pack(side="left")
+        self.fund_filter = tk.Entry(sr, width=15, bg=BG3, fg=FG, insertbackground=FG, relief="flat")
+        self.fund_filter.pack(side="left", padx=(4, 0))
+        self.fund_filter.bind("<KeyRelease>", lambda e: self._fill_funding_all())
+
+        all_cols = ("sym", "lot", "s_indic", "settled", "fpc")
+        self.fund_all_tv = ttk.Treeview(f, columns=all_cols, show="headings")
+        for c, t, w in [("sym", "Тикер", 80), ("lot", "Лот", 60), ("s_indic", "Индикатив", 110),
+                        ("settled", "Итог за клиринг ₽", 140), ("fpc", "За контракт ₽", 130)]:
+            self.fund_all_tv.heading(c, text=t)
+            self.fund_all_tv.column(c, width=w, anchor="center")
+        self.fund_all_tv.pack(fill="both", expand=True, padx=6, pady=(0, 4))
+
+        self._fund_funding = {}
+        self._fund_mypos = {}
+        self._reload_funding()
+        return f
+
+    def _find_funding_file(self):
+        p = DATA / f"funding_{datetime.now().strftime('%Y-%m-%d')}.json"
+        if p.exists():
+            return p
+        cands = sorted(DATA.glob("funding_*.json"), key=lambda x: x.name)
+        return cands[-1] if cands else None
+
+    def _reload_funding(self):
+        try:
+            p = self._find_funding_file()
+            if p is None:
+                self.fund_info.config(text="нет файла funding_*.json — нажми ⟳ Обновить")
+                self.fund_pos_tv.delete(*self.fund_pos_tv.get_children())
+                self.fund_all_tv.delete(*self.fund_all_tv.get_children())
+                self._fund_funding = {}; self._fund_mypos = {}
+                return
+            j = json.loads(p.read_text(encoding="utf-8"))
+            self._fund_funding = j.get("funding") or {}
+            my_pos_file = j.get("my_positions") or {}
+            pos_src = "файл"
+            my_pos = {}
+            st = DATA / "bridge_state.json"
+            if st.exists():
+                try:
+                    bj = json.loads(st.read_text(encoding="utf-8"))
+                    syms = bj.get("symbols") or {}
+                    live = {s: i.get("position", 0) for s, i in syms.items() if i.get("position", 0)}
+                    if live:
+                        my_pos = live; pos_src = "мост"
+                except Exception:
+                    pass
+            if not my_pos:
+                my_pos = {t: (mp.get("position") or 0) for t, mp in my_pos_file.items() if (mp.get("position") or 0)}
+            self._fund_mypos = my_pos
+
+            self.fund_pos_tv.delete(*self.fund_pos_tv.get_children())
+            total_sum = 0.0; shown = 0
+            for t in sorted(my_pos):
+                pos = my_pos[t]
+                v = self._fund_funding.get(t) or {}
+                lot = v.get("lot") or 0
+                s = v.get("settled_rub")
+                if s is None:
+                    s = v.get("funding_per_unit")
+                fpc = v.get("funding_per_contract")
+                if fpc is None and s is not None and lot:
+                    fpc = s * lot
+                money = (-pos * lot * s) if (s is not None and lot) else None
+                if money is not None:
+                    total_sum += money; shown += 1
+                self.fund_pos_tv.insert("", "end", values=(
+                    t, f"{pos:+g}", f"{lot:g}" if lot else "—",
+                    f"{s:+.4f}" if s is not None else "—",
+                    f"{fpc:+.2f}" if fpc is not None else "—",
+                    f"{money:+.2f}" if money is not None else "—",
+                ))
+            date_str = p.stem.replace("funding_", "")
+            self.fund_info.config(text=f"Дата: {date_str} | позиции: {pos_src} | позиций: {shown} | ИТОГО: {total_sum:+.2f} ₽")
+            self._fill_funding_all()
+        except Exception as e:
+            self.fund_info.config(text=f"ошибка: {e}")
+
+    def _fill_funding_all(self):
+        try:
+            tv = self.fund_all_tv
+            tv.delete(*tv.get_children())
+            flt = (self.fund_filter.get() or "").strip().upper()
+            rows = []
+            for t, v in (self._fund_funding or {}).items():
+                if flt and flt not in t.upper():
+                    continue
+                lot = v.get("lot") or 0
+                s = v.get("settled_rub")
+                if s is None:
+                    s = v.get("funding_per_unit")
+                indic = v.get("settled")
+                fpc = v.get("funding_per_contract")
+                if fpc is None and s is not None and lot:
+                    fpc = s * lot
+                rows.append((t, lot, indic, s, fpc))
+            rows.sort(key=lambda r: (r[3] is None, -(r[3] or 0), r[0]))
+            for t, lot, indic, s, fpc in rows:
+                tv.insert("", "end", values=(
+                    t, f"{lot:g}" if lot else "—",
+                    f"{indic}" if indic is not None else "—",
+                    f"{s:+.4f}" if s is not None else "—",
+                    f"{fpc:+.2f}" if fpc is not None else "—",
+                ))
+        except Exception as e:
+            print("fund_all fill err:", e)
+
+    def _btn_funding_update(self):
+        self.fund_info.config(text="Запускаю funding_scraper.py ...")
+        threading.Thread(target=self._run_funding_scraper, daemon=True).start()
+
+    def _run_funding_scraper(self):
+        try:
+            script = BASE / "tools" / "funding_scraper.py"
+            p = subprocess.run([sys.executable, str(script)], cwd=str(BASE),
+                               env=os.environ.copy(), capture_output=True, text=True,
+                               timeout=600, creationflags=0x08000000)
+            ok = (p.returncode == 0)
+            tail = (p.stderr or "").strip()[-200:] if not ok else ""
+            msg = "Готово. Обновил." if ok else f"Ошибка: {tail}"
+        except Exception as e:
+            msg = f"Ошибка запуска: {e}"
+        self.root.after(0, lambda m=msg: self.fund_info.config(text=m))
+        self.root.after(0, self._reload_funding)
+
+    def _on_tab_changed(self, ev=None):
+        try:
+            if self.nb.select() == str(self.tab_funding):
+                self._reload_funding()
+        except Exception:
+            pass
 
     def _tab_stub(self, name, text):
         f = ttk.Frame(self.nb)
