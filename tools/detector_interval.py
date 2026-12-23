@@ -29,6 +29,7 @@ from core.ticker_settings import load_settings
 from detectors.interval_robot import IntervalRobotDetector
 
 DATA = BASE / "data"
+SETTINGS_FILE = BASE / "detector_settings.json"
 MSK = ZoneInfo("Europe/Moscow")
 
 QTY_ABS_MIN = 1.0
@@ -39,6 +40,15 @@ MAX_ROWS = 200
 
 def now_ms():
     return int(time.time() * 1000)
+
+
+def _get_active_source():
+    if not SETTINGS_FILE.exists():
+        return "bridge"
+    try:
+        return json.loads(SETTINGS_FILE.read_text(encoding="utf-8")).get("active_source", "bridge")
+    except Exception:
+        return "bridge"
 
 
 def today_str():
@@ -405,8 +415,10 @@ def main():
         print("[detector_interval] out: %s" % out_path)
         return 0
 
-    src = DATA / ("pbsdk_trades_%s.jsonl" % today_str())
-    print("[detector_interval] live mode, waiting for %s" % src)
+    source = _get_active_source()
+    prefix = "tbank_trades" if source == "tbank" else "pbsdk_trades"
+    src = DATA / ("%s_%s.jsonl" % (prefix, today_str()))
+    print("[detector_interval] live mode, source=%s, waiting for %s" % (source, src.name))
     fh = None
     last_write = 0.0
     pending = {}
