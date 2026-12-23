@@ -152,7 +152,7 @@ class OverlayPanel:
             row.pack(fill="x", padx=6, pady=2)
             boxes = []
             for j in range(NSLOTS):
-                b = tk.Text(row, width=9, height=2, font=("Consolas", 9, "bold"),
+                b = tk.Text(row, width=9, height=3, font=("Consolas", 9, "bold"),
                            wrap="none", bg=BG3, fg=FG, insertbackground=FG, relief="flat")
                 b.insert("1.0", "\n".join(self.lay["strips"][i]["tickers"][j]))
                 b.pack(side="left", padx=1)
