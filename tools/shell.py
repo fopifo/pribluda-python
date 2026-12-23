@@ -170,6 +170,22 @@ def _info_bridge():
     return f"Trades: {_kb(tr)} KB | Book: {_kb(ob)} KB"
 
 
+def _info_stream():
+    tr = DATA / f"tbank_trades_{_today()}.jsonl"
+    try:
+        size_kb = round(tr.stat().st_size / 1024, 1)
+        age_s = int(time.time() - tr.stat().st_mtime)
+        if age_s < 60:
+            age_str = f"{age_s}с"
+        elif age_s < 3600:
+            age_str = f"{age_s // 60}м"
+        else:
+            age_str = f"{age_s // 3600}ч"
+        return f"Trades: {size_kb} KB | обновлено: {age_str}"
+    except OSError:
+        return "нет данных за сегодня"
+
+
 def _info_snapshot():
     n = len(list(DATA.glob(f"positions_{_today()}_*.json")))
     return f"снимков сегодня: {n}"
@@ -459,14 +475,14 @@ class App:
             Service("PbSdk Bridge", "exe",
                     "bridge_src/bin/Release/net7.0-windows/win-x64/PbSdkConsole.exe",
                     info_fn=_info_bridge),
+            Service("T-Bank Stream", "py", "connectors/tbank/stream_client.py",
+                    info_fn=_info_stream),
             Service("Snapshot Positions", "py", "tools/snapshot_positions.py",
                     args=["--loop"], info_fn=_info_snapshot),
             Service("Entities Aggregator", "py", "tools/entities_aggregator.py",
                     info_fn=_info_aggregator),
             Service("Overlay", "py", "tools/overlay.py",
                     info_fn=lambda: "встроен в вкладку Оверлей", no_autostart=True),
-            Service("T-Bank Stream", "py", "connectors/tbank/stream_client.py",
-                    info_fn=lambda: "источник тиков Т-Банк"),
             Service("MAX Bot", "py", "bot.py",
                     info_fn=_info_maxbot),
             Service("Challenger", "py", "tools/detector_interval.py",
