@@ -608,8 +608,7 @@ class App:
         self.tab_arbitrage = self._tab_arbitrage()
         self.tab_radar = self._tab_radar()
         self.tab_overlay = self._tab_overlay()
-        self.tab_web = self._tab_stub("Веб",
-                                      "Этап A6: сервер, адреса, QR, кнопки браузеров.")
+        self.tab_web = self._tab_web()
         self.tab_instr = self._tab_instruction()
 
         self.nb.add(self.tab_pult, text="Пульт")
@@ -1167,6 +1166,131 @@ class App:
         f = ttk.Frame(self.nb)
         self.overlay_panel = OverlayPanel(f, self.root, str(DATA))
         return f
+
+    def _tab_web(self):
+        f = ttk.Frame(self.nb)
+        
+        # Status
+        status_frame = tk.Frame(f, bg=BG)
+        status_frame.pack(fill="x", padx=6, pady=(6, 2))
+        self.web_status_lbl = tk.Label(status_frame, text="Веб-сервер: остановлен", 
+                                       bg=BG, fg=MUTED, font=FONT, anchor="w")
+        self.web_status_lbl.pack(side="left", fill="x", expand=True)
+        
+        # Source selector
+        self.web_source_var = tk.StringVar(value="baseline")
+        src_frame = tk.Frame(f, bg=BG)
+        src_frame.pack(fill="x", padx=6, pady=2)
+        tk.Label(src_frame, text="Источник:", bg=BG, fg=MUTED, font=FONT).pack(side="left")
+        for val, txt in [("baseline", "Baseline"), ("challenger", "Challenger"), ("both", "Both")]:
+            tk.Radiobutton(src_frame, text=txt, variable=self.web_source_var, value=val,
+                          bg=BG, fg=FG, selectcolor=BG3, font=FONT,
+                          command=self._on_web_source_change).pack(side="left", padx=4)
+        
+        # Controls
+        ctrl_frame = tk.Frame(f, bg=BG)
+        ctrl_frame.pack(fill="x", padx=6, pady=4)
+        self.web_start_btn = tk.Button(ctrl_frame, text="▶ Запустить", 
+                                       command=self._btn_web_start,
+                                       bg="#254e2b", fg="white", relief="flat", font=FONT)
+        self.web_start_btn.pack(side="left", padx=2)
+        self.web_stop_btn = tk.Button(ctrl_frame, text="⏹ Остановить", 
+                                      command=self._btn_web_stop,
+                                      bg="#5a2a2a", fg="white", relief="flat", font=FONT,
+                                      state="disabled")
+        self.web_stop_btn.pack(side="left", padx=2)
+        
+        # URL display
+        url_frame = tk.Frame(f, bg=BG)
+        url_frame.pack(fill="x", padx=6, pady=2)
+        tk.Label(url_frame, text="Local:", bg=BG, fg=MUTED, font=FONT).pack(side="left")
+        self.web_local_url = tk.Label(url_frame, text="http://127.0.0.1:8788", 
+                                      bg=BG, fg=ACCENT, font=FONT_MONO)
+        self.web_local_url.pack(side="left", padx=4)
+        tk.Button(url_frame, text="Открыть", command=lambda: self._open_url("http://127.0.0.1:8788"),
+                 bg=BG3, fg=FG, relief="flat", font=FONT).pack(side="left", padx=2)
+        
+        lan_frame = tk.Frame(f, bg=BG)
+        lan_frame.pack(fill="x", padx=6, pady=2)
+        tk.Label(lan_frame, text="LAN:", bg=BG, fg=MUTED, font=FONT).pack(side="left")
+        self.web_lan_url = tk.Label(lan_frame, text="—", bg=BG, fg=ACCENT, font=FONT_MONO)
+        self.web_lan_url.pack(side="left", padx=4)
+        tk.Button(lan_frame, text="Открыть", command=self._open_lan_url,
+                 bg=BG3, fg=FG, relief="flat", font=FONT, state="disabled").pack(side="left", padx=2)
+        self.web_lan_open_btn = lan_frame.winfo_children()[-1]
+        
+        # Info
+        self.web_info_lbl = tk.Label(f, text="Порт: 8788 | Автообновление: 1с", 
+                                     bg=BG, fg=MUTED, font=FONT, anchor="w")
+        self.web_info_lbl.pack(fill="x", padx=6, pady=4)
+        
+        self.web_process = None
+        self.web_lan_ip = None
+        return f
+
+    def _on_web_source_change(self):
+        if self.web_process:
+            self._btn_web_stop()
+            self.root.after(500, self._btn_web_start)
+
+    def _btn_web_start(self):
+        if self.web_process:
+            return
+        self.web_status_lbl.config(text="Запуск веб-сервера...", fg=YELLOW)
+        threading.Thread(target=self._start_web_server, daemon=True).start()
+
+    def _start_web_server(self):
+        try:
+            source = self.web_source_var.get()
+            cmd = [str(PYTHONW), "tools/web_panel.py", "--source", source]
+            self.web_process = subprocess.Popen(
+                cmd, cwd=str(BASE), env=os.environ.copy(),
+                creationflags=0x00000008
+            )
+            self.root.after(0, self._on_web_started)
+        except Exception as e:
+            self.root.after(0, lambda: self.web_status_lbl.config(text=f"Ошибка: {e}", fg=RED))
+
+    def _on_web_started(self):
+        self.web_start_btn.config(state="disabled")
+        self.web_stop_btn.config(state="normal")
+        self.web_status_lbl.config(text=f"Веб-сервер: запущен (PID {self.web_process.pid})", fg=GREEN)
+        self._update_lan_url()
+
+    def _btn_web_stop(self):
+        if not self.web_process:
+            return
+        try:
+            self.web_process.terminate()
+            self.web_process = None
+        except Exception:
+            pass
+        self.web_start_btn.config(state="normal")
+        self.web_stop_btn.config(state="disabled")
+        self.web_status_lbl.config(text="Веб-сервер: остановлен", fg=MUTED)
+        self.web_lan_url.config(text="—")
+        self.web_lan_open_btn.config(state="disabled")
+
+    def _update_lan_url(self):
+        try:
+            import socket
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.connect(("8.8.8.8", 80))
+            ip = s.getsockname()[0]
+            s.close()
+            self.web_lan_ip = ip
+            self.web_lan_url.config(text=f"http://{ip}:8788")
+            self.web_lan_open_btn.config(state="normal")
+        except Exception:
+            pass
+
+    def _open_url(self, url):
+        import webbrowser
+        webbrowser.open(url)
+
+    def _open_lan_url(self):
+        if self.web_lan_ip:
+            self._open_url(f"http://{self.web_lan_ip}:8788")
 
     def _tab_stub(self, name, text):
         f = ttk.Frame(self.nb)
