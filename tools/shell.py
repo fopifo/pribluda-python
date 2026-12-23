@@ -607,8 +607,7 @@ class App:
         self.tab_funding = self._tab_funding()
         self.tab_arbitrage = self._tab_arbitrage()
         self.tab_radar = self._tab_radar()
-        self.tab_overlay = self._tab_stub("Оверлей",
-                                          "Этап A7: управление полосками (сами полоски плавают поверх).")
+        self.tab_overlay = self._tab_overlay()
         self.tab_web = self._tab_stub("Веб",
                                       "Этап A6: сервер, адреса, QR, кнопки браузеров.")
         self.tab_instr = self._tab_instruction()
@@ -1098,6 +1097,9 @@ class App:
                 self._btn_arb_update()
             elif sel == str(self.tab_radar):
                 self._radar_refresh()
+            elif sel == str(self.tab_overlay):
+                if hasattr(self, 'overlay_panel'):
+                    self.overlay_panel.start()
         except Exception:
             pass
 
@@ -1160,6 +1162,11 @@ class App:
         self.radar_tbl_buy.update(buy, now, "buy")
         self.radar_tbl_sell.update(sell, now, "sell")
         self.root.after(500, self._radar_refresh)
+
+    def _tab_overlay(self):
+        f = ttk.Frame(self.nb)
+        self.overlay_panel = OverlayPanel(f, self.root, str(DATA))
+        return f
 
     def _tab_stub(self, name, text):
         f = ttk.Frame(self.nb)
