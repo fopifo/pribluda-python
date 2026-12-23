@@ -401,6 +401,7 @@ class App:
 
         self.tab_pult = self._tab_pult()
         self.tab_funding = self._tab_funding()
+        self.tab_arbitrage = self._tab_arbitrage()
         self.tab_radar = self._tab_stub("Радар",
                                         "Этап A5: таблица роботов (покупки/продажи).")
         self.tab_overlay = self._tab_stub("Оверлей",
@@ -411,6 +412,7 @@ class App:
 
         self.nb.add(self.tab_pult, text="Пульт")
         self.nb.add(self.tab_funding, text="Фандинг")
+        self.nb.add(self.tab_arbitrage, text="Арбитраж")
         self.nb.add(self.tab_radar, text="Радар")
         self.nb.add(self.tab_overlay, text="Оверлей")
         self.nb.add(self.tab_web, text="Веб")
@@ -750,10 +752,147 @@ class App:
         self.root.after(0, lambda m=msg: self.fund_info.config(text=m))
         self.root.after(0, self._reload_funding)
 
+    def _tab_arbitrage(self):
+        f = ttk.Frame(self.nb)
+        top = tk.Frame(f, bg=BG)
+        top.pack(fill="x", padx=6, pady=(6, 2))
+        self.arb_info = tk.Label(top, text="\u2014", bg=BG, fg=MUTED, font=FONT, anchor="w")
+        self.arb_info.pack(side="left", fill="x", expand=True)
+        tk.Button(top, text="\u21bb \u041e\u0431\u043d\u043e\u0432\u0438\u0442\u044c", command=self._btn_arb_update,
+                  bg=BG3, fg=FG, relief="flat", font=FONT).pack(side="right")
+        self._auto_arb = tk.BooleanVar(value=False)
+        tk.Checkbutton(top, text="\u0410\u0432\u0442\u043e 5\u0441", variable=self._auto_arb, bg=BG, fg=FG,
+                       selectcolor=BG3, font=FONT, command=self._arb_auto_tick).pack(side="right", padx=6)
+
+        cols = ("pair", "a", "b", "pa", "pb", "spread", "ema", "dev", "sig")
+        self.arb_tv = ttk.Treeview(f, columns=cols, show="headings")
+        self.arb_tv.tag_configure("sig", background=CRIT_BG, foreground=RED)
+        for c, t, w in [("pair","\u0421\u0432\u044f\u0437\u043a\u0430",120),("a","\u041d\u043e\u0433\u0430 A",70),
+                        ("b","\u041d\u043e\u0433\u0430 B",70),("pa","\u0426\u0435\u043d\u0430 A",90),
+                        ("pb","\u0426\u0435\u043d\u0430 B",90),("spread","\u0421\u043f\u0440\u0435\u0434",120),
+                        ("ema","EMA",100),("dev","\u041e\u0442\u043a\u043b.",100),("sig","\u0421\u0438\u0433\u043d\u0430\u043b",90)]:
+            self.arb_tv.heading(c, text=t)
+            self.arb_tv.column(c, width=w, anchor="center")
+        self.arb_tv.pack(fill="both", expand=True, padx=6, pady=(4, 6))
+
+        self._arb_pairs = {}
+        self._arb_trackers = {}
+        self._load_arb_pairs()
+        self._refresh_arb_table()
+        return f
+
+    def _load_arb_pairs(self):
+        try:
+            self._arb_pairs = json.loads((BASE / "arb_pairs.json").read_text(encoding="utf-8"))
+        except Exception as e:
+            self._arb_pairs = {}
+            self.arb_info.config(text=f"\u043d\u0435\u0442 arb_pairs.json: {e}")
+
+    def _arb_last_price(self, symbol):
+        boards = [("stock","shares","TQBR"),("stock","shares","TQOD"),("stock","shares","TQNL"),
+                  ("futures","forts","RFUD"),("currency","forex","CETS")]
+        for engine, market, board in boards:
+            url = ("https://iss.moex.com/iss/engines/" + engine + "/markets/" + market +
+                   "/boards/" + board + "/securities/" + symbol + ".json?iss.only=marketdata")
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+                with urllib.request.urlopen(req, timeout=6, context=_SSL_CTX) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                md = (data or {}).get("marketdata") or {}
+                cols = md.get("columns") or []
+                rows = md.get("data") or []
+                idx = {c: i for i, c in enumerate(cols)}
+                for col in ("LAST", "PREVPRICE"):
+                    if col in idx:
+                        for r in rows:
+                            v = r[idx[col]]
+                            if v is not None:
+                                try:
+                                    fv = float(v)
+                                    if fv > 0:
+                                        return fv
+                                except (TypeError, ValueError):
+                                    continue
+            except Exception:
+                continue
+        return None
+
+    def _refresh_arb_table(self):
+        try:
+            from modules.arbitrage.live_spread import PairTracker
+        except Exception:
+            try:
+                import sys as _s
+                if str(BASE) not in _s.path:
+                    _s.path.insert(0, str(BASE))
+                from modules.arbitrage.live_spread import PairTracker
+            except Exception as e:
+                self.arb_info.config(text=f"\u043d\u0435\u0442 \u043c\u043e\u0434\u0443\u043b\u044f live_spread: {e}")
+                return
+        self.arb_tv.delete(*self.arb_tv.get_children())
+        if not self._arb_pairs:
+            self.arb_info.config(text="\u043d\u0435\u0442 \u043f\u0430\u0440 \u0432 arb_pairs.json")
+            return
+        now = time.time()
+        n_sig = 0
+        for name, cfg in self._arb_pairs.items():
+            sa = cfg.get("symbol_a"); sb = cfg.get("symbol_b")
+            mode = cfg.get("mode", "absolute_rub")
+            thr = float(cfg.get("threshold", 0) or 0)
+            hl = float(cfg.get("half_life_sec", 600) or 600)
+            pa = self._arb_last_price(sa) if sa else None
+            pb = self._arb_last_price(sb) if sb else None
+            if pa is None or pb is None:
+                self.arb_tv.insert("", "end", values=(name, sa or "-", sb or "-",
+                    f"{pa:.4f}" if pa else "\u2014", f"{pb:.4f}" if pb else "\u2014",
+                    "\u2014", "\u2014", "\u2014", "\u043d\u0435\u0442 \u0434\u0430\u043d\u043d\u044b\u0445"))
+                continue
+            if mode == "ratio_pct":
+                spread = (pa / pb - 1.0) * 100.0 if pb else None
+                unit = "%"
+            else:
+                spread = pa - pb
+                unit = "\u20bd"
+            if spread is None:
+                continue
+            tr = self._arb_trackers.get(name)
+            if tr is None:
+                tr = PairTracker(half_life_sec=hl)
+                self._arb_trackers[name] = tr
+            tr.update(spread, now)
+            dev = tr.deviation()
+            sig = ""
+            tags = ()
+            if thr and dev is not None and abs(dev) >= thr:
+                sig = "\u25b2 \u0421\u0418\u0413\u041d\u0410\u041b" if dev > 0 else "\u25bc \u0421\u0418\u0413\u041d\u0410\u041b"
+                tags = ("sig",)
+                n_sig += 1
+            self.arb_tv.insert("", "end", tags=tags, values=(
+                name, sa, sb,
+                f"{pa:.4f}", f"{pb:.4f}",
+                f"{spread:+.4f}{unit}",
+                f"{tr.ema:.4f}{unit}" if tr.ema is not None else "\u2014",
+                f"{dev:+.4f}{unit}" if dev is not None else "\u2014",
+                sig,
+            ))
+        self.arb_info.config(text=f"\u043f\u0430\u0440: {len(self._arb_pairs)} | \u0441\u0438\u0433\u043d\u0430\u043b\u043e\u0432: {n_sig} | {datetime.now().strftime('%H:%M:%S')}")
+
+    def _btn_arb_update(self):
+        self.arb_info.config(text="\u0437\u0430\u043f\u0440\u043e\u0441 ISS...")
+        threading.Thread(target=self._refresh_arb_table, daemon=True).start()
+
+    def _arb_auto_tick(self):
+        if self._auto_arb.get():
+            threading.Thread(target=self._refresh_arb_table, daemon=True).start()
+            self.root.after(5000, self._arb_auto_tick)
+
     def _on_tab_changed(self, ev=None):
         try:
-            if self.nb.select() == str(self.tab_funding):
+            sel = self.nb.select()
+            if sel == str(self.tab_funding):
                 self._reload_funding()
+            elif sel == str(self.tab_arbitrage):
+                self._btn_arb_update()
         except Exception:
             pass
 
