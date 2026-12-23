@@ -23,6 +23,9 @@ except ImportError:
     psutil = None
 
 BASE = Path(__file__).resolve().parent.parent
+if str(BASE) not in sys.path:
+    sys.path.insert(0, str(BASE))
+from tools.overlay_panel import OverlayPanel
 DATA = BASE / "data"
 OUTPUT = BASE / "output"
 INSTRUCTION = BASE / "ИНСТРУКЦИЯ.md"
@@ -459,8 +462,8 @@ class App:
                     args=["--loop"], info_fn=_info_snapshot),
             Service("Entities Aggregator", "py", "tools/entities_aggregator.py",
                     info_fn=_info_aggregator),
-            Service("Overlay", "py", "tools/overlay.py",
-                    info_fn=_info_overlay),
+            # Service("Overlay", "py", "tools/overlay.py",
+#                    info_fn=_info_overlay),  # встроен в вкладку
             Service("MAX Bot", "py", "bot.py",
                     info_fn=_info_maxbot),
             Service("Challenger", "py", "tools/detector_interval.py",
