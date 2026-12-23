@@ -386,14 +386,18 @@ class App:
         st.map("Treeview", background=[("selected", "#253041")])
 
     def _build(self):
+        self.root.grid_rowconfigure(1, weight=1)
+        self.root.grid_columnconfigure(0, weight=1)
+
         self.infobar = tk.Frame(self.root, bg=BG2, height=30)
-        self.infobar.pack(fill="x", padx=6, pady=(6, 0))
+        self.infobar.grid(row=0, column=0, sticky="ew", padx=6, pady=(6, 0))
+        self.infobar.pack_propagate(False)
         self.infobar_lbl = tk.Label(self.infobar, text="—", bg=BG2, fg=FG,
                                     font=FONT_MONO, anchor="w")
         self.infobar_lbl.pack(fill="x", padx=8, pady=4)
 
         self.nb = ttk.Notebook(self.root)
-        self.nb.pack(fill="both", expand=True, padx=6, pady=(4, 4))
+        self.nb.grid(row=1, column=0, sticky="nsew", padx=6, pady=(4, 4))
 
         self.tab_pult = self._tab_pult()
         self.tab_radar = self._tab_stub("Радар",
@@ -412,7 +416,7 @@ class App:
 
         self.status = tk.Label(self.root, text="Готово", bg=BG2, fg=MUTED,
                                font=("Consolas", 9), anchor="w", padx=6)
-        self.status.pack(side="bottom", fill="x")
+        self.status.grid(row=2, column=0, sticky="ew")
 
     def _tab_pult(self):
         f = ttk.Frame(self.nb)
@@ -435,7 +439,7 @@ class App:
                   bg="#333333", fg="white", relief="flat", font=FONT,
                   padx=8, pady=5)
         self.btn_challenger.pack(side="left", padx=2)
-        self.btn_source = tk.Button(bar, text="Istochnik: Most",
+        self.btn_source = tk.Button(bar, text="Источник: Мост",
                   command=self._btn_source_toggle,
                   bg="#2b4a2d", fg="white", relief="flat", font=FONT,
                   padx=8, pady=5)
@@ -491,8 +495,16 @@ class App:
             print("[shell] refresh_svc_table error:", e)
 
     def _tick_services(self):
+        threading.Thread(target=self._scan_worker, daemon=True).start()
+        self.root.after(3000, self._tick_services)
+
+    def _scan_worker(self):
         exes, py = self._scan_processes()
-        self._refresh_svc_table(exes, py)
+        self.root.after(0, lambda e=exes, p=py: self._refresh_svc_table(e, p))
+        self.root.after(0, self._update_challenger_btn)
+        self.root.after(0, self._update_source_btn)
+
+    def _update_challenger_btn(self):
         try:
             if _get_challenger_enabled():
                 self.btn_challenger.config(text="Кандидат: ВКЛ", bg="#254e2b")
@@ -500,16 +512,17 @@ class App:
                 self.btn_challenger.config(text="Кандидат: ВЫКЛ", bg="#333333")
         except Exception:
             pass
+
+    def _update_source_btn(self):
         try:
             from connectors.tbank.bridge_controller import get_active_source
             src_val = get_active_source()
             if src_val == "tbank":
-                self.btn_source.config(text="Istochnik: T-Bank", bg="#1f4e78")
+                self.btn_source.config(text="Источник: T-Банк", bg="#1f4e78")
             else:
-                self.btn_source.config(text="Istochnik: Most", bg="#2b4a2d")
+                self.btn_source.config(text="Источник: Мост", bg="#2b4a2d")
         except Exception:
             pass
-        self.root.after(3000, self._tick_services)
 
     def _btn_start_all(self):
         self._pult_log("запускаю все службы...")
