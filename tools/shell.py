@@ -298,12 +298,13 @@ def _radar_load_live(source="baseline"):
     return clusters
 
 class Service:
-    def __init__(self, name, kind, rel_path, args=None, info_fn=None):
+    def __init__(self, name, kind, rel_path, args=None, info_fn=None, no_autostart=False):
         self.name = name
         self.kind = kind
         self.path = (BASE / rel_path) if not Path(rel_path).is_absolute() else Path(rel_path)
         self.args = args or []
         self.info_fn = info_fn or (lambda: "")
+        self.no_autostart = no_autostart
 
     def pid_in(self, exes, py):
         key = self.path.name.lower()
@@ -462,8 +463,10 @@ class App:
                     args=["--loop"], info_fn=_info_snapshot),
             Service("Entities Aggregator", "py", "tools/entities_aggregator.py",
                     info_fn=_info_aggregator),
-            # Service("Overlay", "py", "tools/overlay.py",
-#                    info_fn=_info_overlay),  # встроен в вкладку
+            Service("Overlay", "py", "tools/overlay.py",
+                    info_fn=lambda: "встроен в вкладку Оверлей", no_autostart=True),
+            Service("T-Bank Stream", "py", "connectors/tbank/stream_client.py",
+                    info_fn=lambda: "источник тиков Т-Банк"),
             Service("MAX Bot", "py", "bot.py",
                     info_fn=_info_maxbot),
             Service("Challenger", "py", "tools/detector_interval.py",
@@ -541,6 +544,26 @@ class App:
                         events.append((0, f"мост: ок ({age}с)", FG))
                 except Exception:
                     events.append((1, "мост: bridge_state.json битый", YELLOW))
+
+            # Проверка активного источника
+            try:
+                import sys as _sys
+                _base = Path(__file__).resolve().parent.parent
+                if str(_base) not in _sys.path:
+                    _sys.path.insert(0, str(_base))
+                from connectors.tbank.bridge_controller import get_active_source
+                src_val = get_active_source()
+                if src_val == "tbank":
+                    # Проверить что stream_client запущен
+                    stream_pid = py.get("stream_client.py")
+                    if stream_pid:
+                        events.append((0, f"источник: Т-Банк (PID {stream_pid})", GREEN))
+                    else:
+                        events.append((2, "источник: Т-Банк (стрим не запущен)", RED))
+                else:
+                    events.append((0, "источник: Мост", FG))
+            except Exception:
+                events.append((1, "источник: неизвестно", YELLOW))
 
             if self._mechel_last:
                 p1, p2, _ = self._mechel_last
@@ -741,6 +764,8 @@ class App:
         exes, py = self._scan_processes()
         for svc in self.services:
             if svc.name == "Challenger" and not _get_challenger_enabled():
+                continue
+            if svc.no_autostart:
                 continue
             if svc.pid_in(exes, py) is None:
                 pid = svc.start()
