@@ -34,6 +34,16 @@
 - После содержательного изменения — commit (на русском) и push в Qwen_coder.
 - В начале сессии проверить `git remote -v` и `git branch --show-current`.
 
+Не трогать: bridge_src/, connectors/bridge/*, core/*, detectors/interval_robot.py (мы патчили _ms_str), bot.py (работает), .env, data/*_history.jsonl, data/bridge_state.json.
+
+Не делать git reset --hard, git push --force, массовых удалений; не переписывать ARCHITECTURE.md/ИНСТРУКЦИЯ.md без запроса (только дописывать по правилу актуальности).
+
+Любое изменение — отдельным коммитом с осмысленным сообщением (feat(…)/fix(…)/perf(…)/docs(…)), после шага — python -c "import ast; ast.parse(...)" и, если можно, запуск.
+
+Кириллица в PowerShell ломается → пути с кириллицей не набирать; использовать git add -A, или python-subprocess с \u-эскейпами. (Помнить: ИНСТРУКЦИЯ.md, а не СТЯ.md.)
+
+Не «улучшать» по своей инициативе — только по ТЗ, с явным «что не трогать».
+
 ## Правила владельца (2026-08-20, обязательны)
 - Строго придерживаться архитектуры проекта: новые модули — только в
   существующие папки (core/, gui/tabs/, connectors/quik/, modules/,
