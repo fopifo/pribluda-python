@@ -5,6 +5,7 @@ from datetime import datetime
 
 ROOT = r"C:\Users\Public\MI_CODES\Qwen_coder"
 DATA = os.path.join(ROOT, "data")
+SETTINGS_FILE = os.path.join(ROOT, "detector_settings.json")
 
 # --- Настройки ---
 MIN_N = 8                # Мин. сделок для активации
@@ -16,6 +17,15 @@ REFRESH = 0.5            # Частота записи файла (сек)
 MAX_ROWS = 150           # Сколько отдавать в Радар
 
 def now_ms(): return int(time.time() * 1000)
+def _get_active_source():
+    if not os.path.exists(SETTINGS_FILE):
+        return "bridge"
+    try:
+        return json.loads(open(SETTINGS_FILE, encoding="utf-8").read()).get("active_source", "bridge")
+    except Exception:
+        return "bridge"
+
+
 def today(): return time.strftime("%Y-%m-%d")
 
 class Bot:
@@ -234,7 +244,10 @@ class Aggregator:
         }
 
 def follow():
-    file_path = os.path.join(DATA, f"pbsdk_trades_{today()}.jsonl")
+    source = _get_active_source()
+    prefix = "tbank_trades" if source == "tbank" else "pbsdk_trades"
+    file_path = os.path.join(DATA, f"{prefix}_{today()}.jsonl")
+    print(f"[aggregator] source={source}, file={os.path.basename(file_path)}")
     out_path = os.path.join(DATA, "entities_live.json")
     
     agg = Aggregator()
