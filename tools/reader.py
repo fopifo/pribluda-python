@@ -19,7 +19,17 @@ from zoneinfo import ZoneInfo
 
 BASE = Path(__file__).resolve().parent.parent
 DATA = BASE / "data"
+SETTINGS_FILE = BASE / "detector_settings.json"
 MSK = ZoneInfo("Europe/Moscow")
+
+
+def _get_active_source():
+    if not SETTINGS_FILE.exists():
+        return "bridge"
+    try:
+        return json.loads(SETTINGS_FILE.read_text(encoding="utf-8")).get("active_source", "bridge")
+    except Exception:
+        return "bridge"
 
 
 def today_str():
@@ -109,7 +119,9 @@ def main():
         while True:
             try:
                 if not src_path and fh is None:
-                    p = DATA / f"pbsdk_trades_{today_str()}.jsonl"
+                    source = _get_active_source()
+                    prefix = "tbank_trades" if source == "tbank" else "pbsdk_trades"
+                    p = DATA / f"{prefix}_{today_str()}.jsonl"
                     if p.exists():
                         fh = open(p, "r", encoding="utf-8", errors="ignore")
                         if not args.from_start:
@@ -117,12 +129,26 @@ def main():
                         out_path = DATA / f"events_{today_str()}.jsonl"
                         out_fh = open(out_path, "a", encoding="utf-8")
                         state["source"] = str(p)
-                        print(f"[reader] opened {p.name}")
+                        print(f"[reader] opened {p.name} (source={source})")
 
                 if fh is None:
                     time.sleep(0.5)
                     continue
 
+
+                    # Check if source changed
+                    if not src_path:
+                        new_source = _get_active_source()
+                        new_prefix = "tbank_trades" if new_source == "tbank" else "pbsdk_trades"
+                        new_p = DATA / f"{new_prefix}_{today_str()}.jsonl"
+                        if str(new_p) != state["source"]:
+                            print(f"[reader] source changed to {new_source}, reopening...")
+                            fh.close()
+                            out_fh.close()
+                            fh = None
+                            out_fh = None
+                            state["source"] = ""
+                            continue
                 while True:
                     line = fh.readline()
                     if not line:
