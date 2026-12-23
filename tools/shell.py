@@ -324,6 +324,10 @@ class Service:
 
     def pid_in(self, exes, py):
         key = self.path.name.lower()
+        if self.name == "Overlay":
+            # Overlay встроен в shell — возвращаем PID shell'а
+            shell_name = Path(__file__).resolve().name.lower()
+            return py.get(shell_name)
         return exes.get(key) if self.kind == 'exe' else py.get(key)
 
     def start(self):
@@ -570,12 +574,7 @@ class App:
                 from connectors.tbank.bridge_controller import get_active_source
                 src_val = get_active_source()
                 if src_val == "tbank":
-                    # Проверить что stream_client запущен
-                    stream_pid = py.get("stream_client.py")
-                    if stream_pid:
-                        events.append((0, f"источник: Т-Банк (PID {stream_pid})", GREEN))
-                    else:
-                        events.append((2, "источник: Т-Банк (стрим не запущен)", RED))
+                    events.append((0, "источник: Т-Банк", GREEN))
                 else:
                     events.append((0, "источник: Мост", FG))
             except Exception:
@@ -1254,6 +1253,17 @@ class App:
         tk.Button(url_frame, text="Открыть", command=lambda: self._open_url("http://127.0.0.1:8788"),
                  bg=BG3, fg=FG, relief="flat", font=FONT).pack(side="left", padx=2)
         
+        # Browser buttons
+        browsers_frame = tk.Frame(f, bg=BG)
+        browsers_frame.pack(fill="x", padx=6, pady=2)
+        tk.Label(browsers_frame, text="Браузеры:", bg=BG, fg=MUTED, font=FONT).pack(side="left")
+        tk.Button(browsers_frame, text="Chrome", command=lambda: self._open_in_browser("chrome", "http://127.0.0.1:8788"),
+                 bg=BG3, fg=FG, relief="flat", font=FONT).pack(side="left", padx=2)
+        tk.Button(browsers_frame, text="Yandex", command=lambda: self._open_in_browser("yandex", "http://127.0.0.1:8788"),
+                 bg=BG3, fg=FG, relief="flat", font=FONT).pack(side="left", padx=2)
+        tk.Button(browsers_frame, text="Edge", command=lambda: self._open_in_browser("edge", "http://127.0.0.1:8788"),
+                 bg=BG3, fg=FG, relief="flat", font=FONT).pack(side="left", padx=2)
+        
         lan_frame = tk.Frame(f, bg=BG)
         lan_frame.pack(fill="x", padx=6, pady=2)
         tk.Label(lan_frame, text="LAN:", bg=BG, fg=MUTED, font=FONT).pack(side="left")
@@ -1327,6 +1337,25 @@ class App:
             self.web_lan_open_btn.config(state="normal")
         except Exception:
             pass
+
+    def _open_in_browser(self, browser, url):
+        import webbrowser
+        browsers = {
+            "chrome": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+            "yandex": "C:\\Users\\{user}\\AppData\\Local\\Yandex\\YandexBrowser\\Application\\browser.exe",
+            "edge": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
+        }
+        path = browsers.get(browser, "")
+        if "{user}" in path:
+            import os
+            path = path.format(user=os.environ.get("USERPROFILE", "").split("\\")[-1])
+        try:
+            if browser == "yandex":
+                webbrowser.get(f'"{path}" %s').open(url)
+            else:
+                webbrowser.get(f'"{path}" %s').open(url)
+        except Exception:
+            webbrowser.open(url)
 
     def _open_url(self, url):
         import webbrowser
