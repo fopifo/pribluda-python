@@ -1196,7 +1196,7 @@ class App:
                                           font=FONT, anchor="w", justify="left")
         self.radar_detail_sell.pack(side="bottom", fill="x", padx=6, pady=(0, 4))
 
-        self.radar_source = tk.StringVar(value="baseline")
+        self.radar_source = tk.StringVar(value="both")
         src_frame = tk.Frame(f, bg=BG)
         src_frame.pack(fill="x", padx=6, pady=(0, 4))
         tk.Label(src_frame, text="Источник:", bg=BG, fg=MUTED, font=FONT).pack(side="left")
