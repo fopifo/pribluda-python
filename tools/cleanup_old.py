@@ -103,3 +103,40 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+CONFIG_BACKUP_PATTERNS = ("*.bak", "*.bak_*", "*.bak-*", "*_bak_*", "*.bak.*")
+
+
+def scan_config_backups():
+    files, seen = [], set()
+    for pat in CONFIG_BACKUP_PATTERNS:
+        for f in BASE.glob(pat):
+            if not f.is_file() or f.name in seen:
+                continue
+            seen.add(f.name)
+            try:
+                sz = f.stat().st_size
+                mt = datetime.fromtimestamp(f.stat().st_mtime).date().isoformat()
+            except OSError:
+                sz, mt = 0, "—"
+            files.append((f.name, sz, mt))
+    files.sort(key=lambda x: x[0])
+    return {"files": files, "total_size": sum(x[1] for x in files), "total_count": len(files)}
+
+
+def delete_config_backups(names=None):
+    res = scan_config_backups()
+    deleted, freed = [], 0
+    for name, sz, _ in res["files"]:
+        if names is not None and name not in names:
+            continue
+        f = BASE / name
+        if not f.exists():
+            continue
+        try:
+            f.unlink(); deleted.append(name); freed += sz
+        except OSError:
+            pass
+    return {"deleted": deleted, "freed": freed, "count": len(deleted)}
+

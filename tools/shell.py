@@ -1404,6 +1404,20 @@ class App:
             self.clean_tv.column(c, width=w, anchor="w" if c == "name" else "center")
         self.clean_tv.pack(fill="both", expand=True, padx=6, pady=(0, 4))
 
+        tk.Label(f, text="Бэкапы конфигов (в корне, *.bak*)", bg=BG, fg=YELLOW, font=FONT_B, anchor="w").pack(fill="x", padx=6, pady=(8, 2))
+        bbar = tk.Frame(f, bg=BG); bbar.pack(fill="x", padx=6, pady=(0, 2))
+        tk.Button(bbar, text="🔍 Показать бэкапы", command=self._bak_scan,
+                  bg=BG3, fg=FG, relief="flat", font=FONT).pack(side="left", padx=2)
+        tk.Button(bbar, text="🗑 Удалить выбранные бэкапы", command=self._bak_delete_selected,
+                  bg="#5a2a2a", fg="white", relief="flat", font=FONT).pack(side="left", padx=2)
+        self.bak_msg = tk.Label(f, text="—", bg=BG, fg=MUTED, font=FONT_MONO, anchor="w")
+        self.bak_msg.pack(fill="x", padx=6, pady=(2, 2))
+        self.bak_tv = ttk.Treeview(f, columns=("name", "date", "size"), show="headings", height=5)
+        for c, ttl, w in [("name", "Файл", 380), ("date", "Дата", 110), ("size", "Размер, МБ", 110)]:
+            self.bak_tv.heading(c, text=ttl)
+            self.bak_tv.column(c, width=w, anchor="w" if c == "name" else "center")
+        self.bak_tv.pack(fill="x", padx=6, pady=(0, 4))
+
         return f
 
     def _clean_days_val(self):
@@ -1472,6 +1486,33 @@ class App:
         except Exception as e:
             self._pult_log(f"Источник: ошибка {e}")
         self.root.after(800, self._tick_services)
+
+    def _bak_scan(self):
+        try:
+            from tools.cleanup_old import scan_config_backups
+            res = scan_config_backups()
+            self.bak_tv.delete(*self.bak_tv.get_children())
+            for name, sz, d in res["files"]:
+                self.bak_tv.insert("", "end", iid=name, values=(name, d, f"{sz / 1024 / 1024:.2f}"))
+            self.bak_msg.config(text=f"Бэкапов: {res['total_count']}, {res['total_size'] / 1024 / 1024:.1f} МБ")
+        except Exception as e:
+            self.bak_msg.config(text=f"ошибка: {e}")
+
+    def _bak_delete_selected(self):
+        sel = list(self.bak_tv.selection())
+        if not sel:
+            self.bak_msg.config(text="выбери строки в таблице бэкапов")
+            return
+        from tkinter import messagebox
+        if not messagebox.askyesno("Бэкапы конфигов", f"Удалить {len(sel)} бэкапов?"):
+            return
+        try:
+            from tools.cleanup_old import delete_config_backups
+            r = delete_config_backups(names=set(sel))
+            self.bak_msg.config(text=f"Удалено: {r['count']}, {r['freed'] / 1024 / 1024:.1f} МБ")
+            self._bak_scan()
+        except Exception as e:
+            self.bak_msg.config(text=f"ошибка: {e}")
 
     def _tab_stub(self, name, text):
         f = ttk.Frame(self.nb)
