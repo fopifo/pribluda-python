@@ -646,6 +646,7 @@ class App:
 
         self.tab_pult = self._tab_pult()
         self.tab_funding = self._tab_funding()
+        self.tab_cleanup = self._tab_cleanup()
         self.tab_arbitrage = self._tab_arbitrage()
         self.tab_radar = self._tab_radar()
         self.tab_overlay = self._tab_overlay()
@@ -654,6 +655,7 @@ class App:
 
         self.nb.add(self.tab_pult, text="Пульт")
         self.nb.add(self.tab_funding, text="Фандинг")
+        self.nb.add(self.tab_cleanup, text="Очистка")
         self.nb.add(self.tab_arbitrage, text="Арбитраж")
         self.nb.add(self.tab_radar, text="Радар")
         self.nb.add(self.tab_overlay, text="Оверлей")
@@ -1364,6 +1366,82 @@ class App:
     def _open_lan_url(self):
         if self.web_lan_ip:
             self._open_url(f"http://{self.web_lan_ip}:8788")
+
+    def _tab_cleanup(self):
+        from tools.cleanup_old import scan_old, delete_old
+        f = ttk.Frame(self.nb)
+        top = tk.Frame(f, bg=BG)
+        top.pack(fill="x", padx=6, pady=(6, 2))
+        tk.Label(top, text="Удалять старше (дней):", bg=BG, fg=MUTED, font=FONT).pack(side="left")
+        self.clean_days = tk.Entry(top, width=4, bg=BG3, fg=FG, insertbackground=FG, relief="flat")
+        self.clean_days.insert(0, "2")
+        self.clean_days.pack(side="left", padx=(4, 8))
+        tk.Button(top, text="🔍 Показать", command=self._clean_scan,
+                  bg=BG3, fg=FG, relief="flat", font=FONT).pack(side="left", padx=2)
+        tk.Button(top, text="🗑 Удалить выбранное", command=self._clean_delete_selected,
+                  bg="#5a2a2a", fg="white", relief="flat", font=FONT).pack(side="left", padx=2)
+        tk.Button(top, text="🗑 Удалить всё найденное", command=self._clean_delete_all,
+                  bg="#4a1a1a", fg="white", relief="flat", font=FONT).pack(side="left", padx=2)
+
+        self.clean_msg = tk.Label(f, text="—", bg=BG, fg=MUTED, font=FONT_MONO, anchor="w")
+        self.clean_msg.pack(fill="x", padx=6, pady=(2, 4))
+
+        self.clean_tv = ttk.Treeview(f, columns=("name", "date", "size"), show="headings")
+        for c, t, w in [("name", "Файл", 380), ("date", "Дата", 110), ("size", "Размер, МБ", 110)]:
+            self.clean_tv.heading(c, text=t)
+            self.clean_tv.column(c, width=w, anchor="w" if c == "name" else "center")
+        self.clean_tv.pack(fill="both", expand=True, padx=6, pady=(0, 4))
+
+        return f
+
+    def _clean_days_val(self):
+        try:
+            return max(1, int(self.clean_days.get().strip() or "2"))
+        except ValueError:
+            return 2
+
+    def _clean_scan(self):
+        try:
+            from tools.cleanup_old import scan_old
+            res = scan_old(self._clean_days_val())
+            self.clean_tv.delete(*self.clean_tv.get_children())
+            for name, sz, d in res["files"]:
+                self.clean_tv.insert("", "end", iid=name, values=(name, d, f"{sz / 1024 / 1024:.2f}"))
+            self.clean_msg.config(text=f"Найдено: {res['total_count']} файлов, {res['total_size'] / 1024 / 1024:.1f} МБ")
+        except Exception as e:
+            self.clean_msg.config(text=f"ошибка: {e}")
+
+    def _clean_delete_selected(self):
+        sel = list(self.clean_tv.selection())
+        if not sel:
+            self.clean_msg.config(text="выбери строки в таблице (Ctrl/Shift)")
+            return
+        from tkinter import messagebox
+        if not messagebox.askyesno("Очистка", f"Удалить {len(sel)} выбранных файлов?"):
+            return
+        try:
+            from tools.cleanup_old import delete_old
+            r = delete_old(self._clean_days_val(), names=set(sel))
+            self.clean_msg.config(text=f"Удалено: {r['count']}, освобождено {r['freed'] / 1024 / 1024:.1f} МБ")
+            self._clean_scan()
+        except Exception as e:
+            self.clean_msg.config(text=f"ошибка: {e}")
+
+    def _clean_delete_all(self):
+        from tkinter import messagebox
+        n = len(self.clean_tv.get_children())
+        if n == 0:
+            self.clean_msg.config(text="нечего удалять — сначала Показать")
+            return
+        if not messagebox.askyesno("Очистка", f"Удалить ВСЁ найденное ({n} файлов)?"):
+            return
+        try:
+            from tools.cleanup_old import delete_old
+            r = delete_old(self._clean_days_val())
+            self.clean_msg.config(text=f"Удалено: {r['count']}, освобождено {r['freed'] / 1024 / 1024:.1f} МБ")
+            self._clean_scan()
+        except Exception as e:
+            self.clean_msg.config(text=f"ошибка: {e}")
 
     def _tab_stub(self, name, text):
         f = ttk.Frame(self.nb)
