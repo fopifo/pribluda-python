@@ -119,3 +119,30 @@ PbSdkConsole.exe -> файлы моста
 
 ## Очистка старых данных
 - tools/cleanup_old.py: белый список (pbsdk_trades_*, tbank_trades_*, orderbook_*, events_*), возраст > N дней; по умолчанию dry-run; чёрный список — истории, positions, funding, entities_live, bridge_state, конфиги. Вкладка «Очистка» в оболочке.
+
+## Источники данных (bridge / tbank)
+- Мост (bridge): PbSdkConsole.exe -> data/pbsdk_trades_*.jsonl, orderbook_*.jsonl. Нужен для торговли/позиций (bridge_state.json).
+- Источник (tbank): connectors/tbank/stream_client.py -> data/tbank_trades_*.jsonl (лента T-Invest, без CScalp).
+- Переключатель: detector_settings.json -> active_source ("bridge"|"tbank"); кнопка «Источник: Мост/T-Банк» (bridge_controller.set_active_source).
+- Детекторы (entities_aggregator, detector_interval) читают активный файл по active_source.
+- Мост при tbank не останавливается (торговля/позиции); его лента детекторами игнорируется.
+
+
+## Оболочка (tools/shell.py)
+- Окно «Приблуда — панель управления», тёмная тема, вкладки: Пульт, Фандинг, Очистка, Арбитраж, Радар, Оверлей, Веб, Инструкция.
+- Инфополоса (над вкладками): мост (ок/не отвечает/битый), Мечел (спред MTLR–MTLRP, порог 3 ₽). Цвет: обычный / жёлтый / красный.
+- Трей pystray: крестик → в трей; меню «Показать»/«Выход».
+- Кнопки «Пульт»: ▶ Запустить всё (при tbank поднимает stream), ⏹ Остановить скрипты (мост не трогает), Мост: старт/стоп, Кандидат: ВКЛ/ВЫКЛ, Источник: Мост/T-Банк, Источник: старт/стоп.
+- Фандинг: все вечники + мои позиции; ⟳ Обновить → funding_scraper.py (ISS SWAPRATE, 64 вечника).
+- Очистка: ручная (см. ниже).
+- Арбитраж: arb_pairs.json, PairTracker (спред+EMA+отклонение), сигнал |dev|≥threshold; ⟳ + Авто 5с.
+- Оверлей: встроен через tools/overlay_panel.py; полоски — Toplevel поверх.
+- Веб: web_panel.py subprocess, LAN URL, выбор источника.
+- Иконка: assets/ (ico+jpg) для ярлыка «Приблуда».
+
+
+## T-Bank Stream
+- connectors/tbank/stream_client.py: лента T-Invest (t_tech.invest), пишет data/tbank_trades_*.jsonl (формат = pbsdk_trades).
+- Запуск/стоп: bridge_controller.start_tbank/stop_tbank (idempotent).
+- В T-Invest нет позиций/баланса (только токен на чтение) — позиции/баланс/торговля через мост.
+
