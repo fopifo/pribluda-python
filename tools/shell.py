@@ -693,6 +693,12 @@ class App:
                   bg="#2b4a2d", fg="white", relief="flat", font=FONT,
                   padx=8, pady=5)
         self.btn_source.pack(side="left", padx=2)
+        tk.Button(bar, text="Источник: старт", command=self._btn_tbank_start,
+                  bg="#2b4a2d", fg="white", relief="flat", font=FONT,
+                  padx=8, pady=5).pack(side="left", padx=2)
+        tk.Button(bar, text="Источник: стоп", command=self._btn_tbank_stop,
+                  bg="#4a3a15", fg="white", relief="flat", font=FONT,
+                  padx=8, pady=5).pack(side="left", padx=2)
 
         self.svc_tv = ttk.Treeview(f, columns=("name", "status", "pid", "info"),
                                    show="headings", height=8)
@@ -779,6 +785,12 @@ class App:
 
     def _do_start_all(self):
         exes, py = self._scan_processes()
+        try:
+            from connectors.tbank.bridge_controller import get_active_source, start_tbank
+            if get_active_source() == "tbank":
+                start_tbank()
+        except Exception:
+            pass
         for svc in self.services:
             if svc.name == "Challenger" and not _get_challenger_enabled():
                 continue
@@ -1442,6 +1454,24 @@ class App:
             self._clean_scan()
         except Exception as e:
             self.clean_msg.config(text=f"ошибка: {e}")
+
+    def _btn_tbank_start(self):
+        try:
+            from connectors.tbank.bridge_controller import start_tbank
+            ok = start_tbank()
+            self._pult_log("Источник T-Банк: запущен" if ok else "Источник T-Банк: не удалось запустить")
+        except Exception as e:
+            self._pult_log(f"Источник: ошибка {e}")
+        self.root.after(800, self._tick_services)
+
+    def _btn_tbank_stop(self):
+        try:
+            from connectors.tbank.bridge_controller import stop_tbank
+            stop_tbank()
+            self._pult_log("Источник T-Банк: остановлен")
+        except Exception as e:
+            self._pult_log(f"Источник: ошибка {e}")
+        self.root.after(800, self._tick_services)
 
     def _tab_stub(self, name, text):
         f = ttk.Frame(self.nb)

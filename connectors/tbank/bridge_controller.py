@@ -109,8 +109,6 @@ def set_active_source(source: str):
         raise ValueError(f"Invalid source: {source}")
     settings = load_settings()
     old = settings.get("active_source", "bridge")
-    if old == source:
-        return
     if source == "tbank":
         ok = start_tbank()
         if not ok:

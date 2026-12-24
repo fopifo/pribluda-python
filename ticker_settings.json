@@ -2,465 +2,555 @@
   "AFKS": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "AFLT": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "AKFB": {
     "active": true,
     "max_interval": 600.0,
     "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "ALRS": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "ASTR": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "BANEP": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "BANE": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "BELU": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_qty_auto": true,
     "min_qty_median_pct": 0.3,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "BSPB": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "CBOM": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "CHMF": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_qty_auto": true,
     "min_qty_median_pct": 0.3,
     "interval_mult_max": 8,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "CNRU": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.6,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "DATA": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "DOMRF": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "ELMT": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "ETLN": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "FEES": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "FIXR": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "FLOT": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_qty_auto": true,
     "min_qty_median_pct": 0.3,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "GAZP": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "GLRX": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "GMKN": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "HEAD": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "HYDR": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "IRAO": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "IVAT": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "LEAS": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "LENT": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.3,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "LKOH": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_qty_auto": true,
     "min_qty_median_pct": 0.5,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "MAGN": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "MBNK": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "MDMG": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "MGNT": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.3,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "MOEX": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "MSNG": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_qty_auto": true,
     "min_qty_median_pct": 0.5,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "MTLRP": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "MTLR": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "MTSS": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "MVID": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "NLMK": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "NMTP": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "NVTK": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "OGKB": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "OZON": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_qty_auto": true,
     "min_qty_median_pct": 0.5,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "PHOR": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "PIKK": {
     "active": false,
@@ -475,319 +565,382 @@
   "PLZL": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "stable_qty_required": true,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_qty_auto": true,
     "min_qty_median_pct": 0.5,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "POSI": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "RAGR": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "RENI": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.3,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "RNFT": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "ROSN": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "RTKMP": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "RTKM": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "RUAL": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "SBERP": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "SBER": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
     "max_qty_variants": 3,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_qty_auto": true,
     "min_qty_median_pct": 0.5,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "SGZH": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "SIBN": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "SMLT": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "stable_qty_required": true,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "SNGSP": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "SNGS": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "SVCB": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "TATNP": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "TATN": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "TGKA": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "TRMK": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "TRNFP": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "T": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "UGLD": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "UPRO": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "VKCO": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "VTBR": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "WUSH": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "X5": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "YDEX": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_qty_auto": true,
     "min_qty_median_pct": 0.3,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "FESH": {
     "active": true,
     "min_qty_auto": true,
     "min_qty_median_pct": 0.3,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "interval_tolerance": 0.1,
+    "jitter_ratio_max": 0.5
   },
   "SRU6SRZ6": {
     "active": false,
@@ -807,61 +960,73 @@
   "ENPG": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "LSRG": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "CNYRUBF": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "CNY-12.26": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "CNYRUB_TOM": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   },
   "CNY000000TOD": {
     "active": true,
     "max_interval": 600.0,
-    "interval_tolerance": 0.05,
+    "interval_tolerance": 0.1,
     "max_qty_ratio": 1.1,
-    "min_display_repeats": 5,
+    "min_display_repeats": 3,
     "min_double_hit_gap_sec": 0.0,
     "min_interval": 5.0,
-    "min_qty": 2
+    "min_qty": 2,
+    "min_repeats": 3,
+    "jitter_ratio_max": 0.5
   }
 }
