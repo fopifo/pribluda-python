@@ -193,11 +193,13 @@ def _info_snapshot():
 
 def _info_aggregator():
     try:
-        j = json.loads((DATA / "entities_live.json").read_text(encoding="utf-8"))
+        pth = DATA / "entities_live.json"
+        j = json.loads(pth.read_text(encoding="utf-8"))
         c = len(j.get("clusters") or [])
         upd = j.get("updated_ms") or 0
         age = int((time.time() * 1000 - upd) / 1000) if upd else -1
-        return f"кластеров: {c} | обновлено: {age}с"
+        sz = round(pth.stat().st_size / 1024, 1)
+        return f"кластеров: {c} | {sz} KB | обновлено: {age}с"
     except Exception:
         return "нет данных (файл битый/отсутствует)"
 
@@ -598,6 +600,22 @@ class App:
                     events.append((0, "источник: Мост", FG))
             except Exception:
                 events.append((1, "источник: неизвестно", YELLOW))
+
+            # агрегатор — виден в инфобаре
+            try:
+                _al = DATA / "entities_live.json"
+                if _al.exists():
+                    _age = int(time.time() - _al.stat().st_mtime)
+                    if _age > 600:
+                        events.append((3, f"агрегатор молчит {_age//60}м", RED))
+                    elif _age > 120:
+                        events.append((2, f"агрегатор: {_age}с", YELLOW))
+                    else:
+                        events.append((0, f"агрегатор: {_age}с", FG))
+                else:
+                    events.append((2, "агрегатор: нет файла", YELLOW))
+            except Exception:
+                pass
 
             if self._mechel_last:
                 p1, p2, _ = self._mechel_last
