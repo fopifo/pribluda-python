@@ -522,7 +522,7 @@ class App:
         self.root.after(80, self._hotkey_tick)
         self.root.after(2000, self._tick_status)
         self.root.after(3000, self._tick_services)
-        self.root.after(1500, self._tick_infobar)
+        self.root.after(5000, self._tick_infobar)
 
     # ---------- один скан процессов ----------
     def _scan_processes(self):
@@ -1230,6 +1230,13 @@ class App:
             self.radar_detail_sell.config(text=txt)
 
     def _radar_refresh(self):
+        # Обновлять только если вкладка Радар активна
+        try:
+            if self.nb.index("current") != self.nb.index(self.tab_radar):
+                self.root.after(5000, self._radar_refresh)
+                return
+        except:
+            pass
         clusters = _radar_load_live(self.radar_source.get())
         now = time.time()
         clusters = sorted(clusters, key=_radar_vpm, reverse=True)
@@ -1237,7 +1244,7 @@ class App:
         sell = [c for c in clusters if (c.get("side") or "buy") != "buy"]
         self.radar_tbl_buy.update(buy, now, "buy")
         self.radar_tbl_sell.update(sell, now, "sell")
-        self.root.after(2000, self._radar_refresh)
+        self.root.after(5000, self._radar_refresh)
 
     def _tab_overlay(self):
         f = ttk.Frame(self.nb)
