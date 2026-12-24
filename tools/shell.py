@@ -1178,6 +1178,17 @@ class App:
 
     def _tab_radar(self):
         f = ttk.Frame(self.nb)
+        
+        # Source selector — сверху, как в Вебе
+        self.radar_source = tk.StringVar(value="both")
+        src_frame = tk.Frame(f, bg=BG)
+        src_frame.pack(fill="x", padx=6, pady=(6, 2))
+        tk.Label(src_frame, text="Источник:", bg=BG, fg=MUTED, font=FONT).pack(side="left")
+        for val, txt in [("baseline", "Baseline"), ("challenger", "Challenger"), ("both", "Both")]:
+            tk.Radiobutton(src_frame, text=txt, variable=self.radar_source, value=val,
+                          bg=BG, fg=FG, selectcolor=BG3, font=FONT,
+                          command=self._radar_refresh).pack(side="left", padx=4)
+        
         frame_buy = tk.Frame(f, bg=BG)
         frame_buy.pack(side="left", fill="both", expand=True, padx=(5, 2), pady=5)
         tk.Label(frame_buy, text="▲ ПОКУПКИ", bg=BG, fg=MUTED,
@@ -1195,15 +1206,7 @@ class App:
         self.radar_detail_sell = tk.Label(frame_sell, text="—", bg=BG, fg=MUTED,
                                           font=FONT, anchor="w", justify="left")
         self.radar_detail_sell.pack(side="bottom", fill="x", padx=6, pady=(0, 4))
-
-        self.radar_source = tk.StringVar(value="both")
-        src_frame = tk.Frame(f, bg=BG)
-        src_frame.pack(fill="x", padx=6, pady=(0, 4))
-        tk.Label(src_frame, text="Источник:", bg=BG, fg=MUTED, font=FONT).pack(side="left")
-        for val, txt in [("baseline", "Baseline"), ("challenger", "Challenger"), ("both", "Both")]:
-            tk.Radiobutton(src_frame, text=txt, variable=self.radar_source, value=val,
-                          bg=BG, fg=FG, selectcolor=BG3, font=FONT,
-                          command=self._radar_refresh).pack(side="left", padx=4)
+        
         return f
 
     def _radar_on_select(self, c):
