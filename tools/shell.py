@@ -348,12 +348,17 @@ class Service:
         if not pid:
             return False
         try:
+            if pid in (os.getpid(), os.getppid()):
+                print(f"[services] skip stop {self.name}: pid {pid} is shell")
+                return False
+        except Exception:
+            pass
+        try:
             psutil.Process(pid).terminate()
             return True
         except Exception as e:
             print(f"[services] stop {self.name} error: {e}")
             return False
-
 
 
 class _RadarSideTable:
@@ -464,6 +469,19 @@ class _RadarSideTable:
 
 class App:
     def __init__(self):
+
+        lock_path = DATA / "shell.lock"
+        if lock_path.exists():
+            try:
+                pid = int(lock_path.read_text().strip())
+                os.kill(pid, 0)
+                print("[shell] уже запущено (PID " + str(pid) + "), выход")
+                import sys; sys.exit(0)
+            except Exception:
+                pass
+        lock_path.write_text(str(os.getpid()))
+        import atexit
+        atexit.register(lambda p=lock_path: p.unlink(missing_ok=True))
         load_env()
         self.root = tk.Tk()
         self.root.title("Приблуда — панель управления")
@@ -498,6 +516,7 @@ class App:
 
         self._start_tray()
         threading.Thread(target=self._mechel_loop, daemon=True).start()
+        self.root.after(1200, self._autostart)
         self.root.after(80, self._hotkey_tick)
         self.root.after(2000, self._tick_status)
         self.root.after(1500, self._tick_services)
@@ -647,6 +666,7 @@ class App:
         self.tab_pult = self._tab_pult()
         self.tab_funding = self._tab_funding()
         self.tab_cleanup = self._tab_cleanup()
+        self.tab_stats = self._tab_stats()
         self.tab_arbitrage = self._tab_arbitrage()
         self.tab_radar = self._tab_radar()
         self.tab_overlay = self._tab_overlay()
@@ -656,6 +676,7 @@ class App:
         self.nb.add(self.tab_pult, text="Пульт")
         self.nb.add(self.tab_funding, text="Фандинг")
         self.nb.add(self.tab_cleanup, text="Очистка")
+        self.nb.add(self.tab_stats, text="Статистика")
         self.nb.add(self.tab_arbitrage, text="Арбитраж")
         self.nb.add(self.tab_radar, text="Радар")
         self.nb.add(self.tab_overlay, text="Оверлей")
@@ -693,6 +714,12 @@ class App:
                   bg="#2b4a2d", fg="white", relief="flat", font=FONT,
                   padx=8, pady=5)
         self.btn_source.pack(side="left", padx=2)
+        tk.Button(bar, text="▶ Выбранный", command=self._btn_start_selected,
+                  bg="#254e2b", fg="white", relief="flat", font=FONT,
+                  padx=8, pady=5).pack(side="left", padx=2)
+        tk.Button(bar, text="⏹ Выбранный", command=self._btn_stop_selected,
+                  bg="#5a2a2a", fg="white", relief="flat", font=FONT,
+                  padx=8, pady=5).pack(side="left", padx=2)
         tk.Button(bar, text="Источник: старт", command=self._btn_tbank_start,
                   bg="#2b4a2d", fg="white", relief="flat", font=FONT,
                   padx=8, pady=5).pack(side="left", padx=2)
@@ -711,6 +738,7 @@ class App:
         self.svc_tv.column("pid", width=70, anchor="center")
         self.svc_tv.column("info", width=700, anchor="w")
         self.svc_tv.pack(fill="both", expand=True, padx=6, pady=4)
+        self.svc_tv.bind("<Button-3>", self._svc_menu)
 
         self.pult_msg = tk.Label(f, text="", bg=BG, fg=MUTED,
                                  font=("Consolas", 9), anchor="w")
@@ -786,29 +814,31 @@ class App:
     def _do_start_all(self):
         exes, py = self._scan_processes()
         try:
-            from connectors.tbank.bridge_controller import get_active_source, start_tbank
-            if get_active_source() == "tbank":
-                start_tbank()
+            from connectors.tbank.bridge_controller import get_active_source
+            active = get_active_source()
         except Exception:
-            pass
+            active = "bridge"
         for svc in self.services:
+            if svc.no_autostart:
+                continue
             if svc.name == "Challenger" and not _get_challenger_enabled():
                 continue
-            if svc.no_autostart:
+            if svc.name == "PbSdk Bridge" and active == "tbank":
+                continue
+            if svc.name == "T-Bank Stream" and active == "bridge":
                 continue
             if svc.pid_in(exes, py) is None:
                 pid = svc.start()
                 if pid:
                     self.root.after(0, lambda s=svc.name, p=pid:
-                                    self._pult_log(f"запущено: {s} (pid {p})"))
+                                    self._pult_log("запущено: " + s + " (pid " + str(p) + ")"))
                 time.sleep(0.35)
         self.root.after(1500, self._tick_services)
-
     def _btn_stop_scripts(self):
-        self._pult_log("останавливаю скрипты (мост не трогаю)...")
+        self._pult_log("останавливаю скрипты (мост и встроенный оверлей не трогаю)...")
         exes, py = self._scan_processes()
         for svc in self.services:
-            if svc.name == "PbSdk Bridge":
+            if svc.name in ("PbSdk Bridge", "Overlay"):
                 continue
             if svc.pid_in(exes, py) is not None:
                 svc.stop(exes, py)
@@ -1514,6 +1544,236 @@ class App:
         except Exception as e:
             self.bak_msg.config(text=f"ошибка: {e}")
 
+    def _tab_stats(self):
+        f = ttk.Frame(self.nb)
+        top = tk.Frame(f, bg=BG); top.pack(fill="x", padx=6, pady=(6, 2))
+        self.st_src = tk.StringVar(value="baseline")
+        tk.Radiobutton(top, text="baseline", variable=self.st_src, value="baseline",
+                       bg=BG, fg=FG, selectcolor=BG3, font=FONT,
+                       command=self._stats_refresh).pack(side="left")
+        tk.Radiobutton(top, text="challenger", variable=self.st_src, value="challenger",
+                       bg=BG, fg=FG, selectcolor=BG3, font=FONT,
+                       command=self._stats_refresh).pack(side="left", padx=(4, 10))
+        tk.Button(top, text="⟳ Обновить", command=self._stats_refresh,
+                  bg=BG3, fg=FG, relief="flat", font=FONT).pack(side="right")
+        tk.Button(top, text="💾 Скачать выбранное", command=self._stats_download,
+                  bg="#254e2b", fg="white", relief="flat", font=FONT).pack(side="right", padx=4)
+
+        flt = tk.Frame(f, bg=BG); flt.pack(fill="x", padx=6, pady=(2, 2))
+        def ent(lbl, w=8):
+            tk.Label(flt, text=lbl, bg=BG, fg=MUTED, font=FONT).pack(side="left")
+            e = tk.Entry(flt, width=w, bg=BG3, fg=FG, insertbackground=FG, relief="flat")
+            e.pack(side="left", padx=(2, 8)); return e
+        self.st_sym = ent("Тикер:", 7)
+        self.st_side = tk.StringVar(value="все")
+        tk.Label(flt, text="Сторона:", bg=BG, fg=MUTED, font=FONT).pack(side="left")
+        tk.OptionMenu(flt, self.st_side, "все", "buy", "sell").pack(side="left", padx=(2, 8))
+        self.st_qmin = ent("Объём от:", 6); self.st_qmax = ent("до:", 6)
+        self.st_imin = ent("Инт. от:", 6); self.st_imax = ent("до:", 6)
+        self.st_rep = ent("Repeats≥:", 4)
+        self.st_h1 = ent("Час от:", 3); self.st_h2 = ent("до:", 3)
+
+        self.st_info = tk.Label(f, text="—", bg=BG, fg=MUTED, font=FONT_MONO, anchor="w")
+        self.st_info.pack(fill="x", padx=6, pady=(2, 2))
+
+        mid = tk.Frame(f, bg=BG); mid.pack(fill="both", expand=True, padx=6, pady=(0, 4))
+        cols = ("t", "sym", "side", "qty", "iv", "rep", "reg", "pr")
+        self.st_tv = ttk.Treeview(mid, columns=cols, show="headings")
+        for c, ttl, w in [("t","Время",70),("sym","Тикер",70),("side","Сторона",60),
+                          ("qty","Объём",80),("iv","Интервал",80),("rep","Repeats",60),
+                          ("reg","Регулярн.",80),("pr","Цена (first–last)",180)]:
+            self.st_tv.heading(c, text=ttl); self.st_tv.column(c, width=w, anchor="center")
+        self.st_tv.pack(side="left", fill="both", expand=True)
+
+        self.st_cv = tk.Canvas(mid, width=260, height=240, bg=BG2, highlightthickness=0)
+        self.st_cv.pack(side="right", fill="y", padx=(6, 0))
+
+        self._stats_rows = []
+        self._stats_refresh()
+        return f
+
+    def _stats_file(self):
+        name = "challenger_history.jsonl" if self.st_src.get() == "challenger" else "robots_history.jsonl"
+        return DATA / name
+
+    def _stats_refresh(self):
+        import csv
+        self.st_tv.delete(*self.st_tv.get_children())
+        self._stats_rows = []
+        p = self._stats_file()
+        if not p.exists():
+            self.st_info.config(text=f"нет файла {p.name}"); self._stats_hist(); return
+        def _f(e, default=None):
+            try: return float(e.get().strip().replace(",", "."))
+            except Exception: return default
+        qmin, qmax = _f(self.st_qmin), _f(self.st_qmax)
+        imin, imax = _f(self.st_imin), _f(self.st_imax)
+        repmin = _f(self.st_rep)
+        h1, h2 = _f(self.st_h1), _f(self.st_h2)
+        side = self.st_side.get(); symflt = (self.st_sym.get() or "").strip().upper()
+        rows = []
+        try:
+            with open(p, encoding="utf-8") as fh:
+                for line in fh:
+                    try: r = json.loads(line)
+                    except Exception: continue
+                    sym = (r.get("symbol") or "").upper()
+                    if symflt and symflt not in sym: continue
+                    if side != "все" and (r.get("side") or "").lower() != side: continue
+                    qv = r.get("qty_variants") or []
+                    q = float(qv[0]) if qv else 0.0
+                    if qmin is not None and q < qmin: continue
+                    if qmax is not None and q > qmax: continue
+                    iv = float(r.get("interval_avg") or 0)
+                    if imin is not None and iv < imin: continue
+                    if imax is not None and iv > imax: continue
+                    rep = int(r.get("repeats") or 0)
+                    if repmin is not None and rep < repmin: continue
+                    ts = r.get("start_ts") or 0
+                    try:
+                        dt = datetime.fromtimestamp(float(ts))
+                    except Exception:
+                        dt = None
+                    if dt and h1 is not None and dt.hour < h1: continue
+                    if dt and h2 is not None and dt.hour > h2: continue
+                    rows.append((dt, sym, (r.get("side") or "").lower(), q, iv, rep,
+                                 float(r.get("regularity") or 0),
+                                 r.get("price_first"), r.get("price_last")))
+        except Exception as e:
+            self.st_info.config(text=f"ошибка чтения: {e}"); return
+        rows.sort(key=lambda x: (x[0] or datetime.min), reverse=True)
+        self._stats_rows = rows[:2000]
+        for dt, sym, sd, q, iv, rep, reg, p1, p2 in self._stats_rows[:500]:
+            self.st_tv.insert("", "end", values=(
+                dt.strftime("%d.%m %H:%M") if dt else "—", sym, sd,
+                f"{q:g}", f"{iv:.1f}s", str(rep), f"{reg:.2f}",
+                f"{p1}–{p2}" if p1 is not None else "—"))
+        self.st_info.config(text=f"{p.name} | строк: {len(rows)} (показано {min(len(rows),500)})")
+        self._stats_hist()
+
+    def _stats_hist(self):
+        cv = self.st_cv; cv.delete("all")
+        cv.create_text(8, 8, text="Гистограмма по часам", anchor="nw", fill=MUTED, font=("Consolas", 8))
+        cnt = [0] * 24
+        for r in self._stats_rows:
+            dt = r[0]
+            if dt: cnt[dt.hour] += 1
+        mx = max(cnt) or 1
+        x0, y0, w, h = 14, 28, 230, 190
+        cv.create_line(x0, y0 + h, x0 + w, y0 + h, fill=MUTED)
+        bw = w / 24.0
+        for hh, v in enumerate(cnt):
+            if v:
+                bh = int(h * v / mx)
+                cv.create_rectangle(x0 + hh * bw, y0 + h - bh, x0 + (hh + 1) * bw - 1, y0 + h,
+                                    fill=ACCENT, outline="")
+        cv.create_text(x0, y0 + h + 10, text="0", fill=MUTED, font=("Consolas", 7), anchor="w")
+        cv.create_text(x0 + w, y0 + h + 10, text="23", fill=MUTED, font=("Consolas", 7), anchor="e")
+
+    def _stats_download(self):
+        import csv
+        if not self._stats_rows:
+            self.st_info.config(text="нечего сохранять — сначала ⟳ Обновить/фильтры"); return
+        name = f"stats_robots_{self.st_src.get()}_{datetime.now().strftime('%Y-%m-%d_%H%M')}.csv"
+        out = OUTPUT / name
+        try:
+            OUTPUT.mkdir(exist_ok=True)
+            with open(out, "w", newline="", encoding="utf-8-sig") as fh:
+                w = csv.writer(fh)
+                w.writerow(["datetime", "symbol", "side", "qty", "interval", "repeats", "regularity", "price_first", "price_last"])
+                for dt, sym, sd, q, iv, rep, reg, p1, p2 in self._stats_rows:
+                    w.writerow([dt.isoformat(timespec="seconds") if dt else "", sym, sd, q, iv, rep, reg, p1, p2])
+            self.st_info.config(text=f"сохранено: {name} ({len(self._stats_rows)} строк)")
+        except Exception as e:
+            self.st_info.config(text=f"ошибка сохранения: {e}")
+
+    def _svc_selected(self):
+        sel = self.svc_tv.selection()
+        if not sel:
+            return None
+        name = sel[0]
+        for svc in self.services:
+            if svc.name == name:
+                return svc
+        return None
+
+    def _btn_stop_selected(self):
+        svc = self._svc_selected()
+        if not svc:
+            self._pult_log("выбери службу в таблице")
+            return
+        if svc.name == "Overlay":
+            self._pult_log("Overlay встроен в оболочку — отдельно не останавливается")
+            return
+        if svc.name == "PbSdk Bridge":
+            from tkinter import messagebox
+            if not messagebox.askyesno("Мост", "Остановить мост? Торговля/позиции могут пострадать."):
+                return
+        exes, py = self._scan_processes()
+        if svc.stop(exes, py):
+            self._pult_log(f"остановлено: {svc.name}")
+        else:
+            self._pult_log(f"не запущено: {svc.name}")
+        self.root.after(800, self._tick_services)
+
+    def _btn_start_selected(self):
+        svc = self._svc_selected()
+        if not svc:
+            self._pult_log("выбери службу в таблице")
+            return
+        if svc.name == "T-Bank Stream":
+            try:
+                from connectors.tbank.bridge_controller import start_tbank
+                start_tbank()
+                self._pult_log("T-Bank Stream: запущен")
+            except Exception as e:
+                self._pult_log(f"ошибка: {e}")
+            self.root.after(800, self._tick_services)
+            return
+        if svc.name == "Challenger" and not _get_challenger_enabled():
+            _set_challenger_enabled(True)
+        if svc.name == "Overlay":
+            self._pult_log("Overlay встроен в оболочку — уже работает")
+            return
+        exes, py = self._scan_processes()
+        if svc.pid_in(exes, py) is not None:
+            self._pult_log(f"уже работает: {svc.name}")
+            return
+        pid = svc.start()
+        if pid:
+            self._pult_log(f"запущено: {svc.name} (pid {pid})")
+        else:
+            self._pult_log(f"не удалось запустить: {svc.name}")
+        self.root.after(800, self._tick_services)
+
+    def _svc_menu(self, event):
+        iid = self.svc_tv.identify_row(event.y)
+        if iid:
+            self.svc_tv.selection_set(iid)
+        m = tk.Menu(self.root, tearoff=0)
+        m.add_command(label="Запустить выбранный", command=self._btn_start_selected)
+        m.add_command(label="Остановить выбранный", command=self._btn_stop_selected)
+        m.tk_popup(event.x_root, event.y_root)
+
+    def _autostart(self):
+        exes, py = self._scan_processes()
+        try:
+            from connectors.tbank.bridge_controller import get_active_source
+            active = get_active_source()
+        except Exception:
+            active = "bridge"
+        for svc in self.services:
+            if svc.name == "Overlay":
+                continue
+            if svc.name == "PbSdk Bridge" and active == "tbank":
+                continue
+            if svc.name == "T-Bank Stream" and active == "bridge":
+                continue
+            if svc.name == "Challenger" and not _get_challenger_enabled():
+                continue
+            if svc.pid_in(exes, py) is None:
+                svc.start()
+        self.root.after(1500, self._tick_services)
     def _tab_stub(self, name, text):
         f = ttk.Frame(self.nb)
         tk.Label(f, text=text, bg=BG, fg=MUTED, font=FONT).pack(pady=40)
