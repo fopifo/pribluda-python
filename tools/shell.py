@@ -519,7 +519,7 @@ class App:
         self.root.after(1200, self._autostart)
         self.root.after(80, self._hotkey_tick)
         self.root.after(2000, self._tick_status)
-        self.root.after(1500, self._tick_services)
+        self.root.after(3000, self._tick_services)
         self.root.after(1500, self._tick_infobar)
 
     # ---------- один скан процессов ----------
@@ -626,7 +626,7 @@ class App:
                     self.infobar.config(bg=BG2)
         except Exception as e:
             print("[shell] infobar error:", e)
-        self.root.after(3000, self._tick_infobar)
+        self.root.after(5000, self._tick_infobar)
 
     def _style(self):
         st = ttk.Style(self.root)
@@ -812,7 +812,7 @@ class App:
                     self.root.after(0, lambda s=svc.name, p=pid:
                                     self._pult_log("запущено: " + s + " (pid " + str(p) + ")"))
                 time.sleep(0.35)
-        self.root.after(1500, self._tick_services)
+        self.root.after(3000, self._tick_services)
     def _btn_stop_scripts(self):
         self._pult_log("останавливаю скрипты (мост и встроенный оверлей не трогаю)...")
         exes, py = self._scan_processes()
@@ -1216,7 +1216,7 @@ class App:
         sell = [c for c in clusters if (c.get("side") or "buy") != "buy"]
         self.radar_tbl_buy.update(buy, now, "buy")
         self.radar_tbl_sell.update(sell, now, "sell")
-        self.root.after(500, self._radar_refresh)
+        self.root.after(2000, self._radar_refresh)
 
     def _tab_overlay(self):
         f = ttk.Frame(self.nb)
@@ -1753,7 +1753,7 @@ class App:
                 continue
             if svc.pid_in(exes, py) is None:
                 svc.start()
-        self.root.after(1500, self._tick_services)
+        self.root.after(3000, self._tick_services)
     def _tab_stub(self, name, text):
         f = ttk.Frame(self.nb)
         tk.Label(f, text=text, bg=BG, fg=MUTED, font=FONT).pack(pady=40)
