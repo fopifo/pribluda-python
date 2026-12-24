@@ -1,5 +1,12 @@
 # -*- coding: utf-8 -*-
-import json, os, time, statistics
+import json, os, time, statistics, signal, sys
+
+def handle_signal(signum, frame):
+    print("Остановлено.")
+    sys.exit(0)
+
+signal.signal(signal.SIGINT, handle_signal)
+signal.signal(signal.SIGTERM, handle_signal)
 from collections import deque
 from datetime import datetime
 
@@ -251,10 +258,18 @@ def follow():
     out_path = os.path.join(DATA, "entities_live.json")
     
     agg = Aggregator()
+    
+    # При старте начинаем с конца файла — история не нужна
+    if os.path.exists(file_path):
+        agg.file_offset = os.path.getsize(file_path)
+        log(f"Starting from end: offset={agg.file_offset}")
+    
     print(f"Агрегатор запущен. Слушаю: {file_path}")
     
+    iteration = 0
     while True:
         try:
+            iteration += 1
             if not os.path.exists(file_path):
                 time.sleep(1)
                 continue
@@ -280,8 +295,9 @@ def follow():
                 with open(tmp, "w", encoding="utf-8") as f:
                     json.dump(snap, f, ensure_ascii=False)
                 os.replace(tmp, out_path)
+
             except Exception:
-                pass # Файл занят другим процессом, пропускаем этот тик
+                pass
                 
             time.sleep(REFRESH)
 
