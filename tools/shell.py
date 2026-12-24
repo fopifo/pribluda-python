@@ -704,11 +704,6 @@ class App:
         tk.Button(bar, text="Мост: стоп", command=self._btn_bridge_stop,
                   bg="#4a3a15", fg="white", relief="flat", font=FONT,
                   padx=8, pady=5).pack(side="left", padx=2)
-        self.btn_challenger = tk.Button(bar, text="Кандидат: ВЫКЛ",
-                  command=self._btn_challenger,
-                  bg="#333333", fg="white", relief="flat", font=FONT,
-                  padx=8, pady=5)
-        self.btn_challenger.pack(side="left", padx=2)
         self.btn_source = tk.Button(bar, text="Источник: Мост",
                   command=self._btn_source_toggle,
                   bg="#2b4a2d", fg="white", relief="flat", font=FONT,
@@ -784,17 +779,8 @@ class App:
     def _scan_worker(self):
         exes, py = self._scan_processes()
         self.root.after(0, lambda e=exes, p=py: self._refresh_svc_table(e, p))
-        self.root.after(0, self._update_challenger_btn)
         self.root.after(0, self._update_source_btn)
 
-    def _update_challenger_btn(self):
-        try:
-            if _get_challenger_enabled():
-                self.btn_challenger.config(text="Кандидат: ВКЛ", bg="#254e2b")
-            else:
-                self.btn_challenger.config(text="Кандидат: ВЫКЛ", bg="#333333")
-        except Exception:
-            pass
 
     def _update_source_btn(self):
         try:
@@ -858,23 +844,6 @@ class App:
         self.services[0].stop(exes, py)
         self.root.after(800, self._tick_services)
 
-    def _btn_challenger(self):
-        en = _get_challenger_enabled()
-        ch = [s for s in self.services if s.name == "Challenger"][0]
-        exes, py = self._scan_processes()
-        if en:
-            ch.stop(exes, py)
-            _set_challenger_enabled(False)
-            self._pult_log("Кандидат выключен")
-        else:
-            if not ch.path.exists():
-                self._pult_log(f"не найден {ch.path}")
-                return
-            _set_challenger_enabled(True)
-            if ch.pid_in(exes, py) is None:
-                ch.start()
-            self._pult_log("Кандидат включён")
-        self.root.after(500, self._tick_services)
 
     def _btn_source_toggle(self):
         try:
