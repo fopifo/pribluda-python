@@ -698,28 +698,21 @@ class App:
         tk.Button(bar, text="⏹ Остановить скрипты", command=self._btn_stop_scripts,
                   bg="#5a2a2a", fg="white", relief="flat", font=FONT_B,
                   padx=10, pady=5).pack(side="left", padx=2)
-        tk.Button(bar, text="Мост: старт", command=self._btn_bridge_start,
-                  bg="#2b4a2d", fg="white", relief="flat", font=FONT,
-                  padx=8, pady=5).pack(side="left", padx=2)
-        tk.Button(bar, text="Мост: стоп", command=self._btn_bridge_stop,
-                  bg="#4a3a15", fg="white", relief="flat", font=FONT,
-                  padx=8, pady=5).pack(side="left", padx=2)
         self.btn_source = tk.Button(bar, text="Источник: Мост",
                   command=self._btn_source_toggle,
                   bg="#2b4a2d", fg="white", relief="flat", font=FONT,
                   padx=8, pady=5)
         self.btn_source.pack(side="left", padx=2)
+        self.btn_active = tk.Button(bar, text="Старт/Стоп активного",
+                  command=self._btn_active_toggle,
+                  bg="#2b4a2d", fg="white", relief="flat", font=FONT,
+                  padx=8, pady=5)
+        self.btn_active.pack(side="left", padx=2)
         tk.Button(bar, text="▶ Выбранный", command=self._btn_start_selected,
                   bg="#254e2b", fg="white", relief="flat", font=FONT,
                   padx=8, pady=5).pack(side="left", padx=2)
         tk.Button(bar, text="⏹ Выбранный", command=self._btn_stop_selected,
                   bg="#5a2a2a", fg="white", relief="flat", font=FONT,
-                  padx=8, pady=5).pack(side="left", padx=2)
-        tk.Button(bar, text="Источник: старт", command=self._btn_tbank_start,
-                  bg="#2b4a2d", fg="white", relief="flat", font=FONT,
-                  padx=8, pady=5).pack(side="left", padx=2)
-        tk.Button(bar, text="Источник: стоп", command=self._btn_tbank_stop,
-                  bg="#4a3a15", fg="white", relief="flat", font=FONT,
                   padx=8, pady=5).pack(side="left", padx=2)
 
         self.svc_tv = ttk.Treeview(f, columns=("name", "status", "pid", "info"),
@@ -830,19 +823,6 @@ class App:
                 svc.stop(exes, py)
         self.root.after(1000, self._tick_services)
 
-    def _btn_bridge_start(self):
-        self._pult_log("запуск моста...")
-        exes, py = self._scan_processes()
-        bridge = self.services[0]
-        if bridge.pid_in(exes, py) is None:
-            bridge.start()
-        self.root.after(1000, self._tick_services)
-
-    def _btn_bridge_stop(self):
-        self._pult_log("остановка моста...")
-        exes, py = self._scan_processes()
-        self.services[0].stop(exes, py)
-        self.root.after(800, self._tick_services)
 
 
     def _btn_source_toggle(self):
@@ -852,13 +832,33 @@ class App:
             _base = _Path(__file__).resolve().parent.parent
             if str(_base) not in _sys.path:
                 _sys.path.insert(0, str(_base))
-            from connectors.tbank.bridge_controller import get_active_source, set_active_source
+            from connectors.tbank.bridge_controller import get_active_source, set_active_source, start_tbank, stop_tbank
             current = get_active_source()
             new_source = "tbank" if current == "bridge" else "bridge"
+            # остановить старый
+            if current == "tbank":
+                stop_tbank()
+                self._pult_log("T-Bank Stream: остановлен")
+            else:
+                exes, py = self._scan_processes()
+                bridge = self.services[0]
+                bridge.stop(exes, py)
+                self._pult_log("Мост: остановлен")
+            # переключить
             set_active_source(new_source)
-            self._pult_log(f"Istochnik: {current} -> {new_source}")
+            self._pult_log(f"Источник: {current} -> {new_source}")
+            # запустить новый
+            if new_source == "tbank":
+                start_tbank()
+                self._pult_log("T-Bank Stream: запущен")
+            else:
+                exes, py = self._scan_processes()
+                bridge = self.services[0]
+                if bridge.pid_in(exes, py) is None:
+                    bridge.start()
+                self._pult_log("Мост: запущен")
         except Exception as e:
-            self._pult_log(f"Oshibka istochnik: {e}")
+            self._pult_log(f"Ошибка переключения: {e}")
         self.root.after(500, self._tick_services)
 
     def _tab_funding(self):
@@ -1468,23 +1468,7 @@ class App:
         except Exception as e:
             self.clean_msg.config(text=f"ошибка: {e}")
 
-    def _btn_tbank_start(self):
-        try:
-            from connectors.tbank.bridge_controller import start_tbank
-            ok = start_tbank()
-            self._pult_log("Источник T-Банк: запущен" if ok else "Источник T-Банк: не удалось запустить")
-        except Exception as e:
-            self._pult_log(f"Источник: ошибка {e}")
-        self.root.after(800, self._tick_services)
 
-    def _btn_tbank_stop(self):
-        try:
-            from connectors.tbank.bridge_controller import stop_tbank
-            stop_tbank()
-            self._pult_log("Источник T-Банк: остановлен")
-        except Exception as e:
-            self._pult_log(f"Источник: ошибка {e}")
-        self.root.after(800, self._tick_services)
 
     def _bak_scan(self):
         try:
@@ -1683,6 +1667,33 @@ class App:
             self._pult_log(f"остановлено: {svc.name}")
         else:
             self._pult_log(f"не запущено: {svc.name}")
+        self.root.after(800, self._tick_services)
+
+    def _btn_active_toggle(self):
+        """Старт/стоп активного источника (мост или T-Bank Stream)."""
+        try:
+            from connectors.tbank.bridge_controller import get_active_source, start_tbank, stop_tbank
+            active = get_active_source()
+            exes, py = self._scan_processes()
+            if active == "tbank":
+                # проверить запущен ли стрим
+                stream = [s for s in self.services if s.name == "T-Bank Stream"][0]
+                if stream.pid_in(exes, py) is not None:
+                    stop_tbank()
+                    self._pult_log("T-Bank Stream: остановлен")
+                else:
+                    start_tbank()
+                    self._pult_log("T-Bank Stream: запущен")
+            else:
+                bridge = self.services[0]
+                if bridge.pid_in(exes, py) is not None:
+                    bridge.stop(exes, py)
+                    self._pult_log("Мост: остановлен")
+                else:
+                    bridge.start()
+                    self._pult_log("Мост: запущен")
+        except Exception as e:
+            self._pult_log(f"Ошибка: {e}")
         self.root.after(800, self._tick_services)
 
     def _btn_start_selected(self):
