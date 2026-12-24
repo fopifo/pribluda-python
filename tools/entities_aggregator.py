@@ -262,7 +262,6 @@ def follow():
     # При старте начинаем с конца файла — история не нужна
     if os.path.exists(file_path):
         agg.file_offset = os.path.getsize(file_path)
-        log(f"Starting from end: offset={agg.file_offset}")
     
     print(f"Агрегатор запущен. Слушаю: {file_path}")
     
