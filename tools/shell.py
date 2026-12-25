@@ -316,6 +316,34 @@ def _radar_load_live(source="baseline"):
             pass
     return clusters
 
+def _info_web():
+    try:
+        import socket as _sock
+    except Exception:
+        return "socket недоступен"
+    ip = "127.0.0.1"
+    try:
+        _s = _sock.socket(_sock.AF_INET, _sock.SOCK_DGRAM)
+        try:
+            _s.connect(("8.8.8.8", 80)); ip = _s.getsockname()[0]
+        finally:
+            _s.close()
+    except Exception:
+        pass
+    ok = False
+    try:
+        _s = _sock.socket(); _s.settimeout(0.3)
+        try:
+            _s.connect(("127.0.0.1", 8788)); ok = True
+        finally:
+            _s.close()
+    except Exception:
+        ok = False
+    if ok:
+        return "http://127.0.0.1:8788 | LAN: http://%s:8788" % ip
+    return "порт 8788 не слушает"
+
+
 class Service:
     def __init__(self, name, kind, rel_path, args=None, info_fn=None, no_autostart=False):
         self.name = name
@@ -510,6 +538,8 @@ class App:
                     info_fn=_info_maxbot),
             Service("Challenger", "py", "tools/detector_interval.py",
                     info_fn=_info_challenger),
+            Service("Web Server", "py", "tools/web_panel.py",
+                    info_fn=_info_web),
         ]
 
         self._style()
