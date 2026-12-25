@@ -11,6 +11,7 @@ import time
 import threading
 import ctypes
 import subprocess
+import socket
 import urllib.request
 import tkinter as tk
 from tkinter import ttk, scrolledtext
@@ -631,6 +632,18 @@ class App:
             except Exception:
                 pass
 
+            # веб-сервер (порт 8788)
+            try:
+                _s = socket.socket(); _s.settimeout(0.3)
+                try:
+                    _s.connect(("127.0.0.1", 8788)); _web_ok = True
+                finally:
+                    _s.close()
+            except Exception:
+                _web_ok = False
+            if not _web_ok:
+                events.append((1, "веб-сервер: не запущен", YELLOW))
+
             if self._mechel_last:
                 p1, p2, _ = self._mechel_last
                 sp = p1 - p2
@@ -735,6 +748,9 @@ class App:
                   bg="#2b4a2d", fg="white", relief="flat", font=FONT,
                   padx=8, pady=5)
         self.btn_source.pack(side="left", padx=2)
+        tk.Button(bar, text="QR", command=self._show_qr,
+                  bg=BG3, fg=FG, relief="flat", font=FONT,
+                  padx=8, pady=5).pack(side="left", padx=2)
         self.btn_active = tk.Button(bar, text="Старт/Стоп активного",
                   command=self._btn_active_toggle,
                   bg="#2b4a2d", fg="white", relief="flat", font=FONT,
@@ -1207,6 +1223,15 @@ class App:
             tk.Radiobutton(src_frame, text=txt, variable=self.radar_source, value=val,
                           bg=BG, fg=FG, selectcolor=BG3, font=FONT,
                           command=self._radar_refresh).pack(side="left", padx=4)
+        # справа в той же строке — кнопки браузеров
+        tk.Button(src_frame, text="Яндекс", command=lambda: self._radar_open_browser("yandex"),
+                  bg=BG3, fg=FG, relief="flat", font=FONT, padx=8, pady=3).pack(side="right", padx=2)
+        tk.Button(src_frame, text="Edge", command=lambda: self._radar_open_browser("edge"),
+                  bg=BG3, fg=FG, relief="flat", font=FONT, padx=8, pady=3).pack(side="right", padx=2)
+        tk.Button(src_frame, text="Chrome", command=lambda: self._radar_open_browser("chrome"),
+                  bg=BG3, fg=FG, relief="flat", font=FONT, padx=8, pady=3).pack(side="right", padx=2)
+        self.radar_browser_lbl = tk.Label(src_frame, text="Веб-радар:", bg=BG, fg=MUTED, font=FONT)
+        self.radar_browser_lbl.pack(side="right", padx=6)
         
         frame_buy = tk.Frame(f, bg=BG)
         frame_buy.pack(side="left", fill="both", expand=True, padx=(5, 2), pady=5)
@@ -1226,18 +1251,6 @@ class App:
                                           font=FONT, anchor="w", justify="left")
         self.radar_detail_sell.pack(side="bottom", fill="x", padx=6, pady=(0, 4))
         
-        # кнопки браузеров для веб-радара
-        brow = tk.Frame(f, bg=BG)
-        brow.pack(fill="x", padx=6, pady=(0, 2))
-        tk.Label(brow, text="Веб-радар:", bg=BG, fg=MUTED, font=FONT).pack(side="left")
-        tk.Button(brow, text="Chrome", command=lambda: self._radar_open_browser("chrome"),
-                  bg=BG3, fg=FG, relief="flat", font=FONT, padx=8, pady=3).pack(side="left", padx=2)
-        tk.Button(brow, text="Edge", command=lambda: self._radar_open_browser("edge"),
-                  bg=BG3, fg=FG, relief="flat", font=FONT, padx=8, pady=3).pack(side="left", padx=2)
-        tk.Button(brow, text="Яндекс", command=lambda: self._radar_open_browser("yandex"),
-                  bg=BG3, fg=FG, relief="flat", font=FONT, padx=8, pady=3).pack(side="left", padx=2)
-        self.radar_browser_lbl = tk.Label(brow, text="", bg=BG, fg=MUTED, font=FONT)
-        self.radar_browser_lbl.pack(side="left", padx=6)
         return f
 
     def _radar_on_select(self, c):
@@ -1329,10 +1342,25 @@ class App:
             urllib.request.urlopen(url + "/api/live", timeout=2)
         except Exception:
             try:
-                self.radar_browser_lbl.config(text="веб-сервер не запущен — вкладка «Веб» → ▶ Запустить")
+                self.radar_browser_lbl.config(text="веб-сервер не запущен — запускаю...")
             except Exception:
                 pass
-            return
+            try:
+                _pyw = Path(sys.executable).with_name("pythonw.exe")
+                if not _pyw.exists():
+                    _pyw = Path(sys.executable)
+                wp = str(BASE / "tools" / "web_panel.py")
+                src = self.radar_source.get() if hasattr(self, "radar_source") else "both"
+                subprocess.Popen([str(_pyw), wp, "--source", src], cwd=str(BASE), env=os.environ.copy())
+                time.sleep(1.5)
+                import urllib.request as _ur
+                _ur.urlopen(url + "/api/live", timeout=2)
+            except Exception as e:
+                try:
+                    self.radar_browser_lbl.config(text=f"веб-сервер не запускается: {e}")
+                except Exception:
+                    pass
+                return
         exe = None
         if kind == "chrome":
             for pth in (r"C:\Program Files\Google\Chrome\Application\chrome.exe",
@@ -1904,6 +1932,57 @@ class App:
             if svc.pid_in(exes, py) is None:
                 svc.start()
         self.root.after(3000, self._tick_services)
+    def _lan_ip(self):
+        try:
+            _s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            try:
+                _s.connect(("8.8.8.8", 80)); return _s.getsockname()[0]
+            finally:
+                _s.close()
+        except Exception:
+            return "127.0.0.1"
+
+    def _show_qr(self):
+        try:
+            import segno
+        except Exception as e:
+            from tkinter import messagebox
+            messagebox.showwarning("QR", f"segno не установлен: {e}"); return
+        try:
+            _s = socket.socket(); _s.settimeout(0.3)
+            try:
+                _s.connect(("127.0.0.1", 8788)); web_ok = True
+            finally:
+                _s.close()
+        except Exception:
+            web_ok = False
+        url = "http://%s:8788" % self._lan_ip()
+        top = tk.Toplevel(self.root); top.title("QR для телефона"); top.configure(bg=BG)
+        top.attributes("-topmost", True)
+        qr = segno.make(url, error="m")
+        rows = [list(r) for r in qr.matrix]
+        n = len(rows); border = 4; size = n + 2 * border
+        cell = max(4, 380 // size); canvas_px = size * cell
+        cv = tk.Canvas(top, width=canvas_px, height=canvas_px, bg="white", highlightthickness=0)
+        cv.pack(padx=16, pady=(16, 8))
+        for y, row in enumerate(rows):
+            for x, bit in enumerate(row):
+                if bit:
+                    x0 = (x + border) * cell; y0 = (y + border) * cell
+                    cv.create_rectangle(x0, y0, x0 + cell, y0 + cell, fill="black", outline="")
+        tk.Label(top, text=url, bg=BG, fg=FG, font=("Consolas", 14, "bold")).pack()
+        st = "веб-сервер: работает" if web_ok else "веб-сервер: не запущен (вкладка «Веб» → ▶ Запустить)"
+        tk.Label(top, text=st, bg=BG, fg=(GREEN if web_ok else YELLOW), font=FONT).pack(pady=(2, 2))
+        tk.Label(top, text="1) Телефон в той же Wi-Fi  2) Открой браузер  3) Наведи камеру на QR",
+                 bg=BG, fg=MUTED, font=FONT).pack(pady=(0, 8))
+        def _copy():
+            try:
+                self.root.clipboard_clear(); self.root.clipboard_append(url)
+            except Exception:
+                pass
+        tk.Button(top, text="Скопировать адрес", command=_copy, bg=BG3, fg=FG,
+                  relief="flat", font=FONT).pack(pady=(0, 12))
+
     def _tab_stub(self, name, text):
         f = ttk.Frame(self.nb)
         tk.Label(f, text=text, bg=BG, fg=MUTED, font=FONT).pack(pady=40)
