@@ -1720,6 +1720,14 @@ class App:
         tk.Button(top, text="💾 Скачать выбранное", command=self._stats_download,
                   bg="#254e2b", fg="white", relief="flat", font=FONT).pack(side="right", padx=4)
 
+        self.st_gran = tk.StringVar(value="hours")
+        gframe = tk.Frame(top, bg=BG); gframe.pack(side="left", padx=(10, 4))
+        tk.Label(gframe, text="Гистограмма:", bg=BG, fg=MUTED, font=FONT).pack(side="left")
+        for val, txt in [("days", "Дни"), ("hours", "Часы"), ("minutes", "Минуты")]:
+            tk.Radiobutton(gframe, text=txt, variable=self.st_gran, value=val,
+                           bg=BG, fg=FG, selectcolor=BG3, font=FONT,
+                           command=self._stats_hist).pack(side="left", padx=2)
+
         flt = tk.Frame(f, bg=BG); flt.pack(fill="x", padx=6, pady=(2, 2))
         def ent(lbl, w=8):
             tk.Label(flt, text=lbl, bg=BG, fg=MUTED, font=FONT).pack(side="left")
@@ -1738,18 +1746,25 @@ class App:
         self.st_info.pack(fill="x", padx=6, pady=(2, 2))
 
         mid = tk.Frame(f, bg=BG); mid.pack(fill="both", expand=True, padx=6, pady=(0, 4))
-        cols = ("t", "sym", "side", "qty", "iv", "rep", "reg", "pr")
+        cols = ("t1", "t2", "sym", "side", "qty", "iv", "dur", "hits", "rep", "reg")
         self.st_tv = ttk.Treeview(mid, columns=cols, show="headings")
-        for c, ttl, w in [("t","Время",70),("sym","Тикер",70),("side","Сторона",60),
-                          ("qty","Объём",80),("iv","Интервал",80),("rep","Repeats",60),
-                          ("reg","Регулярн.",80),("pr","Цена (first–last)",180)]:
+        for c, ttl, w in [("t1", "Вкл.", 70), ("t2", "Выкл.", 70), ("sym", "Тикер", 70),
+                          ("side", "Стор.", 50), ("qty", "Объём", 70), ("iv", "Инт.", 60),
+                          ("dur", "Длит.", 70), ("hits", "Сигн.", 50),
+                          ("rep", "Макс.повт", 70), ("reg", "Регулярн.", 70)]:
             self.st_tv.heading(c, text=ttl); self.st_tv.column(c, width=w, anchor="center")
         self.st_tv.pack(side="left", fill="both", expand=True)
 
-        self.st_cv = tk.Canvas(mid, width=260, height=240, bg=BG2, highlightthickness=0)
-        self.st_cv.pack(side="right", fill="y", padx=(6, 0))
+        right = tk.Frame(mid, bg=BG); right.pack(side="right", fill="y", padx=(6, 0))
+        tk.Label(right, text="Гистограмма: baseline", bg=BG, fg=ACCENT, font=FONT).pack(anchor="w")
+        self.st_cv = tk.Canvas(right, width=260, height=110, bg=BG2, highlightthickness=0)
+        self.st_cv.pack(pady=(0, 4))
+        tk.Label(right, text="Гистограмма: challenger", bg=BG, fg=ACCENT, font=FONT).pack(anchor="w")
+        self.st_cv2 = tk.Canvas(right, width=260, height=110, bg=BG2, highlightthickness=0)
+        self.st_cv2.pack()
 
         self._stats_rows = []
+        self._stats_sessions = []
         self._stats_refresh()
         return f
 
@@ -1758,12 +1773,12 @@ class App:
         return DATA / name
 
     def _stats_refresh(self):
-        import csv
         self.st_tv.delete(*self.st_tv.get_children())
         self._stats_rows = []
+        self._stats_sessions = []
         p = self._stats_file()
         if not p.exists():
-            self.st_info.config(text=f"нет файла {p.name}"); self._stats_hist(); return
+            self.st_info.config(text="нет файла " + p.name); self._stats_hist(); return
         def _f(e, default=None):
             try: return float(e.get().strip().replace(",", "."))
             except Exception: return default
@@ -1790,63 +1805,153 @@ class App:
                     if imax is not None and iv > imax: continue
                     rep = int(r.get("repeats") or 0)
                     if repmin is not None and rep < repmin: continue
-                    ts = r.get("start_ts") or 0
+                    st_ts = r.get("start_ts") or 0
+                    en_ts = r.get("end_ts") or st_ts
                     try:
-                        dt = datetime.fromtimestamp(float(ts))
+                        dt = datetime.fromtimestamp(float(st_ts))
                     except Exception:
                         dt = None
                     if dt and h1 is not None and dt.hour < h1: continue
                     if dt and h2 is not None and dt.hour > h2: continue
-                    rows.append((dt, sym, (r.get("side") or "").lower(), q, iv, rep,
-                                 float(r.get("regularity") or 0),
-                                 r.get("price_first"), r.get("price_last")))
+                    rows.append({"sym": sym, "side": (r.get("side") or "").lower(),
+                                 "qty": q, "iv": iv, "repeats": rep,
+                                 "regularity": float(r.get("regularity") or 0),
+                                 "start": float(st_ts), "end": float(en_ts)})
         except Exception as e:
-            self.st_info.config(text=f"ошибка чтения: {e}"); return
-        rows.sort(key=lambda x: (x[0] or datetime.min), reverse=True)
-        self._stats_rows = rows[:2000]
-        for dt, sym, sd, q, iv, rep, reg, p1, p2 in self._stats_rows[:500]:
-            self.st_tv.insert("", "end", values=(
-                dt.strftime("%d.%m %H:%M") if dt else "—", sym, sd,
-                f"{q:g}", f"{iv:.1f}s", str(rep), f"{reg:.2f}",
-                f"{p1}–{p2}" if p1 is not None else "—"))
-        self.st_info.config(text=f"{p.name} | строк: {len(rows)} (показано {min(len(rows),500)})")
+            self.st_info.config(text="ошибка чтения: " + str(e)); return
+
+        rows.sort(key=lambda r: (r["sym"], r["side"], round(r["qty"], 0), round(r["iv"], 1), r["start"]))
+        sessions = []
+        cur = None
+        for r in rows:
+            key = (r["sym"], r["side"], round(r["qty"], 0), round(r["iv"], 1))
+            if cur is not None and cur["key"] == key:
+                gap = r["start"] - cur["end"]
+                thr = max(cur["iv"] * 5.0, 300.0)
+                if gap <= thr:
+                    cur["end"] = max(cur["end"], r["end"])
+                    cur["count"] += 1
+                    cur["max_rep"] = max(cur["max_rep"], r["repeats"])
+                    cur["reg_sum"] += r["regularity"]
+                    continue
+            if cur is not None:
+                sessions.append(cur)
+            cur = {"key": key, "sym": r["sym"], "side": r["side"], "qty": r["qty"],
+                   "iv": r["iv"], "start": r["start"], "end": r["end"],
+                   "count": 1, "max_rep": r["repeats"], "reg_sum": r["regularity"]}
+        if cur is not None:
+            sessions.append(cur)
+
+        sessions.sort(key=lambda x: x["start"], reverse=True)
+        self._stats_sessions = sessions
+        for s in sessions[:500]:
+            try:
+                dt1 = datetime.fromtimestamp(s["start"]).strftime("%d.%m %H:%M")
+                dt2 = datetime.fromtimestamp(s["end"]).strftime("%d.%m %H:%M")
+            except Exception:
+                dt1 = dt2 = "—"
+            dur = int(max(0, s["end"] - s["start"]))
+            reg_avg = s["reg_sum"] / max(s["count"], 1)
+            self.st_tv.insert("", "end", values=(dt1, dt2, s["sym"], s["side"],
+                "%g" % s["qty"], "%.1fs" % s["iv"], "%ds" % dur,
+                str(s["count"]), str(s["max_rep"]), "%.2f" % reg_avg))
+        self.st_info.config(text="%s | сессий: %d (из %d записей)" % (p.name, len(sessions), len(rows)))
+        try:
+            self._stats_persist_sessions(sessions, self.st_src.get())
+        except Exception as e:
+            print("stats persist:", e)
         self._stats_hist()
 
+    def _stats_persist_sessions(self, sessions, source):
+        p = DATA / "stats_robots_agg.json"
+        try:
+            agg = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+        except Exception:
+            agg = {}
+        for s in sessions:
+            try:
+                d = datetime.fromtimestamp(s["start"]).strftime("%Y-%m-%d")
+            except Exception:
+                continue
+            src = agg.setdefault(d, {}).setdefault(source, {})
+            key = "%s|%s|%g|%.1f|%d" % (s["sym"], s["side"], s["qty"], s["iv"], int(s["start"]))
+            src[key] = {"symbol": s["sym"], "side": s["side"], "qty": s["qty"],
+                        "interval": round(s["iv"], 2),
+                        "start": datetime.fromtimestamp(s["start"]).isoformat(timespec="seconds"),
+                        "end": datetime.fromtimestamp(s["end"]).isoformat(timespec="seconds"),
+                        "duration_sec": int(max(0, s["end"] - s["start"])),
+                        "hits": s["count"], "max_repeats": s["max_rep"],
+                        "regularity": round(s["reg_sum"] / max(s["count"], 1), 3)}
+        try:
+            p.write_text(json.dumps(agg, ensure_ascii=False), encoding="utf-8")
+        except Exception as e:
+            print("stats persist error:", e)
+
     def _stats_hist(self):
-        cv = self.st_cv; cv.delete("all")
-        cv.create_text(8, 8, text="Гистограмма по часам", anchor="nw", fill=MUTED, font=("Consolas", 8))
-        cnt = [0] * 24
-        for r in self._stats_rows:
-            dt = r[0]
-            if dt: cnt[dt.hour] += 1
-        mx = max(cnt) or 1
-        x0, y0, w, h = 14, 28, 230, 190
+        gran = self.st_gran.get() if hasattr(self, "st_gran") else "hours"
+        for cv, source, fname in ((getattr(self, "st_cv", None), "baseline", "robots_history.jsonl"),
+                                  (getattr(self, "st_cv2", None), "challenger", "challenger_history.jsonl")):
+            if cv is None: continue
+            self._draw_hist(cv, source, fname, gran)
+
+    def _draw_hist(self, cv, source, fname, gran):
+        cv.delete("all")
+        title = "%s (%s)" % (source, {"days": "дни", "hours": "часы", "minutes": "мин"}.get(gran, gran))
+        cv.create_text(6, 6, text=title, anchor="nw", fill=MUTED, font=("Consolas", 8))
+        p = DATA / fname
+        cnt = {}
+        if p.exists():
+            try:
+                with open(p, encoding="utf-8") as fh:
+                    for line in fh:
+                        try: r = json.loads(line)
+                        except Exception: continue
+                        ts = r.get("start_ts") or 0
+                        if not ts: continue
+                        try: dt = datetime.fromtimestamp(float(ts))
+                        except Exception: continue
+                        if gran == "days": k = dt.strftime("%d.%m")
+                        elif gran == "minutes": k = dt.strftime("%H:%M")
+                        else: k = "%02d" % dt.hour
+                        cnt[k] = cnt.get(k, 0) + 1
+            except Exception:
+                pass
+        if not cnt:
+            cv.create_text(130, 60, text="нет данных", fill=MUTED, font=("Consolas", 9)); return
+        keys = sorted(cnt.keys()); mx = max(cnt.values()) or 1
+        x0, y0, w, h = 12, 26, 236, 74
         cv.create_line(x0, y0 + h, x0 + w, y0 + h, fill=MUTED)
-        bw = w / 24.0
-        for hh, v in enumerate(cnt):
-            if v:
-                bh = int(h * v / mx)
-                cv.create_rectangle(x0 + hh * bw, y0 + h - bh, x0 + (hh + 1) * bw - 1, y0 + h,
-                                    fill=ACCENT, outline="")
-        cv.create_text(x0, y0 + h + 10, text="0", fill=MUTED, font=("Consolas", 7), anchor="w")
-        cv.create_text(x0 + w, y0 + h + 10, text="23", fill=MUTED, font=("Consolas", 7), anchor="e")
+        bw = max(1, w / max(1, len(keys)))
+        for i, k in enumerate(keys):
+            bh = int(h * cnt[k] / mx)
+            cv.create_rectangle(x0 + i * bw, y0 + h - bh, x0 + (i + 1) * bw - 1, y0 + h,
+                                fill=ACCENT, outline="")
+        cv.create_text(x0, y0 + h + 9, text=keys[0], fill=MUTED, font=("Consolas", 7), anchor="w")
+        cv.create_text(x0 + w, y0 + h + 9, text=keys[-1], fill=MUTED, font=("Consolas", 7), anchor="e")
 
     def _stats_download(self):
         import csv
-        if not self._stats_rows:
+        if not self._stats_sessions:
             self.st_info.config(text="нечего сохранять — сначала ⟳ Обновить/фильтры"); return
-        name = f"stats_robots_{self.st_src.get()}_{datetime.now().strftime('%Y-%m-%d_%H%M')}.csv"
+        name = "stats_sessions_%s_%s.csv" % (self.st_src.get(), datetime.now().strftime("%Y-%m-%d_%H%M"))
         out = OUTPUT / name
         try:
             OUTPUT.mkdir(exist_ok=True)
             with open(out, "w", newline="", encoding="utf-8-sig") as fh:
                 w = csv.writer(fh)
-                w.writerow(["datetime", "symbol", "side", "qty", "interval", "repeats", "regularity", "price_first", "price_last"])
-                for dt, sym, sd, q, iv, rep, reg, p1, p2 in self._stats_rows:
-                    w.writerow([dt.isoformat(timespec="seconds") if dt else "", sym, sd, q, iv, rep, reg, p1, p2])
-            self.st_info.config(text=f"сохранено: {name} ({len(self._stats_rows)} строк)")
+                w.writerow(["start", "end", "symbol", "side", "qty", "interval",
+                            "duration_sec", "hits", "max_repeats", "regularity"])
+                for s in self._stats_sessions:
+                    w.writerow([datetime.fromtimestamp(s["start"]).isoformat(timespec="seconds"),
+                                datetime.fromtimestamp(s["end"]).isoformat(timespec="seconds"),
+                                s["sym"], s["side"], s["qty"], round(s["iv"], 2),
+                                int(max(0, s["end"] - s["start"])), s["count"], s["max_rep"],
+                                round(s["reg_sum"] / max(s["count"], 1), 3)])
+            self.st_info.config(text="сохранено: %s (сессий: %d)" % (name, len(self._stats_sessions)))
         except Exception as e:
-            self.st_info.config(text=f"ошибка сохранения: {e}")
+            self.st_info.config(text="ошибка сохранения: %s" % e)
+
+
 
     def _svc_selected(self):
         sel = self.svc_tv.selection()
@@ -1884,7 +1989,6 @@ class App:
             active = get_active_source()
             exes, py = self._scan_processes()
             if active == "tbank":
-                # проверить запущен ли стрим
                 stream = [s for s in self.services if s.name == "T-Bank Stream"][0]
                 if stream.pid_in(exes, py) is not None:
                     stop_tbank()
@@ -1962,6 +2066,7 @@ class App:
             if svc.pid_in(exes, py) is None:
                 svc.start()
         self.root.after(3000, self._tick_services)
+
     def _lan_ip(self):
         try:
             _s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
