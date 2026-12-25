@@ -1177,6 +1177,11 @@ class App:
 
     def _on_tab_changed(self, ev=None):
         try:
+            if hasattr(self, "tab_radar") and self.nb.index("current") == self.nb.index(self.tab_radar):
+                self._radar_refresh()
+        except Exception:
+            pass
+        try:
             sel = self.nb.select()
             if sel == str(self.tab_funding):
                 self._reload_funding()
@@ -1221,6 +1226,18 @@ class App:
                                           font=FONT, anchor="w", justify="left")
         self.radar_detail_sell.pack(side="bottom", fill="x", padx=6, pady=(0, 4))
         
+        # кнопки браузеров для веб-радара
+        brow = tk.Frame(f, bg=BG)
+        brow.pack(fill="x", padx=6, pady=(0, 2))
+        tk.Label(brow, text="Веб-радар:", bg=BG, fg=MUTED, font=FONT).pack(side="left")
+        tk.Button(brow, text="Chrome", command=lambda: self._radar_open_browser("chrome"),
+                  bg=BG3, fg=FG, relief="flat", font=FONT, padx=8, pady=3).pack(side="left", padx=2)
+        tk.Button(brow, text="Edge", command=lambda: self._radar_open_browser("edge"),
+                  bg=BG3, fg=FG, relief="flat", font=FONT, padx=8, pady=3).pack(side="left", padx=2)
+        tk.Button(brow, text="Яндекс", command=lambda: self._radar_open_browser("yandex"),
+                  bg=BG3, fg=FG, relief="flat", font=FONT, padx=8, pady=3).pack(side="left", padx=2)
+        self.radar_browser_lbl = tk.Label(brow, text="", bg=BG, fg=MUTED, font=FONT)
+        self.radar_browser_lbl.pack(side="left", padx=6)
         return f
 
     def _radar_on_select(self, c):
@@ -1265,7 +1282,7 @@ class App:
         now = time.time()
         # Свежесть — по updated_ms файла, а не по last_time кластера (у медленных роботов
         # last_time законно бывает давно). Если файл свежий — показываем всё, что в нём есть.
-        FILE_STALE_SEC = 180
+        FILE_STALE_SEC = 120
         updated_ms = 0
         try:
             for key in ("updated_ms",):
@@ -1303,6 +1320,53 @@ class App:
         except Exception:
             pass
         self.root.after(5000, self._radar_refresh)
+
+    def _radar_open_browser(self, kind):
+        url = "http://127.0.0.1:8788"
+        # проверить, отвечает ли веб-сервер
+        try:
+            import urllib.request
+            urllib.request.urlopen(url + "/api/live", timeout=2)
+        except Exception:
+            try:
+                self.radar_browser_lbl.config(text="веб-сервер не запущен — вкладка «Веб» → ▶ Запустить")
+            except Exception:
+                pass
+            return
+        exe = None
+        if kind == "chrome":
+            for pth in (r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+                        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"):
+                if Path(pth).exists():
+                    exe = pth; break
+        elif kind == "edge":
+            for pth in (r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+                        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"):
+                if Path(pth).exists():
+                    exe = pth; break
+        elif kind == "yandex":
+            base = Path(os.environ.get("LOCALAPPDATA", "")) / "Yandex" / "YandexBrowser" / "Application"
+            for nm in ("browser.exe", "browser"):
+                pth = base / nm
+                if pth.exists():
+                    exe = str(pth); break
+        if exe:
+            try:
+                subprocess.Popen([exe, url])
+                try:
+                    self.radar_browser_lbl.config(text=f"открыто в {kind}")
+                except Exception:
+                    pass
+            except Exception as e:
+                try:
+                    self.radar_browser_lbl.config(text=f"ошибка: {e}")
+                except Exception:
+                    pass
+        else:
+            try:
+                self.radar_browser_lbl.config(text=f"{kind} не найден")
+            except Exception:
+                pass
 
     def _tab_overlay(self):
         f = ttk.Frame(self.nb)
