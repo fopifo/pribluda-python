@@ -567,24 +567,7 @@ class App:
     def _tick_infobar(self):
         try:
             events = []
-            st_path = DATA / "bridge_state.json"
-            if not st_path.exists():
-                events.append((1, "мост: нет bridge_state.json", YELLOW))
-            else:
-                try:
-                    j = json.loads(st_path.read_text(encoding="utf-8"))
-                    upd = j.get("updated_ms") or 0
-                    age = int((time.time() * 1000 - upd) / 1000)
-                    if age > 300:
-                        events.append((3, f"мост: не отвечает {age}с", RED))
-                    elif age > 60:
-                        events.append((2, f"мост: не отвечает {age}с", YELLOW))
-                    else:
-                        events.append((0, f"мост: ок ({age}с)", FG))
-                except Exception:
-                    events.append((1, "мост: bridge_state.json битый", YELLOW))
-
-            # Проверка активного источника
+            # Активный источник
             try:
                 import sys as _sys
                 _base = Path(__file__).resolve().parent.parent
@@ -592,12 +575,45 @@ class App:
                     _sys.path.insert(0, str(_base))
                 from connectors.tbank.bridge_controller import get_active_source
                 src_val = get_active_source()
-                if src_val == "tbank":
-                    events.append((0, "источник: Т-Банк", GREEN))
-                else:
-                    events.append((0, "источник: Мост", FG))
             except Exception:
-                events.append((1, "источник: неизвестно", YELLOW))
+                src_val = "bridge"
+
+            # мост проверяем только если он активен
+            if src_val != "tbank":
+                st_path = DATA / "bridge_state.json"
+                if not st_path.exists():
+                    events.append((1, "мост: нет bridge_state.json", YELLOW))
+                else:
+                    try:
+                        j = json.loads(st_path.read_text(encoding="utf-8"))
+                        upd = j.get("updated_ms") or 0
+                        age = int((time.time() * 1000 - upd) / 1000)
+                        if age > 300:
+                            events.append((3, f"мост: не отвечает {age}с", RED))
+                        elif age > 60:
+                            events.append((2, f"мост: не отвечает {age}с", YELLOW))
+                        else:
+                            events.append((0, f"мост: ок ({age}с)", FG))
+                    except Exception:
+                        events.append((1, "мост: bridge_state.json битый", YELLOW))
+
+            if src_val == "tbank":
+                events.append((0, "источник: Т-Банк", GREEN))
+                # проверка свежести ленты источника
+                try:
+                    tf = DATA / ("tbank_trades_%s.jsonl" % datetime.now().strftime("%Y-%m-%d"))
+                    if not tf.exists():
+                        events.append((2, "источник: нет данных за сегодня (стрим молчит?)", YELLOW))
+                    else:
+                        age = int(time.time() - tf.stat().st_mtime)
+                        if age > 300:
+                            events.append((3, f"источник: нет данных {age}с (проверь сеть/VPN)", RED))
+                        elif age > 60:
+                            events.append((2, f"источник: нет данных {age}с (проверь сеть/VPN)", YELLOW))
+                except Exception:
+                    pass
+            else:
+                events.append((0, "источник: Мост", FG))
 
             # агрегатор — виден в инфобаре
             try:
@@ -605,7 +621,7 @@ class App:
                 if _al.exists():
                     _age = int(time.time() - _al.stat().st_mtime)
                     if _age > 600:
-                        events.append((3, f"агрегатор молчит {_age//60}м", RED))
+                        events.append((2, f"агрегатор: не обновляется {_age//60}м (остановлен?)", YELLOW))
                     elif _age > 120:
                         events.append((2, f"агрегатор: {_age}с", YELLOW))
                     else:
@@ -1247,27 +1263,41 @@ class App:
             pass
         clusters = _radar_load_live(self.radar_source.get())
         now = time.time()
-        STALE_SEC = 600
-        fresh, stale = [], 0
-        for c in clusters:
-            try:
-                lt = float(c.get("last_time") or 0)
-            except Exception:
-                lt = 0
-            if lt and (now - lt) <= STALE_SEC:
-                fresh.append(c)
-            else:
-                stale += 1
-        clusters = sorted(fresh, key=_radar_vpm, reverse=True)
+        # Свежесть — по updated_ms файла, а не по last_time кластера (у медленных роботов
+        # last_time законно бывает давно). Если файл свежий — показываем всё, что в нём есть.
+        FILE_STALE_SEC = 180
+        updated_ms = 0
+        try:
+            for key in ("updated_ms",):
+                pass
+            j = None
+            src = self.radar_source.get()
+            paths = {"baseline": [DATA / "entities_live.json"],
+                     "challenger": [DATA / "entities_live_interval.json"],
+                     "both": [DATA / "entities_live.json", DATA / "entities_live_interval.json"]}.get(src, [])
+            for fp in paths:
+                try:
+                    d = json.loads(fp.read_text(encoding="utf-8"))
+                    updated_ms = max(updated_ms, int(d.get("updated_ms") or 0))
+                except Exception:
+                    pass
+        except Exception:
+            pass
+        age_sec = int((time.time() * 1000 - updated_ms) / 1000) if updated_ms else 999999
+        file_stale = age_sec > FILE_STALE_SEC
+        if file_stale:
+            clusters = []
+        clusters = sorted(clusters, key=_radar_vpm, reverse=True)
         buy = [c for c in clusters if (c.get("side") or "buy") == "buy"]
         sell = [c for c in clusters if (c.get("side") or "buy") != "buy"]
         self.radar_tbl_buy.update(buy, now, "buy")
         self.radar_tbl_sell.update(sell, now, "sell")
         msg = ""
-        if stale:
-            msg = f"устаревших скрыто: {stale} (старше {STALE_SEC // 60} мин)"
-        if not fresh and clusters == [] and stale:
-            msg = f"данные устарели: {stale} кластеров, последняя сделка > {STALE_SEC // 60} мин назад"
+        if file_stale:
+            if updated_ms:
+                msg = f"данные устарели на {age_sec // 60} мин (файл обновлялся {datetime.fromtimestamp(updated_ms / 1000).strftime('%d.%m %H:%M')})"
+            else:
+                msg = "данных нет (файл отсутствует или не читается)"
         try:
             self.radar_stale_lbl.config(text=msg)
         except Exception:
