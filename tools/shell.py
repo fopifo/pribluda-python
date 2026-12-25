@@ -1247,11 +1247,31 @@ class App:
             pass
         clusters = _radar_load_live(self.radar_source.get())
         now = time.time()
-        clusters = sorted(clusters, key=_radar_vpm, reverse=True)
+        STALE_SEC = 600
+        fresh, stale = [], 0
+        for c in clusters:
+            try:
+                lt = float(c.get("last_time") or 0)
+            except Exception:
+                lt = 0
+            if lt and (now - lt) <= STALE_SEC:
+                fresh.append(c)
+            else:
+                stale += 1
+        clusters = sorted(fresh, key=_radar_vpm, reverse=True)
         buy = [c for c in clusters if (c.get("side") or "buy") == "buy"]
         sell = [c for c in clusters if (c.get("side") or "buy") != "buy"]
         self.radar_tbl_buy.update(buy, now, "buy")
         self.radar_tbl_sell.update(sell, now, "sell")
+        msg = ""
+        if stale:
+            msg = f"устаревших скрыто: {stale} (старше {STALE_SEC // 60} мин)"
+        if not fresh and clusters == [] and stale:
+            msg = f"данные устарели: {stale} кластеров, последняя сделка > {STALE_SEC // 60} мин назад"
+        try:
+            self.radar_stale_lbl.config(text=msg)
+        except Exception:
+            pass
         self.root.after(5000, self._radar_refresh)
 
     def _tab_overlay(self):
