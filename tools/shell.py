@@ -363,111 +363,109 @@ class Service:
             return False
 
 
-class _RadarSideTable:
+class _RadarCanvasTable:
+    ROW_H = 18
+    HDR_H = 20
+
     def __init__(self, parent, on_select):
         self.on_select = on_select
         self.wrap = tk.Frame(parent, bg=BG)
         self.wrap.pack(fill="both", expand=True)
-        self.grid = tk.Frame(self.wrap, bg=BG)
-        self.grid.pack(fill="both", expand=True)
-
-        for i, (h, w) in enumerate(zip(RADAR_HEADERS, RADAR_WIDTHS)):
-            lbl = tk.Label(self.grid, text=h, bg=BG3, fg=MUTED, font=RADAR_FONT_HDR,
-                           anchor="center", padx=2, pady=2)
-            lbl.grid(row=0, column=i, sticky="nsew")
-            self.grid.grid_columnconfigure(i, minsize=w)
-        self.grid.grid_rowconfigure(0, weight=0)
-
-        self.rows = {}
-        self.by_id = {}
+        self.canvas = tk.Canvas(self.wrap, bg=BG, highlightthickness=0)
+        self.canvas.pack(fill="both", expand=True)
+        self.canvas.bind("<Button-1>", self._on_click)
         self.selected = None
+        self.by_id = {}
+        self.hits = []
+        self._clusters = []
+        self._side = "buy"
+        self._cd_items = []
+        self.col_x = [0]
+        for w in RADAR_WIDTHS:
+            self.col_x.append(self.col_x[-1] + w)
+        self.total_w = self.col_x[-1]
+        self._draw_header()
 
-    def _make_row(self, row_idx, row_id):
-        labels = []
-        for i in range(len(RADAR_COLS)):
-            lbl = tk.Label(self.grid, bg=BG, fg=FG, font=FONT,
-                           anchor="center", padx=2, pady=0)
-            lbl.grid(row=row_idx, column=i, sticky="nsew")
-            lbl.bind("<Button-1>", lambda e, rid=row_id: self._click(rid))
-            labels.append(lbl)
-        self.rows[row_id] = labels
-        return labels
+    def _draw_header(self):
+        c = self.canvas
+        c.delete("hdr")
+        c.create_rectangle(0, 0, self.total_w, self.HDR_H, fill=BG3, outline="", tags="hdr")
+        for i, h in enumerate(RADAR_HEADERS):
+            x = (self.col_x[i] + self.col_x[i+1]) // 2
+            c.create_text(x, self.HDR_H // 2, text=h, fill=MUTED,
+                          font=RADAR_FONT_HDR, tags="hdr")
 
-    def _click(self, row_id):
-        self.selected = row_id
-        self.on_select(self.by_id.get(row_id))
+    def _on_click(self, e):
+        for x0, y0, x1, y1, rid in self.hits:
+            if x0 <= e.x <= x1 and y0 <= e.y <= y1:
+                self.selected = rid
+                self._redraw(time.time())
+                self.on_select(self.by_id.get(rid))
+                return
 
     def update(self, clusters, now, side):
-        new_by_id = {}
-        ordered = []
-        for idx, c in enumerate(clusters):
-            det = c.get("detector") or "agg"
-            bot_id = c.get("bot_id") or f"{c.get('symbol','')}_{c.get('side','')}_{idx}"
-            rid = f"{det}:{bot_id}#{idx}"
-            new_by_id[rid] = c
-            ordered.append(rid)
+        self._clusters = clusters
+        self._side = side
+        self._redraw(now)
 
-        for rid in list(self.rows.keys()):
-            if rid not in new_by_id:
-                for lbl in self.rows[rid]:
-                    lbl.destroy()
-                self.rows.pop(rid, None)
-
-        for pos, rid in enumerate(ordered, start=1):
-            c = new_by_id[rid]
-            labels = self.rows.get(rid)
-            if labels is None:
-                labels = self._make_row(pos, rid)
-
-            is_wait = bool(c.get("waiting_price", False))
-            debt = int(round(c.get("debt_lots", 0) or 0))
-            sym = c.get("symbol", "")
+    def _redraw(self, now):
+        c = self.canvas
+        c.delete("row")
+        self.hits = []
+        self.by_id = {}
+        self._cd_items = []
+        y = self.HDR_H
+        for idx, cl in enumerate(self._clusters):
+            det = cl.get("detector") or "agg"
+            bot_id = cl.get("bot_id") or "%s_%s_%d" % (cl.get("symbol", ""), cl.get("side", ""), idx)
+            rid = "%s:%s#%d" % (det, bot_id, idx)
+            self.by_id[rid] = cl
+            is_wait = bool(cl.get("waiting_price", False))
+            debt = int(round(cl.get("debt_lots", 0) or 0))
+            sym = cl.get("symbol", "")
             if sym == "CNY000000TOD": sym = "TOD"
             elif sym == "CNYRUB_TOM": sym = "TOM"
-
-            qmin = int(round(c.get("min_qty", 0) or 0))
-            qmax = int(round(c.get("max_qty", 0) or 0))
-            qty_disp = f"{qmin}" if qmin == qmax else f"{qmin}-{qmax}"
-
-            iv = float(c.get("interval", 0) or 0)
+            qmin = int(round(cl.get("min_qty", 0) or 0))
+            qmax = int(round(cl.get("max_qty", 0) or 0))
+            qty_disp = "%d" % qmin if qmin == qmax else "%d-%d" % (qmin, qmax)
+            iv = float(cl.get("interval", 0) or 0)
+            next_ts = None
             if is_wait:
-                next_disp = f"⏸ {debt}л"
+                next_disp = "⏸ %dл" % debt
             else:
-                last_t = float(c.get("last_time", now) or now)
-                rem = int(round(last_t + iv - now))
+                last_t = float(cl.get("last_time", now) or now)
+                next_ts = last_t + iv
+                rem = int(round(next_ts - now))
                 if rem < 0: rem = 0
-                next_disp = f"{rem}s"
-
-            ms_disp, ms_color = _radar_ms_display(c.get("ms_str", ""), is_wait)
-            vpm_val = round(_radar_vpm(c))
-            n = c.get("count", 0)
-            iv_disp = f"{iv:.1f}s" if iv > 0 else "—"
-            pr = _radar_price_str(c)
-
-            is_int = (c.get("detector") == "interval")
+                next_disp = "%ds" % rem
+            ms_disp, ms_color = _radar_ms_display(cl.get("ms_str", ""), is_wait)
+            vpm_val = round(_radar_vpm(cl))
+            n = cl.get("count", 0)
+            iv_disp = "%.1fs" % iv if iv > 0 else "—"
+            pr = _radar_price_str(cl)
+            is_int = (cl.get("detector") == "interval")
             det_disp = "D" if is_int else ""
-
             vals = (det_disp, next_disp, sym, qty_disp, iv_disp, str(n), ms_disp, str(vpm_val), pr)
-            colors = (MUTED if not det_disp else "#00d4ff", FG, GREEN if side == "buy" else RED,
+            colors = (MUTED if not det_disp else "#00d4ff", FG,
+                      GREEN if self._side == "buy" else RED,
                       FG, FG, FG, ms_color, FG, FG)
+            bg = "#253041" if self.selected == rid else BG
+            c.create_rectangle(0, y, self.total_w, y + self.ROW_H, fill=bg, outline="", tags=("row", rid))
+            for i, (val, col) in enumerate(zip(vals, colors)):
+                x = (self.col_x[i] + self.col_x[i+1]) // 2
+                item = c.create_text(x, y + self.ROW_H // 2, text=val, fill=col,
+                                     font=FONT, tags=("row", rid))
+                if i == 1 and next_ts is not None:
+                    self._cd_items.append((item, next_ts))
+            self.hits.append((0, y, self.total_w, y + self.ROW_H, rid))
+            y += self.ROW_H
 
-            for i, (lbl, val, col) in enumerate(zip(labels, vals, colors)):
-                if lbl.cget("text") != val:
-                    lbl.config(text=val)
-                if lbl.cget("fg") != col:
-                    lbl.config(fg=col)
-                if int(lbl.grid_info().get("row", 0)) != pos:
-                    lbl.grid_configure(row=pos)
-                lbl.configure(bg=BG)
+    def update_countdowns(self, now):
+        for item_id, next_ts in self._cd_items:
+            rem = int(round(next_ts - now))
+            if rem < 0: rem = 0
+            self.canvas.itemconfigure(item_id, text="%ds" % rem)
 
-            if self.selected == rid:
-                for lbl in labels:
-                    lbl.configure(bg="#253041")
-            else:
-                for lbl in labels:
-                    lbl.configure(bg=BG)
-
-        self.by_id = new_by_id
 
 class App:
     def __init__(self):
@@ -518,8 +516,8 @@ class App:
 
         self._start_tray()
         threading.Thread(target=self._mechel_loop, daemon=True).start()
-        self.root.after(1200, self._autostart)
         self.root.after(80, self._hotkey_tick)
+        self.root.after(1500, self._radar_countdown_tick)
         self.root.after(2000, self._tick_status)
         self.root.after(3000, self._tick_services)
         self.root.after(5000, self._tick_infobar)
@@ -1193,7 +1191,7 @@ class App:
         frame_buy.pack(side="left", fill="both", expand=True, padx=(5, 2), pady=5)
         tk.Label(frame_buy, text="▲ ПОКУПКИ", bg=BG, fg=MUTED,
                  font=("Consolas", 9), anchor="w", justify="left").pack(fill="x")
-        self.radar_tbl_buy = _RadarSideTable(frame_buy, self._radar_on_select)
+        self.radar_tbl_buy = _RadarCanvasTable(frame_buy, self._radar_on_select)
         self.radar_detail_buy = tk.Label(frame_buy, text="—", bg=BG, fg=MUTED,
                                          font=FONT, anchor="w", justify="left")
         self.radar_detail_buy.pack(side="bottom", fill="x", padx=6, pady=(0, 4))
@@ -1202,7 +1200,7 @@ class App:
         frame_sell.pack(side="right", fill="both", expand=True, padx=(2, 5), pady=5)
         tk.Label(frame_sell, text="▼ ПРОДАЖИ", bg=BG, fg=MUTED,
                  font=("Consolas", 9), anchor="w", justify="left").pack(fill="x")
-        self.radar_tbl_sell = _RadarSideTable(frame_sell, self._radar_on_select)
+        self.radar_tbl_sell = _RadarCanvasTable(frame_sell, self._radar_on_select)
         self.radar_detail_sell = tk.Label(frame_sell, text="—", bg=BG, fg=MUTED,
                                           font=FONT, anchor="w", justify="left")
         self.radar_detail_sell.pack(side="bottom", fill="x", padx=6, pady=(0, 4))
@@ -1228,6 +1226,16 @@ class App:
             self.radar_detail_buy.config(text=txt)
         else:
             self.radar_detail_sell.config(text=txt)
+
+    def _radar_countdown_tick(self):
+        try:
+            if self.nb.index("current") == self.nb.index(self.tab_radar):
+                now = time.time()
+                self.radar_tbl_buy.update_countdowns(now)
+                self.radar_tbl_sell.update_countdowns(now)
+        except Exception:
+            pass
+        self.root.after(500, self._radar_countdown_tick)
 
     def _radar_refresh(self):
         # Обновлять только если вкладка Радар активна
