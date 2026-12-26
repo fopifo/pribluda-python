@@ -147,7 +147,7 @@ class Aggregator:
                 "qty_variants": qv,
                 "interval_avg": round(float(bot.interval), 3),
                 "repeats": int(bot.count),
-                "start_ts": float(getattr(bot, "start_time", bot.last_time)),
+                "start_ts": float(bot.last_time - (bot.count - 1) * bot.interval),
                 "end_ts": float(bot.last_time),
                 "regularity": 1.0,
                 "jitter_ms": None,
