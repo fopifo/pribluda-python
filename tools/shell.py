@@ -1245,7 +1245,7 @@ class App:
         f = ttk.Frame(self.nb)
         
         # Source selector — сверху, как в Вебе
-        self.radar_source = tk.StringVar(value="both")
+        self.radar_source = tk.StringVar(value="baseline")
         src_frame = tk.Frame(f, bg=BG)
         src_frame.pack(fill="x", padx=6, pady=(6, 2))
         tk.Label(src_frame, text="Источник:", bg=BG, fg=MUTED, font=FONT).pack(side="left")
