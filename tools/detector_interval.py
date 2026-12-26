@@ -339,6 +339,20 @@ def append_matches(path, matches):
         return
     try:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
+        # Ротация: если файл > 50000 строк, оставить последние 25000
+        MAX_LINES = 50000
+        KEEP_LINES = 25000
+        p = Path(path)
+        if p.exists():
+            try:
+                with open(p, "r", encoding="utf-8") as f:
+                    lines = f.readlines()
+                if len(lines) > MAX_LINES:
+                    lines = lines[-KEEP_LINES:]
+                    with open(p, "w", encoding="utf-8") as f:
+                        f.writelines(lines)
+            except OSError:
+                pass
         with open(path, "a", encoding="utf-8") as f:
             for m in matches:
                 f.write(json.dumps(m, ensure_ascii=False) + "\n")
