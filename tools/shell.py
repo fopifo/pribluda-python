@@ -1769,10 +1769,10 @@ class App:
 
         right = tk.Frame(mid, bg=BG); right.pack(side="right", fill="y", padx=(6, 0))
         tk.Label(right, text="Гистограмма: baseline", bg=BG, fg=ACCENT, font=FONT).pack(anchor="w")
-        self.st_cv = tk.Canvas(right, width=260, height=110, bg=BG2, highlightthickness=0)
+        self.st_cv = tk.Canvas(right, width=420, height=120, bg=BG2, highlightthickness=0)
         self.st_cv.pack(pady=(0, 4))
         tk.Label(right, text="Гистограмма: challenger", bg=BG, fg=ACCENT, font=FONT).pack(anchor="w")
-        self.st_cv2 = tk.Canvas(right, width=260, height=110, bg=BG2, highlightthickness=0)
+        self.st_cv2 = tk.Canvas(right, width=420, height=120, bg=BG2, highlightthickness=0)
         self.st_cv2.pack()
 
         self._stats_rows = []
@@ -1922,24 +1922,38 @@ class App:
                         if not ts: continue
                         try: dt = datetime.fromtimestamp(float(ts))
                         except Exception: continue
-                        if gran == "days": k = dt.strftime("%d.%m")
-                        elif gran == "minutes": k = dt.strftime("%H:%M")
+                        if gran == "days": k = dt.strftime("%Y-%m-%d")
+                        elif gran == "minutes": k = "%02d:%02d" % (dt.hour, 0 if dt.minute < 30 else 30)
                         else: k = "%02d" % dt.hour
                         cnt[k] = cnt.get(k, 0) + 1
             except Exception:
                 pass
-        if not cnt:
-            cv.create_text(130, 60, text="нет данных", fill=MUTED, font=("Consolas", 9)); return
-        keys = sorted(cnt.keys()); mx = max(cnt.values()) or 1
-        x0, y0, w, h = 12, 26, 236, 74
+        # ключи по сетке
+        if gran == "hours":
+            keys = ["%02d" % h for h in range(7, 24)]
+        elif gran == "minutes":
+            keys = ["%02d:%02d" % (h, m) for h in range(7, 24) for m in (0, 30)]
+        else:
+            keys = sorted(cnt.keys())
+        x0, y0, w, h = 12, 26, 396, 74
         cv.create_line(x0, y0 + h, x0 + w, y0 + h, fill=MUTED)
-        bw = max(1, w / max(1, len(keys)))
+        if not keys:
+            cv.create_text(x0 + w // 2, y0 + h // 2, text="нет данных", fill=MUTED, font=("Consolas", 9))
+            return
+        mx = max([cnt.get(k, 0) for k in keys] + [1])
+        bw = max(1.0, w / len(keys))
         for i, k in enumerate(keys):
-            bh = int(h * cnt[k] / mx)
-            cv.create_rectangle(x0 + i * bw, y0 + h - bh, x0 + (i + 1) * bw - 1, y0 + h,
-                                fill=ACCENT, outline="")
-        cv.create_text(x0, y0 + h + 9, text=keys[0], fill=MUTED, font=("Consolas", 7), anchor="w")
-        cv.create_text(x0 + w, y0 + h + 9, text=keys[-1], fill=MUTED, font=("Consolas", 7), anchor="e")
+            v = cnt.get(k, 0)
+            if v:
+                bh = int(h * v / mx)
+                cv.create_rectangle(x0 + i * bw, y0 + h - bh, x0 + (i + 1) * bw - 1, y0 + h,
+                                    fill=ACCENT, outline="")
+        # подписи начала/середины/конца
+        lbls = [(0, keys[0], "w"), (len(keys) // 2, keys[len(keys) // 2], "center"), (len(keys) - 1, keys[-1], "e")]
+        for i, txt, anc in lbls:
+            cx = x0 + int((i + 0.5) * bw)
+            cv.create_text(cx, y0 + h + 10, text=txt, fill=MUTED, font=("Consolas", 7), anchor=anc)
+
 
     def _stats_download(self):
         import csv
