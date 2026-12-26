@@ -21,12 +21,13 @@ ALLOW_PATTERNS = [
 
 PROTECT_NAMES = {
     "robots_history.jsonl", "challenger_history.jsonl", "challenger_matches.jsonl",
+    "arb_history.jsonl", "funding_history.jsonl", "stats_robots_agg.json",
     "bridge_state.json", "entities_live.json", "entities_live_interval.json",
     "overlay_layout.json", "trade_commands.jsonl", "spoof_live.jsonl",
     "reader_state.json", "detector_settings.json", "ticker_settings.json",
     "arb_pairs.json", "spring_settings.json",
 }
-PROTECT_PREFIX = ("positions_", "funding_", "entities_")
+PROTECT_PREFIX = ("positions_", "funding_", "entities_", "stats_", "history_")
 
 _DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})")
 
