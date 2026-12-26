@@ -2187,6 +2187,41 @@ class App:
         self.root.withdraw()
 
     def _quit(self):
+        # 1) веб-процесс
+        try:
+            wp = getattr(self, "web_process", None)
+            if wp is not None:
+                try: wp.terminate()
+                except Exception: pass
+                self.web_process = None
+        except Exception:
+            pass
+        # 2) стрим T-Банка
+        try:
+            from connectors.tbank.bridge_controller import stop_tbank
+            stop_tbank()
+        except Exception:
+            pass
+        # 3) все сервисы (мост, aggregator, bot, snapshot, challenger) — кроме самого shell
+        try:
+            exes, py = self._scan_processes()
+            for svc in self.services:
+                if svc.name == "Overlay":
+                    continue
+                if svc.name == "Web Server":
+                    continue
+                try:
+                    svc.stop(exes, py)
+                except Exception:
+                    pass
+        except Exception:
+            pass
+        # 4) lock-файл
+        try:
+            (DATA / "shell.lock").unlink(missing_ok=True)
+        except Exception:
+            pass
+        # 5) трей + окно
         try:
             if self._tray is not None:
                 self._tray.stop()
