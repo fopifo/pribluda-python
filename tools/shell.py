@@ -971,6 +971,11 @@ class App:
                         ("settled", "Итог за клиринг ₽", 140), ("fpc", "За контракт ₽", 130)]:
             self.fund_all_tv.heading(c, text=t)
             self.fund_all_tv.column(c, width=w, anchor="center")
+        hframe = tk.Frame(f, bg=BG)
+        hframe.pack(side="bottom", fill="x", padx=6, pady=(4, 4))
+        tk.Label(hframe, text="ФАНДИНГ ПО ДНЯМ (+ / \u2212)", bg=BG, fg=ACCENT, font=FONT_B, anchor="w").pack(anchor="w")
+        self.fund_cv = tk.Canvas(hframe, width=600, height=130, bg=BG2, highlightthickness=0)
+        self.fund_cv.pack(fill="x", pady=(2, 0))
         self.fund_all_tv.pack(fill="both", expand=True, padx=6, pady=(0, 4))
 
         self._fund_funding = {}
@@ -993,6 +998,10 @@ class App:
                 self.fund_pos_tv.delete(*self.fund_pos_tv.get_children())
                 self.fund_all_tv.delete(*self.fund_all_tv.get_children())
                 self._fund_funding = {}; self._fund_mypos = {}
+                try:
+                    self._fund_draw_hist()
+                except Exception:
+                    pass
                 return
             j = json.loads(p.read_text(encoding="utf-8"))
             self._fund_funding = j.get("funding") or {}
@@ -1037,6 +1046,10 @@ class App:
             date_str = p.stem.replace("funding_", "")
             self.fund_info.config(text=f"Дата: {date_str} | позиции: {pos_src} | позиций: {shown} | ИТОГО: {total_sum:+.2f} ₽")
             self._fill_funding_all()
+            try:
+                self._fund_draw_hist()
+            except Exception as _e:
+                print("fund hist err:", _e)
         except Exception as e:
             self.fund_info.config(text=f"ошибка: {e}")
 
@@ -1068,6 +1081,63 @@ class App:
                 ))
         except Exception as e:
             print("fund_all fill err:", e)
+
+    def _fund_draw_hist(self):
+        cv = getattr(self, "fund_cv", None)
+        if cv is None:
+            return
+        cv.delete("all")
+        files = sorted(DATA.glob("funding_*.json"))
+        days = []
+        for fp in files:
+            try:
+                d = fp.stem.replace("funding_", "")
+                j = json.loads(fp.read_text(encoding="utf-8"))
+                fnd = j.get("funding") or {}
+                pos = 0.0; neg = 0.0
+                for t, v in fnd.items():
+                    sv = v.get("settled_rub")
+                    if sv is None:
+                        sv = v.get("funding_per_unit")
+                    if sv is None:
+                        continue
+                    try: sv = float(sv)
+                    except Exception: continue
+                    if sv > 0: pos += sv
+                    elif sv < 0: neg += sv
+                days.append((d, pos, neg))
+            except Exception:
+                continue
+        if not days:
+            cv.create_text(20, 60, text="нет данных funding_*.json", fill=MUTED, font=("Consolas", 9), anchor="w")
+            return
+        days.sort()
+        n = len(days)
+        try:
+            cw = cv.winfo_width() or 600
+        except Exception:
+            cw = 600
+        x0, y0 = 70, 20
+        w = max(200, cw - 90)
+        h = 80
+        mid = y0 + h // 2
+        mx = max([abs(x[1]) for x in days] + [abs(x[2]) for x in days] + [1])
+        cv.create_line(x0, mid, x0 + w, mid, fill=MUTED)
+        cv.create_text(x0 - 6, mid, text="0", anchor="e", fill=MUTED, font=("Consolas", 8))
+        cv.create_text(x0 - 6, y0, text="+%.2f" % mx, anchor="e", fill=GREEN, font=("Consolas", 7))
+        cv.create_text(x0 - 6, y0 + h, text="\u2212%.2f" % mx, anchor="e", fill=RED, font=("Consolas", 7))
+        bw = max(12, min(80, w / max(1, n) - 6))
+        for i, (d, pos, neg) in enumerate(days):
+            cx = x0 + i * (bw + 6) + bw // 2
+            if pos > 0:
+                bh = int((h // 2 - 4) * pos / mx)
+                cv.create_rectangle(cx - bw // 2, mid - bh, cx + bw // 2, mid, fill=GREEN, outline="")
+            if neg < 0:
+                bh = int((h // 2 - 4) * abs(neg) / mx)
+                cv.create_rectangle(cx - bw // 2, mid, cx + bw // 2, mid + bh, fill=RED, outline="")
+            cv.create_text(cx, mid + h // 2 + 12, text=d[5:], fill=MUTED, font=("Consolas", 8))
+            net = pos + neg
+            cv.create_text(cx, mid - h // 2 - 8, text="%+.1f" % net, fill=FG, font=("Consolas", 7))
 
     def _btn_funding_update(self):
         self.fund_info.config(text="Запускаю funding_scraper.py ...")
