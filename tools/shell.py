@@ -1814,9 +1814,86 @@ class App:
         if self.web_lan_ip:
             self._open_url(f"http://{self.web_lan_ip}:8788")
 
+
+    def _monitor_refresh(self):
+        self.mon_tv.delete(*self.mon_tv.get_children())
+        files = [
+            ("История детекторов", "data/robots_history.jsonl"),
+            ("История детекторов", "data/challenger_history.jsonl"),
+            ("История детекторов", "data/challenger_matches.jsonl"),
+            ("Арбитраж/фандинг", "data/arb_history.jsonl"),
+            ("Арбитраж/фандинг", "data/funding_history.jsonl"),
+            ("Арбитраж/фандинг", "data/arb_pairs.json"),
+            ("Арбитраж/фандинг", "data/entities_live_interval.json"),
+            ("Состояние", "data/bridge_state.json"),
+            ("Логи", "output/shell.log"),
+            ("Логи", "output/aggregator.log"),
+        ]
+        total_size = 0
+        max_file = ("", 0)
+        rows = []
+        for group, rel_path in files:
+            p = BASE / rel_path
+            if not p.exists():
+                continue
+            try:
+                sz = p.stat().st_size
+                total_size += sz
+                if sz > max_file[1]:
+                    max_file = (rel_path, sz)
+                lines = sum(1 for _ in open(p, encoding="utf-8", errors="ignore"))
+                modified = datetime.fromtimestamp(p.stat().st_mtime).strftime("%d.%m %H:%M")
+                rows.append((group, rel_path, sz, lines, modified))
+            except Exception:
+                pass
+        rows.sort(key=lambda x: x[2], reverse=True)
+        for group, name, sz, lines, modified in rows:
+            sz_mb = sz / 1024 / 1024
+            if sz_mb < 1:
+                tag = "green"
+                sz_str = f"{sz / 1024:.1f} КБ"
+            elif sz_mb < 10:
+                tag = "yellow"
+                sz_str = f"{sz_mb:.2f} МБ"
+            else:
+                tag = "red"
+                sz_str = f"{sz_mb:.2f} МБ"
+            self.mon_tv.insert("", "end", values=(group, name, sz_str, lines, modified), tags=(tag,))
+        total_mb = total_size / 1024 / 1024
+        self.mon_summary.config(text=f"Всего: {len(rows)} файлов | {total_mb:.2f} МБ | Самый большой: {max_file[0]} ({max_file[1] / 1024 / 1024:.2f} МБ)")
+
     def _tab_cleanup(self):
         from tools.cleanup_old import scan_old, delete_old
         f = ttk.Frame(self.nb)
+        
+        # === МОНИТОРИНГ ФАЙЛОВ ===
+        mon_frame = tk.Frame(f, bg=BG)
+        mon_frame.pack(fill="x", padx=6, pady=(6, 4))
+        
+        tk.Label(mon_frame, text="📊 Мониторинг файлов", bg=BG, fg=ACCENT, font=FONT_B, anchor="w").pack(fill="x")
+        
+        self.mon_summary = tk.Label(mon_frame, text="—", bg=BG, fg=MUTED, font=FONT_MONO, anchor="w")
+        self.mon_summary.pack(fill="x", pady=(2, 4))
+        
+        mon_btns = tk.Frame(mon_frame, bg=BG)
+        mon_btns.pack(fill="x", pady=(0, 4))
+        tk.Button(mon_btns, text="⟳ Обновить", command=self._monitor_refresh,
+                  bg=BG3, fg=FG, relief="flat", font=FONT).pack(side="left")
+        
+        mon_cols = ("group", "name", "size", "lines", "modified")
+        self.mon_tv = ttk.Treeview(mon_frame, columns=mon_cols, show="headings", height=8)
+        self.mon_tv.tag_configure("green", foreground=GREEN)
+        self.mon_tv.tag_configure("yellow", foreground=YELLOW)
+        self.mon_tv.tag_configure("red", foreground=RED)
+        for c, t, w in [("group", "Группа", 120), ("name", "Файл", 280), 
+                        ("size", "Размер", 90), ("lines", "Строк", 70), ("modified", "Изменён", 110)]:
+            self.mon_tv.heading(c, text=t)
+            self.mon_tv.column(c, width=w, anchor="center" if c != "name" else "w")
+        self.mon_tv.pack(fill="x", pady=(0, 4))
+        
+        ttk.Separator(f, orient="horizontal").pack(fill="x", padx=6, pady=4)
+        
+        # === СУЩЕСТВУЮЩАЯ ОЧИСТКА ===
         top = tk.Frame(f, bg=BG)
         top.pack(fill="x", padx=6, pady=(6, 2))
         tk.Label(top, text="Удалять старше (дней):", bg=BG, fg=MUTED, font=FONT).pack(side="left")
