@@ -992,6 +992,7 @@ class App:
 
         self._fund_funding = {}
         self._fund_mypos = {}
+        self._fund_last_date = datetime.now().strftime("%Y-%m-%d")
         self._reload_funding()
         return f
 
@@ -1058,6 +1059,10 @@ class App:
             date_str = p.stem.replace("funding_", "")
             self.fund_info.config(text=f"Дата: {date_str} | позиции: {pos_src} | позиций: {shown} | ИТОГО: {total_sum:+.2f} ₽")
             self._fill_funding_all()
+            current_day = datetime.now().strftime("%Y-%m-%d")
+            if current_day != self._fund_last_date:
+                self._flush_funding_daily()
+                self._fund_last_date = current_day
             try:
                 self._fund_draw_hist()
             except Exception as _e:
@@ -1151,6 +1156,34 @@ class App:
             net = pos + neg
             cv.create_text(cx, mid - h // 2 - 8, text="%+.1f" % net, fill=FG, font=("Consolas", 7))
 
+
+    def _flush_funding_daily(self):
+        if not self._fund_funding: return
+        try:
+            ts = datetime.now().astimezone().isoformat(timespec="seconds")
+            with open(DATA / "funding_history.jsonl", "a", encoding="utf-8") as fh:
+                for sym in self._fund_funding:
+                    v = self._fund_funding.get(sym) or {}
+                    lot = v.get("lot") or 0
+                    s = v.get("settled_rub")
+                    if s is None: s = v.get("funding_per_unit")
+                    fpc = v.get("funding_per_contract")
+                    if fpc is None and s is not None and lot: fpc = s * lot
+                    pos = self._fund_mypos.get(sym, 0)
+                    total = (-pos * lot * s) if (s is not None and lot and pos) else None
+                    rec = {
+                        "timestamp": ts,
+                        "period": "day",
+                        "symbol": sym,
+                        "settled": s,
+                        "fpc": fpc,
+                        "position": pos,
+                        "total": total
+                    }
+                    fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        except Exception as e:
+            print(f"[funding_history] error: {e}")
+
     def _btn_funding_update(self):
         self.fund_info.config(text="Запускаю funding_scraper.py ...")
         threading.Thread(target=self._run_funding_scraper, daemon=True).start()
@@ -1200,6 +1233,8 @@ class App:
         self._arb_trackers = {}
         self._arb_daily_stats = {}
         self._arb_last_date = datetime.now().strftime("%Y-%m-%d")
+        self._arb_hourly_stats = {}
+        self._arb_last_hour = datetime.now().strftime("%Y-%m-%d_%H")
         self._load_arb_pairs()
         self._refresh_arb_table()
         return f
@@ -1257,6 +1292,11 @@ class App:
             self.arb_info.config(text="\u043d\u0435\u0442 \u043f\u0430\u0440 \u0432 arb_pairs.json")
             return
         now = time.time()
+        current_hour = datetime.now().strftime("%Y-%m-%d_%H")
+        if current_hour != self._arb_last_hour:
+            self._flush_arb_hourly()
+            self._arb_hourly_stats = {}
+            self._arb_last_hour = current_hour
         n_sig = 0
         for name, cfg in self._arb_pairs.items():
             sa = cfg.get("symbol_a"); sb = cfg.get("symbol_b")
@@ -1300,6 +1340,14 @@ class App:
                 stats["min_spread"] = min(stats["min_spread"], spread)
                 stats["last_spread"] = spread
                 stats["last_unit"] = unit
+                hs = self._arb_hourly_stats.setdefault(name, {
+                    "min": float("inf"), "max": -float("inf"),
+                    "sum": 0.0, "count": 0, "signals": 0, "unit": unit
+                })
+                hs["min"] = min(hs["min"], spread)
+                hs["max"] = max(hs["max"], spread)
+                hs["sum"] += spread
+                hs["count"] += 1
             
             sig = ""
             tags = ()
@@ -1309,6 +1357,8 @@ class App:
                 n_sig += 1
                 stats["exits"] += 1
                 stats["last_exit_time"] = datetime.now().strftime("%H:%M:%S")
+                if name in self._arb_hourly_stats:
+                    self._arb_hourly_stats[name]["signals"] += 1
             
             max_sp_str = f"{stats['max_spread']:+.4f}{unit}" if stats["max_spread"] != -float("inf") else "—"
             min_sp_str = f"{stats['min_spread']:+.4f}{unit}" if stats["min_spread"] != float("inf") else "—"
@@ -1323,6 +1373,27 @@ class App:
                 sig, max_sp_str, min_sp_str, exits_str, last_exit_str
             ))
         self.arb_info.config(text=f"\u043f\u0430\u0440: {len(self._arb_pairs)} | \u0441\u0438\u0433\u043d\u0430\u043b\u043e\u0432: {n_sig} | {datetime.now().strftime('%H:%M:%S')}")
+
+
+    def _flush_arb_hourly(self):
+        if not self._arb_hourly_stats: return
+        try:
+            ts = datetime.now().astimezone().isoformat(timespec="seconds")
+            with open(DATA / "arb_history.jsonl", "a", encoding="utf-8") as fh:
+                for name, hs in self._arb_hourly_stats.items():
+                    rec = {
+                        "timestamp": ts,
+                        "period": "hour",
+                        "pair": name,
+                        "min_spread": hs["min"] if hs["min"] != float("inf") else None,
+                        "max_spread": hs["max"] if hs["max"] != -float("inf") else None,
+                        "avg_spread": hs["sum"] / hs["count"] if hs["count"] else None,
+                        "signals": hs["signals"],
+                        "unit": hs.get("unit", "rub")
+                    }
+                    fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        except Exception as e:
+            print(f"[arb_history] error: {e}")
 
     def _btn_arb_update(self):
         self.arb_info.config(text="\u0437\u0430\u043f\u0440\u043e\u0441 ISS...")
@@ -2525,6 +2596,12 @@ class App:
         self.root.withdraw()
 
     def _quit(self):
+        # 0) flush history
+        try:
+            self._flush_arb_hourly()
+            self._flush_funding_daily()
+        except Exception:
+            pass
         # 1) веб-процесс
         try:
             wp = getattr(self, "web_process", None)
