@@ -1298,6 +1298,8 @@ class App:
             if spread is not None:
                 stats["max_spread"] = max(stats["max_spread"], spread)
                 stats["min_spread"] = min(stats["min_spread"], spread)
+                stats["last_spread"] = spread
+                stats["last_unit"] = unit
             
             sig = ""
             tags = ()
@@ -1909,6 +1911,7 @@ class App:
         left = ttk.Frame(mid); left.pack(side="left", fill="both", expand=True)
         self.st_subnb = ttk.Notebook(left)
         self.st_subnb.pack(fill="both", expand=True)
+        self.st_subnb.bind("<<NotebookTabChanged>>", self._stats_sub_tab_changed)
 
         f_sess = ttk.Frame(self.st_subnb)
         cols = ("t1", "t2", "sym", "side", "qty", "iv", "dur", "hits", "rep", "reg")
@@ -1967,6 +1970,70 @@ class App:
         self._stats_sessions = []
         self._stats_refresh()
         return f
+
+    def _stats_sub_tab_changed(self, ev=None):
+        try:
+            sel = self.st_subnb.index("current")
+            txt = self.st_subnb.tab(sel, "text")
+            if txt == "Арбитраж":
+                self._stats_arb_fill()
+            elif txt == "Фандинг":
+                self._stats_fund_fill()
+        except Exception:
+            pass
+
+    def _stats_arb_fill(self):
+        self.st_arb_tv.delete(*self.st_arb_tv.get_children())
+        if not self._arb_pairs:
+            self.st_arb_tv.insert("", "end", values=("—", "нет пар", "", "", "", "", "", ""))
+            return
+        now = datetime.now().strftime("%d.%m %H:%M")
+        for name, cfg in self._arb_pairs.items():
+            st = self._arb_daily_stats.get(name) or {}
+            tr = self._arb_trackers.get(name)
+            unit = st.get("last_unit", "₽")
+            sp = st.get("last_spread")
+            ema = getattr(tr, "ema", None) if tr else None
+            dev = tr.deviation() if tr else None
+            thr = float(cfg.get("threshold", 0) or 0)
+            sig = ""
+            if thr and dev is not None and abs(dev) >= thr:
+                sig = "▲" if dev > 0 else "▼"
+            mx = st.get("max_spread"); mn = st.get("min_spread")
+            self.st_arb_tv.insert("", "end", values=(
+                now, name,
+                f"{sp:+.4f}{unit}" if sp is not None else "—",
+                f"{ema:+.4f}{unit}" if ema is not None else "—",
+                f"{dev:+.4f}{unit}" if dev is not None else "—",
+                sig,
+                f"{mx:+.4f}{unit}" if mx not in (None, -float("inf")) else "—",
+                f"{mn:+.4f}{unit}" if mn not in (None, float("inf")) else "—",
+            ))
+
+    def _stats_fund_fill(self):
+        self.st_fund_tv.delete(*self.st_fund_tv.get_children())
+        if not self._fund_funding:
+            self.st_fund_tv.insert("", "end", values=("—", "нет данных", "", "", "", ""))
+            return
+        now = datetime.now().strftime("%d.%m %H:%M")
+        for sym in sorted(self._fund_funding):
+            v = self._fund_funding[sym] or {}
+            lot = v.get("lot") or 0
+            s = v.get("settled_rub")
+            if s is None:
+                s = v.get("funding_per_unit")
+            fpc = v.get("funding_per_contract")
+            if fpc is None and s is not None and lot:
+                fpc = s * lot
+            pos = self._fund_mypos.get(sym, 0)
+            total = (-pos * lot * s) if (s is not None and lot and pos) else None
+            self.st_fund_tv.insert("", "end", values=(
+                now, sym,
+                f"{s:+.6f}" if s is not None else "—",
+                f"{fpc:+.2f}" if fpc is not None else "—",
+                str(pos) if pos else "—",
+                f"{total:+.2f}" if total is not None else "—",
+            ))
 
     def _stats_file(self):
         name = "challenger_history.jsonl" if self.st_src.get() == "challenger" else "robots_history.jsonl"
