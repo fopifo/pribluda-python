@@ -1749,23 +1749,46 @@ class App:
         self.st_side = tk.StringVar(value="все")
         tk.Label(flt, text="Сторона:", bg=BG, fg=MUTED, font=FONT).pack(side="left")
         tk.OptionMenu(flt, self.st_side, "все", "buy", "sell").pack(side="left", padx=(2, 8))
+        self.st_session = tk.StringVar(value="все")
+        tk.Label(flt, text="Сессия:", bg=BG, fg=MUTED, font=FONT).pack(side="left")
+        tk.OptionMenu(flt, self.st_session, "все", "утро", "основная", "вечер").pack(side="left", padx=(2, 8))
         self.st_qmin = ent("Объём от:", 6); self.st_qmax = ent("до:", 6)
         self.st_imin = ent("Инт. от:", 6); self.st_imax = ent("до:", 6)
         self.st_rep = ent("Repeats≥:", 4)
         self.st_h1 = ent("Час от:", 3); self.st_h2 = ent("до:", 3)
+        self.st_sort = tk.StringVar(value="время↓")
+        tk.Label(flt, text="Сортировка:", bg=BG, fg=MUTED, font=FONT).pack(side="left")
+        tk.OptionMenu(flt, self.st_sort, "время↓", "время↑", "тикер", "длительность").pack(side="left", padx=(2, 8))
 
         self.st_info = tk.Label(f, text="—", bg=BG, fg=MUTED, font=FONT_MONO, anchor="w")
         self.st_info.pack(fill="x", padx=6, pady=(2, 2))
 
         mid = tk.Frame(f, bg=BG); mid.pack(fill="both", expand=True, padx=6, pady=(0, 4))
+        left = ttk.Frame(mid); left.pack(side="left", fill="both", expand=True)
+        self.st_subnb = ttk.Notebook(left)
+        self.st_subnb.pack(fill="both", expand=True)
+
+        f_sess = ttk.Frame(self.st_subnb)
         cols = ("t1", "t2", "sym", "side", "qty", "iv", "dur", "hits", "rep", "reg")
-        self.st_tv = ttk.Treeview(mid, columns=cols, show="headings")
+        self.st_tv = ttk.Treeview(f_sess, columns=cols, show="headings")
         for c, ttl, w in [("t1", "Вкл.", 70), ("t2", "Выкл.", 70), ("sym", "Тикер", 70),
                           ("side", "Стор.", 50), ("qty", "Объём", 70), ("iv", "Инт.", 60),
                           ("dur", "Длит.", 70), ("hits", "Сигн.", 50),
                           ("rep", "Макс.повт", 70), ("reg", "Регулярн.", 70)]:
             self.st_tv.heading(c, text=ttl); self.st_tv.column(c, width=w, anchor="center")
-        self.st_tv.pack(side="left", fill="both", expand=True)
+        self.st_tv.pack(fill="both", expand=True)
+        self.st_subnb.add(f_sess, text="Сессии")
+
+        f_meta = ttk.Frame(self.st_subnb)
+        mcols = ("sym", "side", "iv", "n", "in_h", "out_h", "qty", "hits", "dur")
+        self.st_meta_tv = ttk.Treeview(f_meta, columns=mcols, show="headings")
+        for c, ttl, w in [("sym", "Тикер", 70), ("side", "Стор.", 50), ("iv", "Период", 70),
+                          ("n", "Сессий", 55), ("in_h", "Обычно вкл.", 95),
+                          ("out_h", "Обычно выкл.", 95), ("qty", "Лот", 60),
+                          ("hits", "Ударов", 65), ("dur", "Длит., мин", 80)]:
+            self.st_meta_tv.heading(c, text=ttl); self.st_meta_tv.column(c, width=w, anchor="center")
+        self.st_meta_tv.pack(fill="both", expand=True)
+        self.st_subnb.add(f_meta, text="Мета (закономерности)")
 
         right = tk.Frame(mid, bg=BG); right.pack(side="right", fill="y", padx=(6, 0))
         tk.Label(right, text="Гистограмма: baseline", bg=BG, fg=ACCENT, font=FONT).pack(anchor="w")
@@ -1854,25 +1877,95 @@ class App:
         if cur is not None:
             sessions.append(cur)
 
-        sessions.sort(key=lambda x: x["start"], reverse=True)
+        # фильтр по сессии биржи
+        sess_filter = self.st_session.get() if hasattr(self, "st_session") else "все"
+        if sess_filter != "все":
+            def _in_sess(ts):
+                try: h = datetime.fromtimestamp(ts).hour
+                except Exception: return True
+                if sess_filter == "утро": return h < 10
+                if sess_filter == "вечер": return h >= 19
+                return 10 <= h < 19
+            sessions = [x for x in sessions if _in_sess(x["start"])]
+
+        # сортировка
+        sort_opt = self.st_sort.get() if hasattr(self, "st_sort") else "время↓"
+        if sort_opt == "время↑":
+            sessions.sort(key=lambda x: x["start"])
+        elif sort_opt == "тикер":
+            sessions.sort(key=lambda x: (x["sym"], x["side"], x["start"]))
+        elif sort_opt == "длительность":
+            sessions.sort(key=lambda x: (x["end"] - x["start"]), reverse=True)
+        else:
+            sessions.sort(key=lambda x: x["start"], reverse=True)
+
         self._stats_sessions = sessions
-        for s in sessions[:500]:
+        for x in sessions[:500]:
             try:
-                dt1 = datetime.fromtimestamp(s["start"]).strftime("%d.%m %H:%M")
-                dt2 = datetime.fromtimestamp(s["end"]).strftime("%d.%m %H:%M")
+                dt1 = datetime.fromtimestamp(x["start"]).strftime("%d.%m %H:%M")
+                dt2 = datetime.fromtimestamp(x["end"]).strftime("%d.%m %H:%M")
             except Exception:
                 dt1 = dt2 = "—"
-            dur = int(max(0, s["end"] - s["start"]))
-            reg_avg = s["reg_sum"] / max(s["count"], 1)
-            self.st_tv.insert("", "end", values=(dt1, dt2, s["sym"], s["side"],
-                "%g" % s["qty"], "%.1fs" % s["iv"], "%ds" % dur,
-                str(s["count"]), str(s["max_rep"]), "%.2f" % reg_avg))
+            dur = int(max(0, x["end"] - x["start"]))
+            reg_avg = x["reg_sum"] / max(x["count"], 1)
+            self.st_tv.insert("", "end", values=(dt1, dt2, x["sym"], x["side"],
+                "%g" % x["qty"], "%.1fs" % x["iv"], "%ds" % dur,
+                str(x["count"]), str(x["max_rep"]), "%.2f" % reg_avg))
+
+        try:
+            self._stats_build_meta(sessions)
+        except Exception as e:
+            print("stats meta error:", e)
+
         self.st_info.config(text="%s | сессий: %d (из %d записей)" % (p.name, len(sessions), len(rows)))
         try:
             self._stats_persist_sessions(sessions, self.st_src.get())
         except Exception as e:
             print("stats persist:", e)
         self._stats_hist()
+
+    def _stats_build_meta(self, sessions):
+        import statistics as _st
+        from collections import Counter as _C
+        tv = getattr(self, "st_meta_tv", None)
+        if tv is None:
+            return
+        tv.delete(*tv.get_children())
+        if not sessions:
+            return
+        groups = {}
+        for x in sessions:
+            key = (x["sym"], x["side"], round(x["iv"], 1))
+            g = groups.setdefault(key, {"n": 0, "starts": [], "ends": [],
+                                        "qty": _C(), "hits": [], "dur": []})
+            g["n"] += 1
+            g["starts"].append(x["start"]); g["ends"].append(x["end"])
+            g["qty"][round(x["qty"], 0)] += 1
+            g["hits"].append(x["count"]); g["dur"].append(max(0, x["end"] - x["start"]))
+
+        def _med_time(ts_list):
+            if not ts_list: return "—"
+            mins = []
+            for ts in ts_list:
+                try:
+                    d = datetime.fromtimestamp(ts); mins.append(d.hour * 60 + d.minute)
+                except Exception:
+                    pass
+            if not mins: return "—"
+            m = int(_st.median(mins))
+            return "%02d:%02d" % (m // 60, m % 60)
+
+        out = []
+        for (sym, side, iv), g in groups.items():
+            tq = g["qty"].most_common(1)[0][0] if g["qty"] else 0
+            th = _st.median(g["hits"]) if g["hits"] else 0
+            td = _st.median(g["dur"]) / 60.0 if g["dur"] else 0
+            out.append((sym, side, "%.1fs" % iv, str(g["n"]),
+                        _med_time(g["starts"]), _med_time(g["ends"]),
+                        "%g" % tq, "%d" % round(th), "%.1f" % td))
+        out.sort(key=lambda r: (-int(r[3]), r[0], r[1]))
+        for r in out:
+            tv.insert("", "end", values=r)
 
     def _stats_persist_sessions(self, sessions, source):
         p = DATA / "stats_robots_agg.json"
