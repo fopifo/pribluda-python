@@ -29,6 +29,18 @@ if str(BASE) not in sys.path:
 from tools.overlay_panel import OverlayPanel
 DATA = BASE / "data"
 OUTPUT = BASE / "output"
+
+def _downloads_dir():
+    """Папка «Загрузки» пользователя (winreg → fallback ~\Downloads)."""
+    try:
+        import winreg
+        key = winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+            r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders")
+        val, _ = winreg.QueryValueEx(key, "{374DE290-123F-4565-9164-39C4925E467B}")
+        winreg.CloseKey(key)
+        return Path(os.path.expandvars(val))
+    except Exception:
+        return Path.home() / "Downloads"
 INSTRUCTION = BASE / "ИНСТРУКЦИЯ.md"
 
 if sys.stdout is None or sys.stderr is None:
@@ -1163,25 +1175,31 @@ class App:
         top.pack(fill="x", padx=6, pady=(6, 2))
         self.arb_info = tk.Label(top, text="\u2014", bg=BG, fg=MUTED, font=FONT, anchor="w")
         self.arb_info.pack(side="left", fill="x", expand=True)
-        tk.Button(top, text="\u21bb \u041e\u0431\u043d\u043e\u0432\u0438\u0442\u044c", command=self._btn_arb_update,
+        tk.Button(top, text="💾 Скачать", command=self._arb_download_csv,
+                  bg="#254e2b", fg="white", relief="flat", font=FONT).pack(side="right", padx=4)
+        tk.Button(top, text="⟳ Обновить", command=self._btn_arb_update,
                   bg=BG3, fg=FG, relief="flat", font=FONT).pack(side="right")
         self._auto_arb = tk.BooleanVar(value=False)
         tk.Checkbutton(top, text="\u0410\u0432\u0442\u043e 5\u0441", variable=self._auto_arb, bg=BG, fg=FG,
                        selectcolor=BG3, font=FONT, command=self._arb_auto_tick).pack(side="right", padx=6)
 
-        cols = ("pair", "a", "b", "pa", "pb", "spread", "ema", "dev", "sig")
+        cols = ("pair", "a", "b", "pa", "pb", "spread", "ema", "dev", "sig", "max_sp", "min_sp", "exits", "last_exit")
         self.arb_tv = ttk.Treeview(f, columns=cols, show="headings")
         self.arb_tv.tag_configure("sig", background=CRIT_BG, foreground=RED)
-        for c, t, w in [("pair","\u0421\u0432\u044f\u0437\u043a\u0430",120),("a","\u041d\u043e\u0433\u0430 A",70),
-                        ("b","\u041d\u043e\u0433\u0430 B",70),("pa","\u0426\u0435\u043d\u0430 A",90),
-                        ("pb","\u0426\u0435\u043d\u0430 B",90),("spread","\u0421\u043f\u0440\u0435\u0434",120),
-                        ("ema","EMA",100),("dev","\u041e\u0442\u043a\u043b.",100),("sig","\u0421\u0438\u0433\u043d\u0430\u043b",90)]:
+        for c, t, w in [("pair","Связка",120),("a","Нога A",70),
+                        ("b","Нога B",70),("pa","Цена A",90),
+                        ("pb","Цена B",90),("spread","Спред",120),
+                        ("ema","EMA",100),("dev","Откл.",100),("sig","Сигнал",90),
+                        ("max_sp","Макс.спред",100),("min_sp","Мин.спред",100),
+                        ("exits","Выходов",70),("last_exit","Посл.выход",90)]:
             self.arb_tv.heading(c, text=t)
             self.arb_tv.column(c, width=w, anchor="center")
         self.arb_tv.pack(fill="both", expand=True, padx=6, pady=(4, 6))
 
         self._arb_pairs = {}
         self._arb_trackers = {}
+        self._arb_daily_stats = {}
+        self._arb_last_date = datetime.now().strftime("%Y-%m-%d")
         self._load_arb_pairs()
         self._refresh_arb_table()
         return f
@@ -1266,19 +1284,41 @@ class App:
                 self._arb_trackers[name] = tr
             tr.update(spread, now)
             dev = tr.deviation()
+            
+            # Daily stats reset
+            today = datetime.now().strftime("%Y-%m-%d")
+            if today != self._arb_last_date:
+                self._arb_daily_stats = {}
+                self._arb_last_date = today
+            
+            stats = self._arb_daily_stats.setdefault(name, {
+                "max_spread": -float("inf"), "min_spread": float("inf"),
+                "exits": 0, "last_exit_time": "—"
+            })
+            if spread is not None:
+                stats["max_spread"] = max(stats["max_spread"], spread)
+                stats["min_spread"] = min(stats["min_spread"], spread)
+            
             sig = ""
             tags = ()
             if thr and dev is not None and abs(dev) >= thr:
-                sig = "\u25b2 \u0421\u0418\u0413\u041d\u0410\u041b" if dev > 0 else "\u25bc \u0421\u0418\u0413\u041d\u0410\u041b"
+                sig = "▲ СИГНАЛ" if dev > 0 else "▼ СИГНАЛ"
                 tags = ("sig",)
                 n_sig += 1
+                stats["exits"] += 1
+                stats["last_exit_time"] = datetime.now().strftime("%H:%M:%S")
+            
+            max_sp_str = f"{stats['max_spread']:+.4f}{unit}" if stats["max_spread"] != -float("inf") else "—"
+            min_sp_str = f"{stats['min_spread']:+.4f}{unit}" if stats["min_spread"] != float("inf") else "—"
+            exits_str = str(stats["exits"])
+            last_exit_str = stats["last_exit_time"]
             self.arb_tv.insert("", "end", tags=tags, values=(
                 name, sa, sb,
                 f"{pa:.4f}", f"{pb:.4f}",
                 f"{spread:+.4f}{unit}",
-                f"{tr.ema:.4f}{unit}" if tr.ema is not None else "\u2014",
-                f"{dev:+.4f}{unit}" if dev is not None else "\u2014",
-                sig,
+                f"{tr.ema:.4f}{unit}" if tr.ema is not None else "—",
+                f"{dev:+.4f}{unit}" if dev is not None else "—",
+                sig, max_sp_str, min_sp_str, exits_str, last_exit_str
             ))
         self.arb_info.config(text=f"\u043f\u0430\u0440: {len(self._arb_pairs)} | \u0441\u0438\u0433\u043d\u0430\u043b\u043e\u0432: {n_sig} | {datetime.now().strftime('%H:%M:%S')}")
 
@@ -1290,6 +1330,38 @@ class App:
         if self._auto_arb.get():
             threading.Thread(target=self._refresh_arb_table, daemon=True).start()
             self.root.after(5000, self._arb_auto_tick)
+
+
+    def _arb_download_csv(self):
+        import csv
+        if not self._arb_pairs:
+            self.arb_info.config(text="нет пар для сохранения"); return
+        name = "stats_arb_%s.csv" % datetime.now().strftime("%Y-%m-%d_%H%M")
+        out = _downloads_dir() / name
+        try:
+            with open(out, "w", newline="", encoding="utf-8-sig") as fh:
+                w = csv.writer(fh)
+                w.writerow(["pair", "symbol_a", "symbol_b", "mode", "threshold", 
+                            "price_a", "price_b", "spread", "ema", "dev", 
+                            "max_spread_today", "min_spread_today", "exits_today", "last_exit_time", "signal"])
+                for name, cfg in self._arb_pairs.items():
+                    stats = self._arb_daily_stats.get(name, {})
+                    tr = self._arb_trackers.get(name)
+                    ema = f"{tr.ema:.4f}" if tr and tr.ema is not None else ""
+                    dev = f"{tr.deviation():.4f}" if tr and tr.deviation() is not None else ""
+                    thr = float(cfg.get("threshold", 0) or 0)
+                    is_sig = "▲ СИГНАЛ" if stats.get('exits', 0) > 0 and tr and tr.deviation() is not None and abs(tr.deviation()) >= thr else ""
+                    w.writerow([
+                        name, cfg.get("symbol_a", ""), cfg.get("symbol_b", ""),
+                        cfg.get("mode", ""), thr,
+                        "", "", "", ema, dev,
+                        f"{stats.get('max_spread', ''):.4f}" if isinstance(stats.get('max_spread'), (int, float)) and stats.get('max_spread') != -float("inf") else "",
+                        f"{stats.get('min_spread', ''):.4f}" if isinstance(stats.get('min_spread'), (int, float)) and stats.get('min_spread') != float("inf") else "",
+                        stats.get('exits', 0), stats.get('last_exit_time', '—'), is_sig
+                    ])
+            self.arb_info.config(text=f"сохранено: {name}")
+        except Exception as e:
+            self.arb_info.config(text=f"ошибка сохранения: {e}")
 
     def _on_tab_changed(self, ev=None):
         try:
@@ -2123,9 +2195,8 @@ class App:
         if not self._stats_sessions:
             self.st_info.config(text="нечего сохранять — сначала ⟳ Обновить/фильтры"); return
         name = "stats_sessions_%s_%s.csv" % (self.st_src.get(), datetime.now().strftime("%Y-%m-%d_%H%M"))
-        out = OUTPUT / name
+        out = _downloads_dir() / name
         try:
-            OUTPUT.mkdir(exist_ok=True)
             with open(out, "w", newline="", encoding="utf-8-sig") as fh:
                 w = csv.writer(fh)
                 w.writerow(["start", "end", "symbol", "side", "qty", "interval",
