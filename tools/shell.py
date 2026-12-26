@@ -31,7 +31,7 @@ DATA = BASE / "data"
 OUTPUT = BASE / "output"
 
 def _downloads_dir():
-    """Папка «Загрузки» пользователя (winreg → fallback ~\Downloads)."""
+    """Папка «Загрузки» пользователя (winreg → fallback ~\\Downloads)."""
     try:
         import winreg
         key = winreg.OpenKey(winreg.HKEY_CURRENT_USER,
