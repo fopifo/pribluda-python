@@ -1403,11 +1403,16 @@ class App:
                 if Path(pth).exists():
                     exe = pth; break
         elif kind == "yandex":
-            base = Path(os.environ.get("LOCALAPPDATA", "")) / "Yandex" / "YandexBrowser" / "Application"
-            for nm in ("browser.exe", "browser"):
-                pth = base / nm
-                if pth.exists():
-                    exe = str(pth); break
+            _cands = [
+                r"C:\Program Files\Yandex\YandexBrowser\Application\browser.exe",
+                r"C:\Program Files (x86)\Yandex\YandexBrowser\Application\browser.exe",
+            ]
+            _lad = os.environ.get("LOCALAPPDATA", "")
+            if _lad:
+                _cands.append(str(Path(_lad) / "Yandex" / "YandexBrowser" / "Application" / "browser.exe"))
+            for pth in _cands:
+                if Path(pth).exists():
+                    exe = pth; break
         if exe:
             try:
                 subprocess.Popen([exe, url])
@@ -1562,19 +1567,26 @@ class App:
     def _open_in_browser(self, browser, url):
         import webbrowser
         browsers = {
-            "chrome": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
-            "yandex": "C:\\Users\\{user}\\AppData\\Local\\Yandex\\YandexBrowser\\Application\\browser.exe",
-            "edge": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
+            "chrome": ["C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+                       "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe"],
+            "yandex": ["C:\\Program Files\\Yandex\\YandexBrowser\\Application\\browser.exe",
+                       "C:\\Program Files (x86)\\Yandex\\YandexBrowser\\Application\\browser.exe"],
+            "edge": ["C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+                     "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe"],
         }
-        path = browsers.get(browser, "")
-        if "{user}" in path:
-            import os
-            path = path.format(user=os.environ.get("USERPROFILE", "").split("\\")[-1])
+        cands = list(browsers.get(browser, []))
+        _lad = os.environ.get("LOCALAPPDATA", "")
+        if browser == "yandex" and _lad:
+            cands.append(str(Path(_lad) / "Yandex" / "YandexBrowser" / "Application" / "browser.exe"))
+        path = ""
+        for c in cands:
+            if Path(c).exists():
+                path = c; break
         try:
-            if browser == "yandex":
+            if path:
                 webbrowser.get(f'"{path}" %s').open(url)
             else:
-                webbrowser.get(f'"{path}" %s').open(url)
+                webbrowser.open(url)
         except Exception:
             webbrowser.open(url)
 
