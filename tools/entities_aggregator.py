@@ -44,6 +44,10 @@ class Bot:
         self.interval = interval
         self.last_time = last_time
         self.count = 1
+        self.start_time = last_time
+        self.p_first = price if price > 0 else None
+        self.p_min = price if price > 0 else 0.0
+        self.p_max = price if price > 0 else 0.0
         
         self.min_qty = qty
         self.max_qty = qty
@@ -68,6 +72,12 @@ class Bot:
         if price > 0:
             self.prices.append(price)
             if len(self.prices) > 100: self.prices.pop(0)
+            if getattr(self, "p_first", None) is None:
+                self.p_first = price
+            if getattr(self, "p_min", 0.0) <= 0 or price < self.p_min:
+                self.p_min = price
+            if price > getattr(self, "p_max", 0.0):
+                self.p_max = price
             
         self.recent_times.append(last_time)
         if len(self.recent_times) > 8: self.recent_times.pop(0)
@@ -124,6 +134,32 @@ class Aggregator:
         self.last_prices = {}
         self.file_offset = 0
 
+    def _write_bot_history(self, bot):
+        if getattr(bot, "_history_written", False):
+            return
+        bot._history_written = True
+        try:
+            qv = sorted(set(int(round(x)) for x in (bot.min_qty, bot.max_qty)))
+            rec = {
+                "timestamp": datetime.now().astimezone().isoformat(timespec="seconds"),
+                "symbol": bot.symbol,
+                "side": bot.side,
+                "qty_variants": qv,
+                "interval_avg": round(float(bot.interval), 3),
+                "repeats": int(bot.count),
+                "start_ts": float(getattr(bot, "start_time", bot.last_time)),
+                "end_ts": float(bot.last_time),
+                "regularity": 1.0,
+                "jitter_ms": None,
+                "price_first": getattr(bot, "p_first", None),
+                "price_last": bot.prices[-1] if bot.prices else None,
+                "detector": "aggregator",
+            }
+            with open(os.path.join(DATA, "robots_history.jsonl"), "a", encoding="utf-8") as fh:
+                fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        except Exception as e:
+            print("[aggregator] history write error:", e)
+
     def process_trade(self, tr):
         symbol = tr.get("symbol")
         side = tr.get("side")
@@ -163,6 +199,7 @@ class Aggregator:
             
             if is_sleeping:
                 if elapsed > MAX_WAIT_TIME:
+                    self._write_bot_history(bot)
                     del self.active_bots[bot.id]
                     continue
                 if qty >= bot.qty - LOT_TOLERANCE:
@@ -178,6 +215,8 @@ class Aggregator:
                     missed = max(1, int(elapsed // bot.interval))
                     bot.debt_lots = missed * bot.qty
                     continue
+                
+                self._write_bot_history(bot)
                 
                 del self.active_bots[bot.id]
                 continue
@@ -240,6 +279,7 @@ class Aggregator:
         for bot_id in list(self.active_bots.keys()):
             b = self.active_bots[bot_id]
             if not b.waiting_price and (now - b.last_time > b.interval + GRACE_PERIOD + 2.0):
+                self._write_bot_history(b)
                 del self.active_bots[bot_id]
 
         rows = list(self.active_bots.values())
