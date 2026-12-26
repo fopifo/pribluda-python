@@ -1233,8 +1233,8 @@ class App:
         self._arb_trackers = {}
         self._arb_daily_stats = {}
         self._arb_last_date = datetime.now().strftime("%Y-%m-%d")
-        self._arb_hourly_stats = {}
-        self._arb_last_hour = datetime.now().strftime("%Y-%m-%d_%H")
+        self._arb_5min_stats = {}
+        self._arb_last_5min = datetime.now().strftime("%Y-%m-%d_%H_%M")
         self._load_arb_pairs()
         self._refresh_arb_table()
         return f
@@ -1292,11 +1292,12 @@ class App:
             self.arb_info.config(text="\u043d\u0435\u0442 \u043f\u0430\u0440 \u0432 arb_pairs.json")
             return
         now = time.time()
-        current_hour = datetime.now().strftime("%Y-%m-%d_%H")
-        if current_hour != self._arb_last_hour:
-            self._flush_arb_hourly()
-            self._arb_hourly_stats = {}
-            self._arb_last_hour = current_hour
+        now_dt = datetime.now()
+        current_5min = now_dt.strftime("%Y-%m-%d_%H_") + f"{(now_dt.minute // 5) * 5:02d}"
+        if current_5min != self._arb_last_5min:
+            self._flush_arb_5min()
+            self._arb_5min_stats = {}
+            self._arb_last_5min = current_5min
         n_sig = 0
         for name, cfg in self._arb_pairs.items():
             sa = cfg.get("symbol_a"); sb = cfg.get("symbol_b")
@@ -1340,7 +1341,7 @@ class App:
                 stats["min_spread"] = min(stats["min_spread"], spread)
                 stats["last_spread"] = spread
                 stats["last_unit"] = unit
-                hs = self._arb_hourly_stats.setdefault(name, {
+                hs = self._arb_5min_stats.setdefault(name, {
                     "min": float("inf"), "max": -float("inf"),
                     "sum": 0.0, "count": 0, "signals": 0, "unit": unit
                 })
@@ -1357,8 +1358,8 @@ class App:
                 n_sig += 1
                 stats["exits"] += 1
                 stats["last_exit_time"] = datetime.now().strftime("%H:%M:%S")
-                if name in self._arb_hourly_stats:
-                    self._arb_hourly_stats[name]["signals"] += 1
+                if name in self._arb_5min_stats:
+                    self._arb_5min_stats[name]["signals"] += 1
             
             max_sp_str = f"{stats['max_spread']:+.4f}{unit}" if stats["max_spread"] != -float("inf") else "—"
             min_sp_str = f"{stats['min_spread']:+.4f}{unit}" if stats["min_spread"] != float("inf") else "—"
@@ -1375,15 +1376,15 @@ class App:
         self.arb_info.config(text=f"\u043f\u0430\u0440: {len(self._arb_pairs)} | \u0441\u0438\u0433\u043d\u0430\u043b\u043e\u0432: {n_sig} | {datetime.now().strftime('%H:%M:%S')}")
 
 
-    def _flush_arb_hourly(self):
-        if not self._arb_hourly_stats: return
+    def _flush_arb_5min(self):
+        if not self._arb_5min_stats: return
         try:
             ts = datetime.now().astimezone().isoformat(timespec="seconds")
             with open(DATA / "arb_history.jsonl", "a", encoding="utf-8") as fh:
                 for name, hs in self._arb_hourly_stats.items():
                     rec = {
                         "timestamp": ts,
-                        "period": "hour",
+                        "period": "5min",
                         "pair": name,
                         "min_spread": hs["min"] if hs["min"] != float("inf") else None,
                         "max_spread": hs["max"] if hs["max"] != -float("inf") else None,
@@ -2040,8 +2041,17 @@ class App:
         self.st_cv2.pack()
 
         tk.Label(right, text="Клик по строке: арбитраж/фандинг", bg=BG, fg=MUTED, font=FONT).pack(anchor="w", pady=(8, 0))
+        self.st_arb_period = tk.StringVar(value="hour")
+        pframe = tk.Frame(right, bg=BG)
+        pframe.pack(anchor="w", pady=(2, 0))
+        for val, txt in [("hour", "Час"), ("day", "День"), ("month", "Месяц")]:
+            tk.Radiobutton(pframe, text=txt, variable=self.st_arb_period, value=val,
+                           bg=BG, fg=FG, selectcolor=BG3, font=("Segoe UI", 8),
+                           command=self._stats_redraw_arb).pack(side="left", padx=2)
         self.st_cv3 = tk.Canvas(right, width=420, height=120, bg=BG2, highlightthickness=0)
         self.st_cv3.pack()
+        self.st_arb_stats_label = tk.Label(right, text="", bg=BG, fg=MUTED, font=("Consolas", 8), anchor="w")
+        self.st_arb_stats_label.pack(fill="x", pady=(2, 0))
 
         self._stats_rows = []
         self._stats_sessions = []
@@ -2119,7 +2129,12 @@ class App:
         vals = self.st_arb_tv.item(sel[0])["values"]
         if len(vals) >= 2:
             pair = vals[1]  # колонка "Связка"
-            self._stats_draw_arb_hist(pair)
+            self._arb_selected_pair = pair
+            self._stats_draw_arb_hist(pair, self.st_arb_period.get())
+
+    def _stats_redraw_arb(self):
+        if hasattr(self, "_arb_selected_pair"):
+            self._stats_draw_arb_hist(self._arb_selected_pair, self.st_arb_period.get())
 
     def _stats_on_fund_click(self, event):
         sel = self.st_fund_tv.selection()
@@ -2129,13 +2144,11 @@ class App:
             sym = vals[1]  # колонка "Тикер"
             self._stats_draw_fund_hist(sym)
 
-    def _stats_draw_arb_hist(self, pair):
+    def _stats_draw_arb_hist(self, pair, period="hour"):
         cv = self.st_cv3
         cv.delete("all")
-        title = f"Арбитраж: {pair} (avg спред по часам)"
-        cv.create_text(6, 6, text=title, anchor="nw", fill=MUTED, font=("Consolas", 8))
         p = DATA / "arb_history.jsonl"
-        cnt = {}
+        records = []
         if p.exists():
             try:
                 with open(p, encoding="utf-8") as fh:
@@ -2143,25 +2156,64 @@ class App:
                         try:
                             r = json.loads(line)
                             if r.get("pair") != pair: continue
-                            ts = r.get("timestamp", "")
-                            if not ts: continue
-                            dt = datetime.fromisoformat(ts)
-                            k = "%02d" % dt.hour
-                            av = r.get("avg_spread")
-                            if av is None: continue
-                            a, c = cnt.get(k, (0.0, 0))
-                            cnt[k] = (a + av, c + 1)
+                            records.append(r)
                         except Exception:
                             continue
             except Exception:
                 pass
-        keys = ["%02d" % h for h in range(7, 24)]
+        if not records:
+            cv.create_text(210, 60, text="нет данных", fill=MUTED, font=("Consolas", 9))
+            self.st_arb_stats_label.config(text="")
+            return
         x0, y0, w, h = 12, 26, 396, 74
         cv.create_line(x0, y0 + h, x0 + w, y0 + h, fill=MUTED)
-        if not cnt:
+        if period == "hour":
+            keys = [f"{(m // 5) * 5:02d}" for m in range(0, 60, 5)]
+            cnt = {}
+            for r in records:
+                ts = r.get("timestamp", "")
+                if not ts: continue
+                dt = datetime.fromisoformat(ts)
+                k = f"{(dt.minute // 5) * 5:02d}"
+                av = r.get("avg_spread")
+                if av is None: continue
+                a, c = cnt.get(k, (0.0, 0))
+                cnt[k] = (a + av, c + 1)
+            vals = [(cnt[k][0] / cnt[k][1]) if k in cnt and cnt[k][1] else 0.0 for k in keys]
+            title = f"Арбитраж: {pair} (час, 5мин)"
+        elif period == "day":
+            keys = [f"{h:02d}" for h in range(7, 24)]
+            cnt = {}
+            for r in records:
+                ts = r.get("timestamp", "")
+                if not ts: continue
+                dt = datetime.fromisoformat(ts)
+                k = f"{dt.hour:02d}"
+                av = r.get("avg_spread")
+                if av is None: continue
+                a, c = cnt.get(k, (0.0, 0))
+                cnt[k] = (a + av, c + 1)
+            vals = [(cnt[k][0] / cnt[k][1]) if k in cnt and cnt[k][1] else 0.0 for k in keys]
+            title = f"Арбитраж: {pair} (день, часы)"
+        else:
+            keys = sorted(set(datetime.fromisoformat(r["timestamp"]).strftime("%Y-%m-%d") for r in records if r.get("timestamp")))
+            cnt = {}
+            for r in records:
+                ts = r.get("timestamp", "")
+                if not ts: continue
+                dt = datetime.fromisoformat(ts)
+                k = dt.strftime("%Y-%m-%d")
+                av = r.get("avg_spread")
+                if av is None: continue
+                a, c = cnt.get(k, (0.0, 0))
+                cnt[k] = (a + av, c + 1)
+            vals = [(cnt[k][0] / cnt[k][1]) if k in cnt and cnt[k][1] else 0.0 for k in keys]
+            title = f"Арбитраж: {pair} (месяц, дни)"
+        cv.create_text(6, 6, text=title, anchor="nw", fill=MUTED, font=("Consolas", 8))
+        if not keys:
             cv.create_text(x0 + w // 2, y0 + h // 2, text="нет данных", fill=MUTED, font=("Consolas", 9))
+            self.st_arb_stats_label.config(text="")
             return
-        vals = [(cnt[k][0] / cnt[k][1]) if k in cnt and cnt[k][1] else 0.0 for k in keys]
         mx = max([abs(v) for v in vals] + [1])
         bw = max(1.0, w / len(keys))
         zero_y = y0 + h // 2
@@ -2176,6 +2228,10 @@ class App:
         for i, txt, anc in lbls:
             cx = x0 + int((i + 0.5) * bw)
             cv.create_text(cx, y0 + h + 10, text=txt, fill=MUTED, font=("Consolas", 7), anchor=anc)
+        all_min = min((r.get("min_spread", 0) for r in records), default=0)
+        all_max = max((r.get("max_spread", 0) for r in records), default=0)
+        rng = all_max - all_min
+        self.st_arb_stats_label.config(text=f"min: {all_min:+.4f}₽  max: {all_max:+.4f}₽  диапазон: {rng:.4f}₽")
 
     def _stats_draw_fund_hist(self, sym):
         cv = self.st_cv3
@@ -2717,7 +2773,7 @@ class App:
     def _quit(self):
         # 0) flush history
         try:
-            self._flush_arb_hourly()
+            self._flush_arb_5min()
             self._flush_funding_daily()
         except Exception:
             pass
