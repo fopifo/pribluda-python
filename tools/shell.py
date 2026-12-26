@@ -2016,6 +2016,7 @@ class App:
             self.st_arb_tv.heading(c, text=ttl)
             self.st_arb_tv.column(c, width=w, anchor="center")
         self.st_arb_tv.pack(fill="both", expand=True)
+        self.st_arb_tv.bind("<ButtonRelease-1>", lambda e: self._stats_on_arb_click(e))
         self.st_subnb.add(f_arb, text="Арбитраж")
 
         # Вкладка Фандинг
@@ -2027,6 +2028,7 @@ class App:
             self.st_fund_tv.heading(c, text=ttl)
             self.st_fund_tv.column(c, width=w, anchor="center")
         self.st_fund_tv.pack(fill="both", expand=True)
+        self.st_fund_tv.bind("<ButtonRelease-1>", lambda e: self._stats_on_fund_click(e))
         self.st_subnb.add(f_fund, text="Фандинг")
 
         right = tk.Frame(mid, bg=BG); right.pack(side="right", fill="y", padx=(6, 0))
@@ -2036,6 +2038,10 @@ class App:
         tk.Label(right, text="Гистограмма: challenger", bg=BG, fg=ACCENT, font=FONT).pack(anchor="w")
         self.st_cv2 = tk.Canvas(right, width=420, height=120, bg=BG2, highlightthickness=0)
         self.st_cv2.pack()
+
+        tk.Label(right, text="Клик по строке: арбитраж/фандинг", bg=BG, fg=MUTED, font=FONT).pack(anchor="w", pady=(8, 0))
+        self.st_cv3 = tk.Canvas(right, width=420, height=120, bg=BG2, highlightthickness=0)
+        self.st_cv3.pack()
 
         self._stats_rows = []
         self._stats_sessions = []
@@ -2105,6 +2111,119 @@ class App:
                 str(pos) if pos else "—",
                 f"{total:+.2f}" if total is not None else "—",
             ))
+
+
+    def _stats_on_arb_click(self, event):
+        sel = self.st_arb_tv.selection()
+        if not sel: return
+        vals = self.st_arb_tv.item(sel[0])["values"]
+        if len(vals) >= 2:
+            pair = vals[1]  # колонка "Связка"
+            self._stats_draw_arb_hist(pair)
+
+    def _stats_on_fund_click(self, event):
+        sel = self.st_fund_tv.selection()
+        if not sel: return
+        vals = self.st_fund_tv.item(sel[0])["values"]
+        if len(vals) >= 2:
+            sym = vals[1]  # колонка "Тикер"
+            self._stats_draw_fund_hist(sym)
+
+    def _stats_draw_arb_hist(self, pair):
+        cv = self.st_cv3
+        cv.delete("all")
+        title = f"Арбитраж: {pair} (avg спред по часам)"
+        cv.create_text(6, 6, text=title, anchor="nw", fill=MUTED, font=("Consolas", 8))
+        p = DATA / "arb_history.jsonl"
+        cnt = {}
+        if p.exists():
+            try:
+                with open(p, encoding="utf-8") as fh:
+                    for line in fh:
+                        try:
+                            r = json.loads(line)
+                            if r.get("pair") != pair: continue
+                            ts = r.get("timestamp", "")
+                            if not ts: continue
+                            dt = datetime.fromisoformat(ts)
+                            k = "%02d" % dt.hour
+                            av = r.get("avg_spread")
+                            if av is None: continue
+                            a, c = cnt.get(k, (0.0, 0))
+                            cnt[k] = (a + av, c + 1)
+                        except Exception:
+                            continue
+            except Exception:
+                pass
+        keys = ["%02d" % h for h in range(7, 24)]
+        x0, y0, w, h = 12, 26, 396, 74
+        cv.create_line(x0, y0 + h, x0 + w, y0 + h, fill=MUTED)
+        if not cnt:
+            cv.create_text(x0 + w // 2, y0 + h // 2, text="нет данных", fill=MUTED, font=("Consolas", 9))
+            return
+        vals = [(cnt[k][0] / cnt[k][1]) if k in cnt and cnt[k][1] else 0.0 for k in keys]
+        mx = max([abs(v) for v in vals] + [1])
+        bw = max(1.0, w / len(keys))
+        zero_y = y0 + h // 2
+        for i, k in enumerate(keys):
+            v = (cnt[k][0] / cnt[k][1]) if k in cnt and cnt[k][1] else 0.0
+            bh = int(h * abs(v) / mx / 2)
+            if v >= 0:
+                cv.create_rectangle(x0 + i * bw, zero_y - bh, x0 + (i + 1) * bw - 1, zero_y, fill=GREEN, outline="")
+            else:
+                cv.create_rectangle(x0 + i * bw, zero_y, x0 + (i + 1) * bw - 1, zero_y + bh, fill=RED, outline="")
+        lbls = [(0, keys[0], "w"), (len(keys) // 2, keys[len(keys) // 2], "center"), (len(keys) - 1, keys[-1], "e")]
+        for i, txt, anc in lbls:
+            cx = x0 + int((i + 0.5) * bw)
+            cv.create_text(cx, y0 + h + 10, text=txt, fill=MUTED, font=("Consolas", 7), anchor=anc)
+
+    def _stats_draw_fund_hist(self, sym):
+        cv = self.st_cv3
+        cv.delete("all")
+        title = f"Фандинг: {sym} (ставка по дням)"
+        cv.create_text(6, 6, text=title, anchor="nw", fill=MUTED, font=("Consolas", 8))
+        p = DATA / "funding_history.jsonl"
+        cnt = {}
+        if p.exists():
+            try:
+                with open(p, encoding="utf-8") as fh:
+                    for line in fh:
+                        try:
+                            r = json.loads(line)
+                            if r.get("symbol") != sym: continue
+                            ts = r.get("timestamp", "")
+                            if not ts: continue
+                            dt = datetime.fromisoformat(ts)
+                            k = dt.strftime("%Y-%m-%d")
+                            settled = r.get("settled")
+                            if settled is not None:
+                                cnt[k] = cnt.get(k, 0) + settled
+                        except Exception:
+                            continue
+            except Exception:
+                pass
+        keys = sorted(cnt.keys())
+        x0, y0, w, h = 12, 26, 396, 74
+        cv.create_line(x0, y0 + h, x0 + w, y0 + h, fill=MUTED)
+        if not keys:
+            cv.create_text(x0 + w // 2, y0 + h // 2, text="нет данных", fill=MUTED, font=("Consolas", 9))
+            return
+        vals = [cnt.get(k, 0) for k in keys]
+        mx = max([abs(v) for v in vals] + [1])
+        bw = max(1.0, w / len(keys))
+        zero_y = y0 + h // 2
+        for i, k in enumerate(keys):
+            v = cnt.get(k, 0)
+            bh = int(h * abs(v) / mx / 2)
+            if v >= 0:
+                cv.create_rectangle(x0 + i * bw, zero_y - bh, x0 + (i + 1) * bw - 1, zero_y, fill=GREEN, outline="")
+            else:
+                cv.create_rectangle(x0 + i * bw, zero_y, x0 + (i + 1) * bw - 1, zero_y + bh, fill=RED, outline="")
+        if len(keys) > 1:
+            lbls = [(0, keys[0], "w"), (len(keys) // 2, keys[len(keys) // 2], "center"), (len(keys) - 1, keys[-1], "e")]
+            for i, txt, anc in lbls:
+                cx = x0 + int((i + 0.5) * bw)
+                cv.create_text(cx, y0 + h + 10, text=txt, fill=MUTED, font=("Consolas", 7), anchor=anc)
 
     def _stats_file(self):
         name = "challenger_history.jsonl" if self.st_src.get() == "challenger" else "robots_history.jsonl"
