@@ -1028,5 +1028,11 @@
     "min_qty": 2,
     "min_repeats": 3,
     "jitter_ratio_max": 0.5
+  },
+  "ED-3.27": {
+    "active": true
+  },
+  "ED-6.27": {
+    "active": true
   }
 }

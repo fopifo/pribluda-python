@@ -453,6 +453,9 @@ def close_position(robot_id, price=None, reason="manual", order_type="taker"):
     return True, None
 
 def _unrealized(robot):
+    if robot.get("legs"):
+        from tools import pair_spread_runner as psr
+        return psr.pair_unrealized_pnl(robot)
     pos = robot.get("position") or {}
     q = int(pos.get("qty") or 0)
     if not q:

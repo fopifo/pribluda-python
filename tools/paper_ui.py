@@ -84,13 +84,17 @@ def refresh_pult_robots(app):
         for r in pe.list_robots():
             st = r.get("status", "stopped")
             pos = r.get("position") or {}
-            if st != "running" and not pos.get("qty"):
+            legs = r.get("legs") or {}
+            if st != "running" and not pos.get("qty") and not legs:
                 continue
             aid = r.get("account_id") or "acc_main"
             aeq = eq_map.get(aid) or {}
             dd = float(aeq.get("drawdown_pct") or 0)
             lim = float(aeq.get("max_drawdown_pct") or 10)
-            pos_txt = f"{pos['side'].upper()} {pos['qty']} @ {pos['entry_price']}" if pos.get("qty") else "—"
+            if legs:
+                pos_txt = " | ".join(f"{k}:{v['side'][0].upper()}{v['qty']}" for k, v in legs.items())
+            else:
+                pos_txt = f"{pos['side'].upper()} {pos['qty']} @ {pos['entry_price']}" if pos.get("qty") else "—"
             pnl = float(r.get("realized_pnl") or 0) + pe._unrealized(r)
             tag = "crit" if dd >= lim else ("warn" if dd >= lim * 0.8 else ("running" if st == "running" else "stopped"))
             tv.insert("", "end", iid=r["id"], tags=(tag,), values=(
@@ -245,10 +249,19 @@ def build_trade_tab(app):
 
     refresh_trade_tab(app)
     _loop(app)
+    _pair_tick(app)
     bind_robots_dblclick(app)
     app.tab_charts = scu.build_charts_tab(app)
     app.nb.add(app.tab_charts, text='Графики')
     return f
+def _pair_tick(app):
+    try:
+        from tools import pair_spread_runner as psr
+        psr.step_all_pair_robots()
+    except Exception as e:
+        print("[pair_runner] error:", e)
+    app.root.after(1500, lambda: _pair_tick(app))
+
 def _loop(app):
     try:
         if hasattr(app, "tab_trade") and app.nb.index("current") == app.nb.index(app.tab_trade):

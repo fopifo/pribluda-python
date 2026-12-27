@@ -160,6 +160,8 @@ def build_charts_tab(app):
                    command=lambda: refresh_charts_tab(app), bg=BG, fg=FG, selectcolor=BG3,
                    activebackground=BG, activeforeground=FG, font=FONT).pack(side="left", padx=6)
 
+    tk.Button(top, text="🤖 Создать парного робота", command=lambda: _create_pair_robot(app),
+              bg="#1f4e78", fg="white", relief="flat", font=FONT, padx=8, pady=2).pack(side="right", padx=2)
     tk.Button(top, text="➕ Добавить пару", command=lambda: _add_pair(app),
               bg="#254e2b", fg="white", relief="flat", font=FONT, padx=8, pady=2).pack(side="right", padx=2)
     tk.Button(top, text="⚙ Пороги / Алерт", command=lambda: _edit_pair(app),
@@ -195,6 +197,45 @@ def _selected_pair(app):
         if p.get("name") == val or p.get("id") == val:
             return p
     return pairs[0]
+
+def _create_pair_robot(app):
+    from tools import paper_engine as pe
+    pair = _selected_pair(app)
+    if not pair:
+        return
+    la, lb = _resolve_legs(pair)
+    accs = [a["id"] for a in (pe.load_settings().get("accounts") or [])] or ["acc_main"]
+    aid = simpledialog.askstring("Парный робот", f"Счёт из {accs}:", initialvalue=accs[0], parent=app.root)
+    if not aid:
+        return
+    th = abs(float(pair.get("entry_th") or 0.4))
+    lv_default = f"{round(th * 0.75, 4)}, {th}"
+    lv_str = simpledialog.askstring("Ступени входа и добора", "Пороги через запятую (например 0.30, 0.40):", initialvalue=lv_default, parent=app.root)
+    if not lv_str:
+        return
+    levels = [float(x.strip().replace(",", ".")) for x in lv_str.split(",") if x.strip()]
+    spec_a, spec_b = mr.get_spec(la), mr.get_spec(lb)
+    def_ma = max(1, int(spec_b.get("lot_size", 1) // max(1, spec_a.get("lot_size", 1))))
+    ma = simpledialog.askinteger("Объём ноги A", f"Контрактов/лотов {la} на 1 ступень:", initialvalue=def_ma, minvalue=1, parent=app.root)
+    mb = simpledialog.askinteger("Объём ноги B", f"Контрактов/лотов {lb} на 1 ступень:", initialvalue=1, minvalue=1, parent=app.root)
+    if not ma or not mb:
+        return
+    hold_opp = messagebox.askyesno("Режим выхода", "Тянуть позицию до противоположного края (-порог)?\n(Нет = закрывать в 0.00)", parent=app.root)
+    params = {
+        "family": pair.get("family") or "",
+        "leg_a": la, "leg_b": lb,
+        "mode": pair.get("mode") or "diff_rub",
+        "levels": levels, "lot_per_level": 1,
+        "mult_a": ma, "mult_b": mb,
+        "exit_th": float(pair.get("exit_th") or 0.0),
+        "hold_to_opposite": bool(hold_opp),
+        "allow_reversal": True,
+    }
+    ok, res = pe.create_robot(f"Спред {la}/{lb}", "pair_spread", f"{la}/{lb}", account_id=aid.strip(), params=params, side="buy")
+    if ok:
+        messagebox.showinfo("Готово", f"Создан робот {res} ({la}/{lb}) на счёте {aid}. Запусти его двойным кликом на вкладке «Роботы».")
+    else:
+        messagebox.showerror("Ошибка", str(res))
 
 def _add_pair(app):
     la = simpledialog.askstring("Новая пара", "Нога A (например, SBER или ED-6.27):", parent=app.root)
