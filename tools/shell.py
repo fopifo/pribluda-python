@@ -760,7 +760,9 @@ class App:
         self.tab_web = self._tab_web()
         self.tab_instr = self._tab_instruction()
 
+        self.tab_robots = self._tab_robots()
         self.nb.add(self.tab_pult, text="Пульт")
+        self.nb.add(self.tab_robots, text="Роботы")
         self.nb.add(self.tab_funding, text="Фандинг")
         self.nb.add(self.tab_cleanup, text="Очистка")
         self.nb.add(self.tab_stats, text="Статистика")
@@ -2790,6 +2792,156 @@ class App:
                 pass
         tk.Button(top, text="Скопировать адрес", command=_copy, bg=BG3, fg=FG,
                   relief="flat", font=FONT).pack(pady=(0, 12))
+
+    def _tab_robots(self):
+        from tools import paper_engine as pe
+        f = ttk.Frame(self.nb)
+        top = tk.Frame(f, bg=BG); top.pack(fill="x", padx=6, pady=(6, 2))
+        tk.Button(top, text="➕ Создать робота", command=self._robots_create,
+                  bg="#254e2b", fg="white", relief="flat", font=FONT).pack(side="left", padx=2)
+        tk.Button(top, text="▶ Запустить", command=self._robots_start,
+                  bg=BG3, fg=FG, relief="flat", font=FONT).pack(side="left", padx=2)
+        tk.Button(top, text="⏹ Остановить", command=self._robots_stop,
+                  bg=BG3, fg=FG, relief="flat", font=FONT).pack(side="left", padx=2)
+        tk.Button(top, text="⇄ Перевернуть (BUY/SELL)", command=self._robots_toggle,
+                  bg=BG3, fg=FG, relief="flat", font=FONT).pack(side="left", padx=2)
+        tk.Button(top, text="⚙ Параметры", command=self._robots_settings,
+                  bg=BG3, fg=FG, relief="flat", font=FONT).pack(side="left", padx=2)
+        tk.Button(top, text="⟳", command=self._robots_refresh,
+                  bg=BG3, fg=FG, relief="flat", font=FONT).pack(side="right", padx=2)
+
+        self.robots_info = tk.Label(f, text="—", bg=BG, fg=MUTED, font=FONT_MONO, anchor="w")
+        self.robots_info.pack(fill="x", padx=6, pady=(2, 2))
+
+        cols = ("id", "name", "strategy", "ticker", "account", "side", "status")
+        self.robots_tv = ttk.Treeview(f, columns=cols, show="headings")
+        for c, ttl, w in [("id", "ID", 110), ("name", "Имя", 160), ("strategy", "Стратегия", 100),
+                          ("ticker", "Тикер", 70), ("account", "Счёт", 80),
+                          ("side", "Сторона", 70), ("status", "Статус", 130)]:
+            self.robots_tv.heading(c, text=ttl)
+            self.robots_tv.column(c, width=w, anchor="center" if c != "name" else "w")
+        self.robots_tv.tag_configure("running", foreground=GREEN)
+        self.robots_tv.tag_configure("stopped", foreground=MUTED)
+        self.robots_tv.tag_configure("blocked", foreground=RED)
+        self.robots_tv.tag_configure("side_buy", foreground=GREEN)
+        self.robots_tv.tag_configure("side_sell", foreground=RED)
+        self.robots_tv.pack(fill="both", expand=True, padx=6, pady=(0, 4))
+        self._robots_refresh()
+        try:
+            self.root.after(3000, self._robots_autorefresh)
+        except Exception:
+            pass
+        return f
+
+    def _robots_refresh(self):
+        from tools import paper_engine as pe
+        try:
+            tv = getattr(self, "robots_tv", None)
+            if tv is None:
+                return
+            tv.delete(*tv.get_children())
+            robots = pe.list_robots()
+            n_run = n_stop = n_block = 0
+            for r in robots:
+                st = r.get("status", "stopped")
+                if st == "running":
+                    n_run += 1
+                elif st.startswith("blocked"):
+                    n_block += 1
+                else:
+                    n_stop += 1
+                tag = "blocked" if st.startswith("blocked") else ("running" if st == "running" else "stopped")
+                tv.insert("", "end", iid=r["id"], tags=(tag,), values=(
+                    r.get("id"), r.get("name"), r.get("strategy"),
+                    r.get("ticker"), r.get("account_id"),
+                    r.get("side", "buy"), st))
+            self.robots_info.config(
+                text="роботов: %d | работает: %d | остановлено: %d | заблокировано: %d" %
+                     (len(robots), n_run, n_stop, n_block))
+        except Exception as e:
+            print("[robots] refresh error:", e)
+
+    def _robots_autorefresh(self):
+        try:
+            if hasattr(self, "tab_robots") and self.nb.index("current") == self.nb.index(self.tab_robots):
+                self._robots_refresh()
+        except Exception:
+            pass
+        self.root.after(3000, self._robots_autorefresh)
+
+    def _robots_selected_id(self):
+        tv = getattr(self, "robots_tv", None)
+        if tv is None:
+            return None
+        sel = tv.selection()
+        return sel[0] if sel else None
+
+    def _robots_create(self):
+        from tools import paper_engine as pe
+        from tkinter import simpledialog
+        name = simpledialog.askstring("Новый робот", "Имя робота:", parent=self.root)
+        if not name:
+            return
+        ticker = simpledialog.askstring("Новый робот", "Тикер (например SBER):", parent=self.root)
+        if not ticker:
+            return
+        rid, err = pe.create_robot(name, "robot_enter", ticker.strip().upper(), "acc_main")
+        if err:
+            from tkinter import messagebox
+            messagebox.showwarning("Роботы", err)
+        self._robots_refresh()
+
+    def _robots_start(self):
+        from tools import paper_engine as pe
+        rid = self._robots_selected_id()
+        if not rid:
+            self.robots_info.config(text="выбери робота в таблице")
+            return
+        ok, err = pe.start_robot(rid)
+        if not ok:
+            self.robots_info.config(text=f"не запущен: {err}")
+        self._robots_refresh()
+
+    def _robots_stop(self):
+        from tools import paper_engine as pe
+        rid = self._robots_selected_id()
+        if not rid:
+            self.robots_info.config(text="выбери робота в таблице")
+            return
+        pe.stop_robot(rid)
+        self._robots_refresh()
+
+    def _robots_toggle(self):
+        from tools import paper_engine as pe
+        rid = self._robots_selected_id()
+        if not rid:
+            self.robots_info.config(text="выбери робота в таблице")
+            return
+        ok, res = pe.toggle_robot_side(rid)
+        if not ok:
+            self.robots_info.config(text=f"переворот: {res}")
+        else:
+            self.robots_info.config(text=f"сторона: {res}")
+        self._robots_refresh()
+
+    def _robots_settings(self):
+        from tools import paper_engine as pe
+        rid = self._robots_selected_id()
+        if not rid:
+            self.robots_info.config(text="выбери робота в таблице")
+            return
+        r = pe.get_robot(rid)
+        if not r:
+            return
+        import json as _j
+        top = tk.Toplevel(self.root); top.title("Параметры робота"); top.configure(bg=BG)
+        top.attributes("-topmost", True)
+        txt = _j.dumps(r, ensure_ascii=False, indent=2)
+        tk.Label(top, text=r.get("name", rid), bg=BG, fg=FG, font=FONT_B).pack(anchor="w", padx=10, pady=(8, 2))
+        tb = tk.Text(top, width=80, height=20, bg=BG2, fg=FG, relief="flat", font=("Consolas", 9))
+        tb.insert("1.0", txt); tb.config(state="disabled"); tb.pack(padx=10, pady=4)
+        tk.Button(top, text="Закрыть", command=top.destroy, bg=BG3, fg=FG,
+                  relief="flat", font=FONT).pack(pady=(2, 8))
 
     def _tab_stub(self, name, text):
         f = ttk.Frame(self.nb)
