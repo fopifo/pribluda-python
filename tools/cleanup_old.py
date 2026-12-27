@@ -26,6 +26,11 @@ PROTECT_NAMES = {
     "overlay_layout.json", "trade_commands.jsonl", "spoof_live.jsonl",
     "reader_state.json", "detector_settings.json", "ticker_settings.json",
     "arb_pairs.json", "spring_settings.json",
+    "futures_families.json",
+    "commissions_stocks.json",
+    "commissions_futures.json",
+    "commissions_meta.json",
+    "trading_settings.json",
 }
 PROTECT_PREFIX = ("positions_", "funding_", "entities_", "stats_", "history_")
 
