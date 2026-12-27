@@ -1,14 +1,13 @@
-﻿"""
-connectors/tbank/stream_client.py - T-Bank Invest trade stream.
-Writes to data/tbank_trades_*.jsonl (SEPARATE from bridge pbsdk_trades).
-Bridge format: symbol, side, qty, price, timestamp_ms.
-Reconnects on error. Reads allowed tickers from core/ticker_settings.
-All venues: shares, futures, bonds, currencies.
+﻿# -*- coding: utf-8 -*-
+"""
+connectors/tbank/stream_client.py - T-Bank Invest trade + orderbook stream.
+Пишет ленту в data/tbank_trades_*.jsonl и стакан рабочих тикеров в data/tbank_orderbook_*.jsonl.
 """
 import asyncio
 import json
 import logging
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -20,6 +19,8 @@ if str(BASE) not in sys.path:
 from t_tech.invest import (
     AsyncClient,
     MarketDataRequest,
+    OrderBookInstrument,
+    SubscribeOrderBookRequest,
     SubscribeTradesRequest,
     SubscriptionAction,
     TradeDirection,
@@ -47,49 +48,53 @@ def get_allowed_tickers() -> set:
     return {t.upper() for t in settings.keys()}
 
 
+def get_book_tickers(allowed: set) -> set:
+    """Узкий список тикеров для стакана (роботы + пары графиков + базовые), чтобы беречь ОЗУ и SSD."""
+    want = {"ED-3.27", "ED-6.27", "MTLR", "MTLRP", "SBER"}
+    for fn in ("trading_settings.json", "spread_pairs.json"):
+        fp = DATA_DIR / fn
+        if not fp.exists():
+            continue
+        try:
+            j = json.loads(fp.read_text(encoding="utf-8"))
+            for r in j.get("robots") or ():
+                if r.get("ticker"):
+                    want.add(str(r["ticker"]).upper())
+            for p in j.get("pairs") or ():
+                for k in ("leg_a", "leg_b"):
+                    if p.get(k):
+                        want.add(str(p[k]).upper())
+        except Exception:
+            pass
+    return want & allowed
+
+
 async def fetch_instruments(client, allowed: set) -> dict:
     ticker_to_figi = {}
 
-    async def fetch_shares():
+    async def fetch_group(coro):
         try:
-            resp = await client.instruments.shares()
-            return {s.ticker.upper(): s.figi for s in resp.instruments if s.ticker.upper() in allowed}
+            resp = await coro
+            return {x.ticker.upper(): x.figi for x in resp.instruments if x.ticker.upper() in allowed}
         except Exception as e:
-            _log.warning("fetch shares: %s", e)
-            return {}
-
-    async def fetch_futures():
-        try:
-            resp = await client.instruments.futures()
-            return {f.ticker.upper(): f.figi for f in resp.instruments if f.ticker.upper() in allowed}
-        except Exception as e:
-            _log.warning("fetch futures: %s", e)
-            return {}
-
-    async def fetch_bonds():
-        try:
-            resp = await client.instruments.bonds()
-            return {b.ticker.upper(): b.figi for b in resp.instruments if b.ticker.upper() in allowed}
-        except Exception as e:
-            _log.warning("fetch bonds: %s", e)
-            return {}
-
-    async def fetch_currencies():
-        try:
-            resp = await client.instruments.currencies()
-            return {c.ticker.upper(): c.figi for c in resp.instruments if c.ticker.upper() in allowed}
-        except Exception as e:
-            _log.warning("fetch currencies: %s", e)
+            _log.warning("fetch instruments: %s", e)
             return {}
 
     results = await asyncio.gather(
-        fetch_shares(), fetch_futures(), fetch_bonds(), fetch_currencies(),
+        fetch_group(client.instruments.shares()),
+        fetch_group(client.instruments.futures()),
+        fetch_group(client.instruments.bonds()),
+        fetch_group(client.instruments.currencies()),
         return_exceptions=True,
     )
     for res in results:
         if isinstance(res, dict):
             ticker_to_figi.update(res)
     return ticker_to_figi
+
+
+def _q_float(q):
+    return q.units + q.nano * 1e-9
 
 
 async def stream_trades(token: str, allowed: set):
@@ -106,45 +111,69 @@ async def stream_trades(token: str, allowed: set):
                     _log.error("no tickers matched")
                     await asyncio.sleep(10)
                     continue
-                _log.info("subscribed to %d tickers", len(ticker_to_figi))
+                book_tickers = get_book_tickers(set(ticker_to_figi.keys()))
+                _log.info("subscribed trades=%d, orderbook=%d (%s)", len(ticker_to_figi), len(book_tickers), sorted(book_tickers))
                 figi_to_ticker = {f: t for t, f in ticker_to_figi.items()}
 
                 today = datetime.now(MSK).strftime("%Y-%m-%d")
-                path = DATA_DIR / f"tbank_trades_{today}.jsonl"
                 DATA_DIR.mkdir(exist_ok=True)
-                fh = open(path, "a", encoding="utf-8")
+                fh_tr = open(DATA_DIR / f"tbank_trades_{today}.jsonl", "a", encoding="utf-8")
+                fh_ob = open(DATA_DIR / f"tbank_orderbook_{today}.jsonl", "a", encoding="utf-8")
+                last_ob_ts = {}
                 try:
-                    instruments = [TradeInstrument(instrument_id=f) for f in ticker_to_figi.values()]
+                    t_insts = [TradeInstrument(instrument_id=f) for f in ticker_to_figi.values()]
+                    b_insts = [OrderBookInstrument(instrument_id=ticker_to_figi[t], depth=10) for t in book_tickers if t in ticker_to_figi]
 
                     async def req_gen():
                         yield MarketDataRequest(
                             subscribe_trades_request=SubscribeTradesRequest(
                                 subscription_action=SubscriptionAction.SUBSCRIPTION_ACTION_SUBSCRIBE,
-                                instruments=instruments,
+                                instruments=t_insts,
                             )
                         )
+                        if b_insts:
+                            yield MarketDataRequest(
+                                subscribe_order_book_request=SubscribeOrderBookRequest(
+                                    subscription_action=SubscriptionAction.SUBSCRIPTION_ACTION_SUBSCRIBE,
+                                    instruments=b_insts,
+                                )
+                            )
                         while True:
                             await asyncio.sleep(1)
 
                     async for resp in client.market_data_stream.market_data_stream(req_gen()):
                         if resp.trade:
-                            trade = resp.trade
-                            ticker = figi_to_ticker.get(trade.figi)
-                            if not ticker:
-                                continue
-                            price = trade.price.units + trade.price.nano * 1e-9
-                            side = "buy" if trade.direction == TradeDirection.TRADE_DIRECTION_BUY else "sell"
-                            record = {
-                                "symbol": ticker,
-                                "side": side,
-                                "qty": trade.quantity,
-                                "price": price,
-                                "timestamp": int(trade.time.timestamp() * 1000),
-                            }
-                            fh.write(json.dumps(record, ensure_ascii=False) + "\n")
-                            fh.flush()
+                            tr = resp.trade
+                            ticker = figi_to_ticker.get(tr.figi)
+                            if ticker:
+                                side = "buy" if tr.direction == TradeDirection.TRADE_DIRECTION_BUY else "sell"
+                                rec = {
+                                    "symbol": ticker, "side": side, "qty": tr.quantity,
+                                    "price": _q_float(tr.price),
+                                    "timestamp": int(tr.time.timestamp() * 1000),
+                                }
+                                fh_tr.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                                fh_tr.flush()
+                        elif resp.orderbook:
+                            ob = resp.orderbook
+                            ticker = figi_to_ticker.get(ob.figi)
+                            now_m = time.monotonic()
+                            if ticker and (now_m - last_ob_ts.get(ticker, 0.0)) >= 0.4:
+                                last_ob_ts[ticker] = now_m
+                                bids = [[_q_float(x.price), int(x.quantity)] for x in ob.bids[:10]]
+                                asks = [[_q_float(x.price), int(x.quantity)] for x in ob.asks[:10]]
+                                if bids and asks:
+                                    rec = {
+                                        "symbol": ticker,
+                                        "timestamp": int(ob.time.timestamp() * 1000),
+                                        "best_bid": bids[0][0], "best_ask": asks[0][0],
+                                        "bids": bids, "asks": asks,
+                                    }
+                                    fh_ob.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                                    fh_ob.flush()
                 finally:
-                    fh.close()
+                    fh_tr.close()
+                    fh_ob.close()
         except Exception as e:
             _log.error("stream error: %s", e)
             await asyncio.sleep(5)
@@ -159,7 +188,7 @@ def main():
     if not allowed:
         print("Error: no allowed tickers in core/ticker_settings")
         sys.exit(1)
-    print(f"Starting T-Bank stream: {len(allowed)} tickers -> tbank_trades_*.jsonl")
+    print(f"Starting T-Bank stream: trades={len(allowed)}, book={len(get_book_tickers(allowed))}")
     asyncio.run(stream_trades(token, allowed))
 
 

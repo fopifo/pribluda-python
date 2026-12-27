@@ -16,6 +16,7 @@ ALLOW_PATTERNS = [
     "pbsdk_trades_*.jsonl",
     "tbank_trades_*.jsonl",
     "orderbook_*.jsonl",
+    "tbank_orderbook_*.jsonl",
     "events_*.jsonl",
 ]
 
