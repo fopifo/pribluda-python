@@ -1,0 +1,431 @@
+# -*- coding: utf-8 -*-
+import json
+import tkinter as tk
+from collections import OrderedDict
+from datetime import datetime
+from pathlib import Path
+from tkinter import messagebox, simpledialog, ttk
+
+from tools import paper_engine as pe
+
+BASE = Path(__file__).resolve().parent.parent
+BG, BG2, BG3 = "#14161a", "#1c1f26", "#262b35"
+FG, MUTED, ACCENT = "#e6e8ec", "#8b92a0", "#4ea1ff"
+GREEN, RED, YELLOW = "#3fb950", "#f85149", "#d29922"
+FONT, FONT_B, FONT_MONO = ("Segoe UI", 9), ("Segoe UI", 9, "bold"), ("Consolas", 9)
+
+def infobar_dd_events(events):
+    try:
+        for acc in pe.load_settings().get("accounts", []):
+            eq = pe.account_equity(acc.get("id"))
+            if not eq:
+                continue
+            dd = float(eq.get("drawdown_pct") or 0)
+            lim = float(eq.get("max_drawdown_pct") or 10)
+            nm = acc.get("name") or acc.get("id")
+            if acc.get("status") != "active" or dd >= lim:
+                events.append((3, f"STOP СЧЁТ {nm}: просадка {dd:.2f}% (лимит {lim:.0f}%)", RED))
+            elif dd >= lim * 0.8:
+                events.append((2, f"ВНИМАНИЕ {nm}: просадка {dd:.2f}% / {lim:.0f}%", YELLOW))
+    except Exception:
+        pass
+
+def build_pult_robots(app, parent):
+    rbar = tk.Frame(parent, bg=BG)
+    rbar.pack(fill="x", padx=6, pady=(6, 2))
+    tk.Label(rbar, text="Роботы (бумага):", bg=BG, fg=ACCENT, font=FONT_B).pack(side="left", padx=(0, 6))
+    app.pult_eq_lbl = tk.Label(rbar, text="Счёт: —", bg=BG, fg=FG, font=FONT_MONO)
+    app.pult_eq_lbl.pack(side="left", padx=6)
+
+    tk.Button(rbar, text="⏹ Стоп", command=lambda: _pult_stop(app),
+              bg="#5a2a2a", fg="white", relief="flat", font=FONT, padx=8, pady=2).pack(side="right", padx=2)
+    tk.Button(rbar, text="⇄ Перевернуть", command=lambda: _pult_toggle(app),
+              bg=BG3, fg=FG, relief="flat", font=FONT, padx=8, pady=2).pack(side="right", padx=2)
+    tk.Button(rbar, text="🔴 Закрыть позу", command=lambda: _pult_close(app),
+              bg=BG3, fg="white", relief="flat", font=FONT, padx=8, pady=2).pack(side="right", padx=2)
+    tk.Button(rbar, text="🟢 Тест вход (1)", command=lambda: _pult_open(app),
+              bg="#254e2b", fg="white", relief="flat", font=FONT, padx=8, pady=2).pack(side="right", padx=2)
+
+    cols = ("name", "account", "ticker", "side", "status", "pos", "pnl", "dd")
+    tv = ttk.Treeview(parent, columns=cols, show="headings", height=5)
+    for c, ttl, w in [("name", "Робот", 150), ("account", "Счёт", 95), ("ticker", "Тикер", 75),
+                      ("side", "Сторона", 70), ("status", "Статус", 105), ("pos", "Позиция", 140),
+                      ("pnl", "PnL ₽", 90), ("dd", "Просадка счёта", 110)]:
+        tv.heading(c, text=ttl)
+        tv.column(c, width=w, anchor="center" if c != "name" else "w")
+    tv.tag_configure("running", foreground=GREEN)
+    tv.tag_configure("stopped", foreground=MUTED)
+    tv.tag_configure("warn", foreground=YELLOW)
+    tv.tag_configure("crit", foreground=RED)
+    tv.bind(chr(60) + "Double-1" + chr(62), lambda e: _pult_dblclick(app))
+    tv.pack(fill="x", padx=6, pady=(0, 4))
+    app.pult_robots_tv = tv
+def refresh_pult_robots(app):
+    try:
+        tv = getattr(app, "pult_robots_tv", None)
+        if tv is None:
+            return
+        sel = tv.selection()
+        sel_id = sel[0] if sel else None
+        tv.delete(*tv.get_children())
+        accs = pe.load_settings().get("accounts", [])
+        eq_map = {a["id"]: (pe.account_equity(a["id"]) or {}) for a in accs}
+        tot_eq = sum(float(v.get("equity") or 0) for v in eq_map.values())
+        tot_fin = sum(float(v.get("realized") or 0) + float(v.get("unrealized") or 0) for v in eq_map.values())
+        max_dd = max([float(v.get("drawdown_pct") or 0) for v in eq_map.values()] or [0.0])
+        if hasattr(app, "pult_eq_lbl"):
+            fg = RED if max_dd >= 10 else (YELLOW if max_dd >= 8 else FG)
+            app.pult_eq_lbl.config(
+                text=f"Счетов: {len(accs)} | Эквити: {tot_eq:.2f} ₽ | Финрез: {tot_fin:+.2f} ₽ | Макс. просадка: {max_dd:.2f}%",
+                fg=fg)
+        for r in pe.list_robots():
+            st = r.get("status", "stopped")
+            pos = r.get("position") or {}
+            if st != "running" and not pos.get("qty"):
+                continue
+            aid = r.get("account_id") or "acc_main"
+            aeq = eq_map.get(aid) or {}
+            dd = float(aeq.get("drawdown_pct") or 0)
+            lim = float(aeq.get("max_drawdown_pct") or 10)
+            pos_txt = f"{pos['side'].upper()} {pos['qty']} @ {pos['entry_price']}" if pos.get("qty") else "—"
+            pnl = float(r.get("realized_pnl") or 0) + pe._unrealized(r)
+            tag = "crit" if dd >= lim else ("warn" if dd >= lim * 0.8 else ("running" if st == "running" else "stopped"))
+            tv.insert("", "end", iid=r["id"], tags=(tag,), values=(
+                r.get("name"), aid, r.get("ticker"), (r.get("side") or "buy").upper(),
+                st, pos_txt, f"{pnl:+.2f}", f"{dd:.2f}%"))
+        if sel_id and tv.exists(sel_id):
+            tv.selection_set(sel_id)
+    except Exception as e:
+        print("[paper_ui] refresh_pult_robots error:", e)
+
+def _sel_robot(app):
+    tv = getattr(app, "pult_robots_tv", None)
+    if tv is None:
+        return None
+    sel = tv.selection()
+    if sel:
+        return sel[0]
+    ch = tv.get_children()
+    return ch[0] if len(ch) == 1 else None
+
+def _pult_dblclick(app):
+    rid = _sel_robot(app)
+    if not rid:
+        return
+    r = pe.get_robot(rid)
+    if not r:
+        return
+    if r.get("status") == "running":
+        pe.stop_robot(rid)
+        app._pult_log(f"Робот {rid} остановлен")
+    else:
+        ok, err = pe.start_robot(rid)
+        app._pult_log(f"Робот {rid} запущен" if ok else f"Не запущен: {err}")
+    refresh_pult_robots(app)
+    if hasattr(app, "_robots_refresh"):
+        app._robots_refresh()
+
+def _pult_stop(app):
+    rid = _sel_robot(app)
+    if not rid:
+        app._pult_log("Выбери робота в таблице")
+        return
+    pe.stop_robot(rid)
+    app._pult_log(f"Робот {rid} остановлен")
+    refresh_pult_robots(app)
+
+def _pult_toggle(app):
+    rid = _sel_robot(app)
+    if not rid:
+        app._pult_log("Выбери робота в таблице")
+        return
+    _, res = pe.toggle_robot_side(rid)
+    app._pult_log(f"Переворот {rid}: {res}")
+    refresh_pult_robots(app)
+
+def _pult_open(app):
+    rid = _sel_robot(app)
+    if not rid:
+        app._pult_log("Выбери робота в таблице")
+        return
+    ok, err = pe.open_position(rid, 1, reason="pult_test")
+    app._pult_log("Вход 1 лот: OK" if ok else f"Вход ошибка: {err}")
+    refresh_pult_robots(app)
+
+def _pult_close(app):
+    rid = _sel_robot(app)
+    if not rid:
+        app._pult_log("Выбери робота в таблице")
+        return
+    ok, err = pe.close_position(rid, reason="pult_test")
+    app._pult_log("Закрытие: OK" if ok else f"Закрытие ошибка: {err}")
+    refresh_pult_robots(app)
+def build_trade_tab(app):
+    f = ttk.Frame(app.nb)
+    top = tk.Frame(f, bg=BG)
+    top.pack(fill="x", padx=6, pady=(6, 2))
+    tk.Label(top, text="Счёт:", bg=BG, fg=MUTED, font=FONT).pack(side="left", padx=(2, 4))
+    app.trade_acc_var = tk.StringVar(value="Все счета")
+    app.trade_acc_cb = ttk.Combobox(top, textvariable=app.trade_acc_var, state="readonly", width=18, font=FONT)
+    app.trade_acc_cb.pack(side="left", padx=(0, 8))
+    app.trade_acc_cb.bind(chr(60)*2 + "ComboboxSelected" + chr(62)*2, lambda e: refresh_trade_tab(app))
+    app.trade_summary_lbl = tk.Label(top, text="—", bg=BG, fg=FG, font=FONT_B, anchor="w")
+    app.trade_summary_lbl.pack(side="left", padx=2)
+    tk.Button(top, text="➕ Новый счёт", command=lambda: _new_account(app),
+              bg="#254e2b", fg="white", relief="flat", font=FONT, padx=8, pady=3).pack(side="right", padx=2)
+    tk.Button(top, text="Зафиксировать сессию (итог)", command=lambda: _finalize(app),
+              bg="#1f4e78", fg="white", relief="flat", font=FONT, padx=8, pady=3).pack(side="right", padx=2)
+    tk.Button(top, text="⟳ Обновить", command=lambda: refresh_trade_tab(app),
+              bg=BG3, fg=FG, relief="flat", font=FONT, padx=8, pady=3).pack(side="right", padx=2)
+
+    tnb = ttk.Notebook(f)
+    tnb.pack(fill="both", expand=True, padx=6, pady=4)
+
+    t1 = ttk.Frame(tnb)
+    dcols = ("closed_at", "robot", "symbol", "side", "qty", "entry", "exit", "gross", "comm", "net", "reason")
+    app.trade_deals_tv = ttk.Treeview(t1, columns=dcols, show="headings")
+    for c, ttl, w in [("closed_at", "Закрыто", 140), ("robot", "Робот", 115), ("symbol", "Тикер", 75),
+                      ("side", "Сторона", 65), ("qty", "Лот", 50), ("entry", "Вход", 85),
+                      ("exit", "Выход", 85), ("gross", "Gross ₽", 85), ("comm", "Ком. ₽", 75),
+                      ("net", "Net ₽", 85), ("reason", "Причина", 100)]:
+        app.trade_deals_tv.heading(c, text=ttl)
+        app.trade_deals_tv.column(c, width=w, anchor="center" if c not in ("closed_at", "robot", "reason") else "w")
+    app.trade_deals_tv.tag_configure("pos", foreground=GREEN)
+    app.trade_deals_tv.tag_configure("neg", foreground=RED)
+    app.trade_deals_tv.pack(fill="both", expand=True, padx=4, pady=4)
+    tnb.add(t1, text="Сделки")
+
+    t2 = ttk.Frame(tnb)
+    pcols = ("robot", "symbol", "side", "qty", "entry", "last", "unreal", "opened_at")
+    app.trade_pos_tv = ttk.Treeview(t2, columns=pcols, show="headings")
+    for c, ttl, w in [("robot", "Робот", 150), ("symbol", "Тикер", 80), ("side", "Сторона", 75),
+                      ("qty", "Лот", 60), ("entry", "Цена входа", 95), ("last", "Текущая", 95),
+                      ("unreal", "Unreal PnL ₽", 110), ("opened_at", "Открыто", 150)]:
+        app.trade_pos_tv.heading(c, text=ttl)
+        app.trade_pos_tv.column(c, width=w, anchor="center" if c not in ("robot", "opened_at") else "w")
+    app.trade_pos_tv.tag_configure("pos", foreground=GREEN)
+    app.trade_pos_tv.tag_configure("neg", foreground=RED)
+    app.trade_pos_tv.pack(fill="both", expand=True, padx=4, pady=4)
+    tnb.add(t2, text="Позиции")
+
+    t3 = ttk.Frame(tnb)
+    acols = ("id", "name", "capital", "equity", "peak", "realized", "unreal", "dd_rub", "dd_pct", "status")
+    app.trade_acc_tv = ttk.Treeview(t3, columns=acols, show="headings")
+    for c, ttl, w in [("id", "ID", 85), ("name", "Счёт", 110), ("capital", "Депозит ₽", 95),
+                      ("equity", "Эквити ₽", 95), ("peak", "Пик ₽", 95), ("realized", "Realized ₽", 90),
+                      ("unreal", "Unreal ₽", 90), ("dd_rub", "Просадка ₽", 90),
+                      ("dd_pct", "Просадка %", 85), ("status", "Статус", 85)]:
+        app.trade_acc_tv.heading(c, text=ttl)
+        app.trade_acc_tv.column(c, width=w, anchor="center" if c not in ("id", "name") else "w")
+    app.trade_acc_tv.pack(fill="both", expand=True, padx=4, pady=4)
+    tnb.add(t3, text="Счета")
+
+    t4 = ttk.Frame(tnb)
+    sbar = tk.Frame(t4, bg=BG)
+    sbar.pack(fill="x", padx=6, pady=4)
+    app.trade_hist_mode = tk.StringVar(value="day")
+    tk.Radiobutton(sbar, text="По дням", variable=app.trade_hist_mode, value="day",
+                   command=lambda: _draw_hist(app), bg=BG, fg=FG, selectcolor=BG3,
+                   activebackground=BG, activeforeground=FG, font=FONT).pack(side="left", padx=4)
+    tk.Radiobutton(sbar, text="По месяцам", variable=app.trade_hist_mode, value="month",
+                   command=lambda: _draw_hist(app), bg=BG, fg=FG, selectcolor=BG3,
+                   activebackground=BG, activeforeground=FG, font=FONT).pack(side="left", padx=4)
+    app.trade_period_lbl = tk.Label(sbar, text="Σ за период: 0.00 ₽", bg=BG, fg=ACCENT, font=FONT_B)
+    app.trade_period_lbl.pack(side="right", padx=6)
+    cv = tk.Canvas(t4, bg=BG2, highlightthickness=0, height=260)
+    cv.pack(fill="both", expand=True, padx=6, pady=(0, 6))
+    cv.bind(chr(60) + "Configure" + chr(62), lambda e: _draw_hist(app))
+    app.trade_hist_canvas = cv
+    tnb.add(t4, text="Итоги")
+
+    refresh_trade_tab(app)
+    _loop(app)
+    bind_robots_dblclick(app)
+    return f
+def _loop(app):
+    try:
+        if hasattr(app, "tab_trade") and app.nb.index("current") == app.nb.index(app.tab_trade):
+            refresh_trade_tab(app)
+    except Exception:
+        pass
+    app.root.after(4000, lambda: _loop(app))
+
+def _selected_acc_id(app):
+    val = app.trade_acc_var.get() if hasattr(app, "trade_acc_var") else "Все счета"
+    if not val or val == "Все счета":
+        return None
+    return val.split(" ")[0].strip()
+
+def _new_account(app):
+    name = simpledialog.askstring("Новый счёт", "Название счёта (например, ED спред):", parent=app.root)
+    if not name:
+        return
+    cap = simpledialog.askfloat("Новый счёт", "Стартовый депозит (₽):", initialvalue=35000.0, minvalue=100.0, parent=app.root)
+    if not cap:
+        return
+    aid = pe.create_account(name.strip(), cap)
+    pe.write_event(aid, None, "open_account", f"{name.strip()} capital={cap}")
+    refresh_trade_tab(app)
+    refresh_pult_robots(app)
+
+def _finalize(app):
+    aid = _selected_acc_id(app) or "acc_main"
+    res = pe.finalize_session(aid)
+    if res:
+        nl = chr(10)
+        msg = f"Счёт: {aid}{nl}Gross: {res['gross']:+.2f} ₽{nl}Payout (15%): {res['payout']:.2f} ₽{nl}Net в депозит: {res['net']:+.2f} ₽"
+        messagebox.showinfo("Итог сессии", msg)
+    refresh_trade_tab(app)
+    refresh_pult_robots(app)
+
+def refresh_trade_tab(app):
+    try:
+        pdir = BASE / "data" / "paper"
+        accs = list(pe.load_settings().get("accounts") or ())
+        if hasattr(app, "trade_acc_cb"):
+            opts = ["Все счета"] + [f"{a['id']} ({a.get('name')})" for a in accs]
+            app.trade_acc_cb["values"] = opts
+            if app.trade_acc_var.get() not in opts:
+                app.trade_acc_var.set("Все счета")
+        sel_aid = _selected_acc_id(app)
+
+        if hasattr(app, "trade_acc_tv"):
+            app.trade_acc_tv.delete(*app.trade_acc_tv.get_children())
+            tot_eq = tot_fin = 0.0
+            for a in accs:
+                eq = pe.account_equity(a["id"]) or {}
+                app.trade_acc_tv.insert("", "end", values=(
+                    a["id"], a.get("name"), f"{eq.get('capital', 0):.2f}",
+                    f"{eq.get('equity', 0):.2f}", f"{eq.get('peak', 0):.2f}",
+                    f"{eq.get('realized', 0):+.2f}", f"{eq.get('unrealized', 0):+.2f}",
+                    f"{eq.get('drawdown_rub', 0):.2f}", f"{eq.get('drawdown_pct', 0):.2f}%",
+                    a.get("status", "active")))
+                if sel_aid is None or a["id"] == sel_aid:
+                    tot_eq += float(eq.get("equity") or 0)
+                    tot_fin += float(eq.get("realized") or 0) + float(eq.get("unrealized") or 0)
+            if hasattr(app, "trade_summary_lbl"):
+                if sel_aid:
+                    eq = pe.account_equity(sel_aid) or {}
+                    app.trade_summary_lbl.config(
+                        text=f"Эквити: {tot_eq:.2f} ₽ | Финрез: {tot_fin:+.2f} ₽ | Просадка: {eq.get('drawdown_pct', 0):.2f}% / {eq.get('max_drawdown_pct', 10):.0f}%")
+                else:
+                    app.trade_summary_lbl.config(
+                        text=f"Все счета ({len(accs)}) | Общее эквити: {tot_eq:.2f} ₽ | Общий финрез: {tot_fin:+.2f} ₽")
+
+        if hasattr(app, "trade_pos_tv"):
+            app.trade_pos_tv.delete(*app.trade_pos_tv.get_children())
+            for r in pe.list_robots(sel_aid):
+                pos = r.get("position") or {}
+                if not pos.get("qty"):
+                    continue
+                lp = pe._last_price(r.get("ticker"))
+                unr = pe._unrealized(r)
+                app.trade_pos_tv.insert("", "end", tags=("pos" if unr >= 0 else "neg",), values=(
+                    f"{r.get('name')} ({r.get('id')})", r.get("ticker"),
+                    (pos.get("side") or "").upper(), pos.get("qty"),
+                    pos.get("entry_price"), lp if lp else "—",
+                    f"{unr:+.2f}", pos.get("opened_at", "")))
+
+        if hasattr(app, "trade_deals_tv"):
+            app.trade_deals_tv.delete(*app.trade_deals_tv.get_children())
+            tf = pdir / "trades.jsonl"
+            if tf.exists():
+                for line in reversed(tf.read_text(encoding="utf-8", errors="ignore").splitlines()[-200:]):
+                    try:
+                        d = json.loads(line)
+                    except Exception:
+                        continue
+                    if sel_aid and d.get("account_id") != sel_aid:
+                        continue
+                    net = float(d.get("net") or 0)
+                    app.trade_deals_tv.insert("", "end", tags=("pos" if net >= 0 else "neg",), values=(
+                        (d.get("closed_at") or "").replace("T", " "),
+                        d.get("robot_id"), d.get("symbol"), (d.get("side") or "").upper(),
+                        d.get("qty"), d.get("entry_price"), d.get("exit_price"),
+                        f"{float(d.get('gross') or 0):+.2f}",
+                        f"{float(d.get('commission') or 0):.2f}",
+                        f"{net:+.2f}", d.get("reason", "")))
+
+        _draw_hist(app)
+    except Exception as e:
+        print("[paper_ui] refresh error:", e)
+def _draw_hist(app):
+    cv = getattr(app, "trade_hist_canvas", None)
+    if cv is None:
+        return
+    cv.delete("all")
+    w = max(cv.winfo_width(), 400)
+    h = max(cv.winfo_height(), 220)
+    mode = app.trade_hist_mode.get() if hasattr(app, "trade_hist_mode") else "day"
+    sel_aid = _selected_acc_id(app)
+
+    agg = OrderedDict()
+    sf = BASE / "data" / "paper" / "sessions.jsonl"
+    if sf.exists():
+        for line in sf.read_text(encoding="utf-8", errors="ignore").splitlines():
+            try:
+                d = json.loads(line)
+            except Exception:
+                continue
+            if sel_aid and d.get("account_id") != sel_aid:
+                continue
+            dt = str(d.get("date") or "")
+            if not dt:
+                continue
+            key = dt[:7] if mode == "month" else dt[5:]
+            agg[key] = agg.get(key, 0.0) + float(d.get("net") or 0.0)
+
+    try:
+        today_str = datetime.now().strftime("%Y-%m-%d")
+        accs = [pe.get_account(sel_aid)] if sel_aid else list(pe.load_settings().get("accounts") or ())
+        cur = 0.0
+        for a in accs:
+            if not a:
+                continue
+            eq = pe.account_equity(a["id"]) or {}
+            cur += float(eq.get("realized") or 0) + float(eq.get("unrealized") or 0)
+        if abs(cur) > 1e-6:
+            tkey = (today_str[:7] if mode == "month" else today_str[5:]) + "*"
+            agg[tkey] = cur
+    except Exception:
+        pass
+
+    items = list(agg.items())[-20:]
+    total = sum(v for _, v in items)
+    if hasattr(app, "trade_period_lbl"):
+        app.trade_period_lbl.config(text=f"Σ за период: {total:+.2f} ₽", fg=GREEN if total >= 0 else RED)
+
+    if not items:
+        cv.create_text(w // 2, h // 2, text="Нет зафиксированных сессий (нажми «Зафиксировать сессию» или соверши сделку)",
+                       fill=MUTED, font=FONT)
+        return
+
+    mid_y = h // 2
+    cv.create_line(20, mid_y, w - 20, mid_y, fill=BG3, width=1)
+    max_abs = max(max(abs(v) for _, v in items), 1.0)
+    max_bh = (h // 2) - 38
+    slot_w = (w - 40) / len(items)
+    bar_w = min(48, max(14, slot_w * 0.6))
+
+    for i, (lbl, val) in enumerate(items):
+        cx = 20 + slot_w * (i + 0.5)
+        bh = max(int(abs(val) / max_abs * max_bh), 3)
+        if val >= 0:
+            y1, y2, col, vy = mid_y - bh, mid_y, GREEN, mid_y - bh - 10
+        else:
+            y1, y2, col, vy = mid_y, mid_y + bh, RED, mid_y + bh + 10
+        cv.create_rectangle(cx - bar_w / 2, y1, cx + bar_w / 2, y2, fill=col, outline="")
+        cv.create_text(cx, vy, text=f"{val:+.0f}", fill=col, font=("Consolas", 8, "bold"))
+        cv.create_text(cx, h - 12, text=lbl, fill=MUTED, font=("Consolas", 8))
+def bind_robots_dblclick(app):
+    tv = getattr(app, "robots_tv", None)
+    if tv is None:
+        return
+    def _on_dbl(e):
+        rid = app._robots_selected_id()
+        r = pe.get_robot(rid) if rid else None
+        if r and r.get("status") == "running":
+            app._robots_stop()
+        elif r:
+            app._robots_start()
+    tv.bind(chr(60) + "Double-1" + chr(62), _on_dbl)

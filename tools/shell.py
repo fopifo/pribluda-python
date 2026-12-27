@@ -695,6 +695,12 @@ class App:
                 else:
                     events.append((0, f"Мечел: {sp:+.2f} ₽ (порог {SPREAD_THRESHOLD:.0f})", FG))
 
+            try:
+                from tools import paper_ui as _pui
+                _pui.infobar_dd_events(events)
+            except Exception:
+                pass
+
             if not events:
                 self.infobar_lbl.config(text="—", fg=MUTED, bg=BG2)
                 self.infobar.config(bg=BG2)
@@ -763,6 +769,9 @@ class App:
         self.tab_robots = self._tab_robots()
         self.nb.add(self.tab_pult, text="Пульт")
         self.nb.add(self.tab_robots, text="Роботы")
+        from tools import paper_ui as _pui
+        self.tab_trade = _pui.build_trade_tab(self)
+        self.nb.add(self.tab_trade, text="Торговля")
         self.nb.add(self.tab_funding, text="Фандинг")
         self.nb.add(self.tab_cleanup, text="Очистка")
         self.nb.add(self.tab_stats, text="Статистика")
@@ -819,6 +828,8 @@ class App:
         self.svc_tv.column("info", width=700, anchor="w")
         self.svc_tv.pack(fill="both", expand=True, padx=6, pady=4)
         self.svc_tv.bind("<Button-3>", self._svc_menu)
+        from tools import paper_ui as _pui
+        _pui.build_pult_robots(self, f)
 
         self.pult_msg = tk.Label(f, text="", bg=BG, fg=MUTED,
                                  font=("Consolas", 9), anchor="w")
@@ -854,6 +865,8 @@ class App:
                     info = f"ошибка: {e}"
                 self.svc_tv.item(svc.name,
                                  values=(svc.name, status, str(pid or ""), info))
+            from tools import paper_ui as _pui
+            _pui.refresh_pult_robots(self)
         except Exception as e:
             print("[shell] refresh_svc_table error:", e)
 
