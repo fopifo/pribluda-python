@@ -216,6 +216,9 @@ def account_summary(account_id):
 
 # ---------- цены / комиссии / журналы / позиции / equity / сессия ----------
 
+from tools import market_router as mr
+from tools import paper_matcher as pm
+
 PAPER_DIR = DATA / "paper"
 
 def _paper_dir():
@@ -225,47 +228,22 @@ def _paper_dir():
 def _now_iso():
     return datetime.now(MSK).isoformat(timespec="seconds")
 
-def _active_source():
-    p = BASE / "detector_settings.json"
-    try:
-        return json.loads(p.read_text(encoding="utf-8")).get("active_source", "bridge")
-    except Exception:
-        return "bridge"
-
-def _active_file():
-    src = _active_source()
-    prefix = "tbank_trades" if src == "tbank" else "pbsdk_trades"
-    today = datetime.now(MSK).strftime("%Y-%m-%d")
-    return DATA / (prefix + "_" + today + ".jsonl")
-
 def _last_price(symbol):
-    if not symbol:
-        return None
-    symbol = symbol.upper()
-    fp = _active_file()
-    if not fp.exists():
-        return None
-    try:
-        with open(fp, "r", encoding="utf-8", errors="ignore") as fh:
-            lines = fh.readlines()[-3000:]
-        for line in reversed(lines):
-            try:
-                d = json.loads(line)
-            except Exception:
-                continue
-            if (d.get("symbol") or "").upper() == symbol:
-                try:
-                    v = float(d.get("price") or 0)
-                    if v > 0:
-                        return v
-                except (TypeError, ValueError):
-                    pass
-    except Exception:
-        pass
-    return None
+    return mr.get_last_price(symbol)
 
-def commission_per_lot(ticker):
+def commission_per_lot(ticker, order_type="taker"):
     t = (ticker or "").upper()
+    spec = mr.get_spec(t)
+    if order_type == "maker" and spec.get("kind") == "futures":
+        meta_fp = DATA / "commissions_meta.json"
+        if meta_fp.exists():
+            try:
+                mf = json.loads(meta_fp.read_text(encoding="utf-8")).get("futures", {}).get("maker_fixed")
+                if mf is not None:
+                    return float(mf)
+            except Exception:
+                pass
+        return 0.18
     for fn in ("commissions_stocks.json", "commissions_futures.json"):
         fp = DATA / fn
         if not fp.exists():
@@ -290,23 +268,52 @@ def write_event(account_id, robot_id, kind, msg=""):
     _write_jsonl("events.jsonl", {"ts": _now_iso(), "account_id": account_id,
                                   "robot_id": robot_id, "kind": kind, "msg": msg})
 
-def _multiplier(robot):
-    try:
-        return float(robot.get("params", {}).get("lot_multiplier", 1.0))
-    except (TypeError, ValueError):
-        return 1.0
+def _multiplier(robot, ticker=None):
+    sym = (ticker or robot.get("ticker") or "").upper()
+    custom = robot.get("params", {}).get("lot_multiplier")
+    if custom is not None:
+        try:
+            return float(custom)
+        except (TypeError, ValueError):
+            pass
+    return pm.get_rub_per_point(sym, fallback=1.0)
 
-def open_position(robot_id, qty, price=None, reason="manual"):
+def _check_margin_for_new(s, account_id, symbol, qty, price):
+    acc = next((a for a in s.get("accounts", []) if a.get("id") == account_id), None)
+    if not acc:
+        return False, "счёт не найден"
+    if acc.get("status") != "active":
+        return False, f"счёт {account_id} заблокирован ({acc.get('status')})"
+    req_m, err = pm.calc_required_margin(symbol, qty, price, acc)
+    if err:
+        return False, err
+    eq_info = account_equity(account_id) or {"equity": float(acc.get("capital") or 0)}
+    used_m = pm.used_margin_for_account(acc, s.get("robots") or [], s.get("open_orders") or [])
+    free_m = float(eq_info.get("equity") or 0) - used_m
+    if req_m > free_m:
+        return False, f"Недостаточно ГО/маржи: нужно {req_m:.2f} ₽, свободно {free_m:.2f} ₽"
+    return True, None
+def open_position(robot_id, qty, price=None, reason="manual", order_type="taker"):
     s = load_settings()
     r = next((x for x in s["robots"] if x.get("id") == robot_id), None)
     if not r:
         return False, "робот не найден"
-    if int(qty) <= 0:
+    q_add = abs(int(qty))
+    if q_add <= 0:
         return False, "qty<=0"
+    sym = (r.get("ticker") or "").upper()
     side = (r.get("side") or "buy").lower()
-    px = float(price) if price else _last_price(r.get("ticker"))
-    if not px:
-        return False, "нет цены (источник молчит?)"
+
+    if price is not None:
+        px = float(price)
+        slip = 0.0
+    else:
+        fill, err = pm.fill_market_order(sym, side, q_add)
+        if err:
+            return False, err
+        px = float(fill["avg_price"])
+        slip = float(fill.get("slippage") or 0.0)
+
     cur = r.get("position") or {}
     if cur.get("qty") and cur.get("side") and cur.get("side") != side:
         ok, err = close_position(robot_id, price=px, reason="reverse")
@@ -314,15 +321,93 @@ def open_position(robot_id, qty, price=None, reason="manual"):
             return False, err
         s = load_settings()
         r = next((x for x in s["robots"] if x.get("id") == robot_id), None)
-    r["position"] = {"qty": abs(int(qty)), "side": side,
-                     "entry_price": float(px), "opened_at": _now_iso()}
+        cur = r.get("position") or {}
+
+    ok_m, err_m = _check_margin_for_new(s, r.get("account_id"), sym, q_add, px)
+    if not ok_m:
+        write_event(r.get("account_id"), robot_id, "margin_reject", f"{sym} qty={q_add}: {err_m}")
+        return False, err_m
+
+    old_q = int(cur.get("qty") or 0)
+    if old_q > 0 and cur.get("side") == side:
+        old_px = float(cur.get("entry_price") or px)
+        new_q = old_q + q_add
+        avg_px = round((old_px * old_q + px * q_add) / new_q, 6)
+        r["position"] = {
+            "qty": new_q, "side": side, "entry_price": avg_px,
+            "opened_at": cur.get("opened_at") or _now_iso(),
+            "order_type": order_type,
+        }
+    else:
+        r["position"] = {
+            "qty": q_add, "side": side, "entry_price": float(px),
+            "opened_at": _now_iso(), "order_type": order_type,
+        }
     r["updated_at"] = _now_iso()
     save_settings(s)
     write_event(r.get("account_id"), robot_id, "open",
-                "%s %s qty=%s @ %s (%s)" % (r.get("ticker"), side, qty, px, reason))
+                f"{sym} {side} +{q_add} (итого {r['position']['qty']}) @ {px} slip={slip} ({reason})")
     return True, None
 
-def close_position(robot_id, price=None, reason="manual"):
+def place_limit_order(robot_id, side, qty, limit_price, reason="limit"):
+    s = load_settings()
+    r = next((x for x in s["robots"] if x.get("id") == robot_id), None)
+    if not r:
+        return None, "робот не найден"
+    sym = (r.get("ticker") or "").upper()
+    ok_m, err_m = _check_margin_for_new(s, r.get("account_id"), sym, qty, limit_price)
+    if not ok_m:
+        write_event(r.get("account_id"), robot_id, "margin_reject", f"LIMIT {sym} qty={qty}: {err_m}")
+        return None, err_m
+    od = pm.create_limit_order(r.get("account_id"), robot_id, sym, side, qty, limit_price, reason=reason)
+    s.setdefault("open_orders", []).append(od)
+    save_settings(s)
+    write_event(r.get("account_id"), robot_id, "order_new", f"LIMIT {sym} {side} {qty} @ {limit_price}")
+    return od["id"], None
+
+def cancel_robot_orders(robot_id):
+    s = load_settings()
+    changed = 0
+    for od in s.get("open_orders") or []:
+        if od.get("robot_id") == robot_id and od.get("status") == "open":
+            od["status"] = "cancelled"
+            changed += 1
+    if changed:
+        save_settings(s)
+    return changed
+def process_open_orders():
+    s = load_settings()
+    orders = s.get("open_orders") or []
+    filled = []
+    for od in orders:
+        if od.get("status") != "open":
+            continue
+        hit = pm.check_limit_order_fill(od)
+        if not hit:
+            continue
+        od["status"] = "filled"
+        od["filled_at"] = _now_iso()
+        od["fill_info"] = hit["trigger"]
+        filled.append((od["robot_id"], od["side"], od["qty"], hit["fill_price"], od.get("reason", "limit")))
+    if filled:
+        save_settings(s)
+        for rid, side, qty, fpx, reason in filled:
+            r = get_robot(rid)
+            if not r:
+                continue
+            pos = r.get("position") or {}
+            if pos.get("qty") and (pos.get("side") or "").lower() != side:
+                close_position(rid, price=fpx, reason=f"limit_close:{reason}", order_type="maker")
+            else:
+                st2 = load_settings()
+                for x in st2["robots"]:
+                    if x["id"] == rid:
+                        x["side"] = side
+                save_settings(st2)
+                open_position(rid, qty, price=fpx, reason=f"limit_fill:{reason}", order_type="maker")
+    return len(filled)
+
+def close_position(robot_id, price=None, reason="manual", order_type="taker"):
     s = load_settings()
     r = next((x for x in s["robots"] if x.get("id") == robot_id), None)
     if not r:
@@ -331,15 +416,24 @@ def close_position(robot_id, price=None, reason="manual"):
     q = int(pos.get("qty") or 0)
     if not q:
         return False, "нет открытой позиции"
-    px = float(price) if price else _last_price(r.get("ticker"))
-    if not px:
-        return False, "нет цены для закрытия"
-    entry = float(pos.get("entry_price") or 0)
+    sym = (r.get("ticker") or "").upper()
     side = (pos.get("side") or "buy").lower()
-    mult = _multiplier(r)
+    exit_side = "sell" if side == "buy" else "buy"
+
+    if price is not None:
+        px = float(price)
+    else:
+        fill, err = pm.fill_market_order(sym, exit_side, q)
+        if err:
+            return False, err
+        px = float(fill["avg_price"])
+
+    entry = float(pos.get("entry_price") or 0)
+    mult = _multiplier(r, sym)
     gross = (px - entry) * q * mult * (1 if side == "buy" else -1)
-    com_one = commission_per_lot(r.get("ticker"))
-    commission = com_one * 2 * q
+    com_in = commission_per_lot(sym, pos.get("order_type", "taker"))
+    com_out = commission_per_lot(sym, order_type)
+    commission = (com_in + com_out) * q
     net = gross - commission
     r["position"] = None
     r["realized_pnl"] = float(r.get("realized_pnl") or 0) + net
@@ -348,15 +442,14 @@ def close_position(robot_id, price=None, reason="manual"):
     save_settings(s)
     _write_jsonl("trades.jsonl", {
         "closed_at": _now_iso(), "account_id": r.get("account_id"),
-        "robot_id": robot_id, "symbol": r.get("ticker"), "side": side,
+        "robot_id": robot_id, "symbol": sym, "side": side,
         "qty": q, "entry_price": entry, "exit_price": px,
         "gross": round(gross, 2), "commission": round(commission, 2),
         "net": round(net, 2), "reason": reason,
         "opened_at": pos.get("opened_at"),
     })
     write_event(r.get("account_id"), robot_id, "close",
-                "%s %s qty=%s %s->%s net=%.2f (%s)" %
-                (r.get("ticker"), side, q, entry, px, net, reason))
+                f"{sym} {side} qty={q} {entry}->{px} net={net:.2f} ({reason})")
     return True, None
 
 def _unrealized(robot):
@@ -364,12 +457,13 @@ def _unrealized(robot):
     q = int(pos.get("qty") or 0)
     if not q:
         return 0.0
-    px = _last_price(robot.get("ticker"))
+    sym = (robot.get("ticker") or "").upper()
+    px = _last_price(sym)
     if not px:
         return 0.0
     entry = float(pos.get("entry_price") or 0)
     side = (pos.get("side") or "buy").lower()
-    mult = _multiplier(robot)
+    mult = _multiplier(robot, sym)
     return (px - entry) * q * mult * (1 if side == "buy" else -1)
 
 def account_equity(account_id):
@@ -421,28 +515,19 @@ def check_drawdown_stop(account_id):
                 r["updated_at"] = _now_iso()
         save_settings(s)
         write_event(account_id, None, "drawdown_stop",
-                    "dd=%.2f >= limit=%.2f excess=%.2f penalty=%.2f" %
-                    (d["drawdown_rub"], limit_rub, excess, penalty))
+                    f"dd={d['drawdown_rub']:.2f} >= {limit_rub:.2f}, penalty={penalty:.2f}")
         return True
     return False
 
 def session_reset(account_id):
-    acc = get_account(account_id)
-    if not acc:
-        return False
     s = load_settings()
     for a in s["accounts"]:
         if a["id"] == account_id:
             a["status"] = "active"
             a["stop_until"] = None
-            break
-    for r in s["robots"]:
-        if r.get("account_id") == account_id:
-            r["realized_pnl"] = 0.0
-            r["trade_count"] = 0
+            a["peak_capital"] = float(a.get("capital") or 0)
     save_settings(s)
-    write_event(account_id, None, "session_reset", "")
-    return True
+    write_event(account_id, None, "session_reset", "новая сессия")
 
 def finalize_session(account_id):
     acc = get_account(account_id)
@@ -450,27 +535,22 @@ def finalize_session(account_id):
         return None
     rs = list_robots(account_id)
     gross = sum(float(r.get("realized_pnl") or 0) for r in rs)
-    payout = 0.0
-    if gross > 0:
-        payout = gross * float(acc.get("payout_pct") or 15) / 100.0
-    net = gross - payout
-    date = datetime.now(MSK).strftime("%Y-%m-%d")
-    _write_jsonl("sessions.jsonl", {
-        "date": date, "account_id": account_id,
-        "gross": round(gross, 2), "payout": round(payout, 2),
-        "net": round(net, 2),
-        "capital_before": float(acc.get("capital") or 0),
-        "capital_after": round(float(acc.get("capital") or 0) + net, 2),
-        "trades": sum(int(r.get("trade_count") or 0) for r in rs),
-    })
+    payout_pct = float(acc.get("payout_pct") or 15)
+    payout = round(gross * payout_pct / 100.0, 2) if gross > 0 else 0.0
+    net = round(gross - payout, 2)
     s = load_settings()
     for a in s["accounts"]:
         if a["id"] == account_id:
             a["capital"] = round(float(a.get("capital") or 0) + net, 2)
             a["peak_capital"] = max(float(a.get("peak_capital") or 0), a["capital"])
-            break
+    for r in s["robots"]:
+        if r.get("account_id") == account_id:
+            r["realized_pnl"] = 0.0
     save_settings(s)
+    rec = {"date": datetime.now(MSK).strftime("%Y-%m-%d"), "ts": _now_iso(),
+           "account_id": account_id, "gross": round(gross, 2),
+           "payout": payout, "net": net}
+    _write_jsonl("sessions.jsonl", rec)
     write_event(account_id, None, "session_finalized",
-                "gross=%.2f payout=%.2f net=%.2f" % (gross, payout, net))
-    return {"gross": gross, "payout": payout, "net": net}
-
+                f"gross={gross:.2f} payout={payout:.2f} net={net:.2f}")
+    return rec
