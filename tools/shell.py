@@ -686,14 +686,7 @@ class App:
             if not _web_ok:
                 events.append((1, "веб-сервер: не запущен", YELLOW))
 
-            if self._mechel_last:
-                p1, p2, _ = self._mechel_last
-                sp = p1 - p2
-                mag = abs(sp)
-                if mag >= SPREAD_THRESHOLD:
-                    events.append((2, f"Мечел: MTLR {p1:.2f} / MTLRP {p2:.2f} → {sp:+.2f} ₽", YELLOW))
-                else:
-                    events.append((0, f"Мечел: {sp:+.2f} ₽ (порог {SPREAD_THRESHOLD:.0f})", FG))
+            # Мечел теперь в spread_chart_ui.py
 
             try:
                 from tools import paper_ui as _pui

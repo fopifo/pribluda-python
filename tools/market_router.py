@@ -43,37 +43,50 @@ def get_spec(symbol):
 def _today_str():
     return datetime.now(MSK).strftime("%Y-%m-%d")
 
-def _trades_file(source=None):
+def _trades_files(source=None):
     src = source or get_active_source()
     prefix = "tbank_trades" if src == "tbank" else "pbsdk_trades"
-    return DATA / f"{prefix}_{_today_str()}.jsonl"
+    today_fp = DATA / f"{prefix}_{_today_str()}.jsonl"
+    files = sorted(DATA.glob(f"{prefix}_*.jsonl"))
+    if today_fp.exists():
+        others = [f for f in files if f != today_fp]
+        return [today_fp] + others[-1:]
+    return files[-2:]
 
 def _orderbook_file(source=None):
     src = source or get_active_source()
     prefix = "tbank_orderbook" if src == "tbank" else "orderbook"
-    return DATA / f"{prefix}_{_today_str()}.jsonl"
+    today_fp = DATA / f"{prefix}_{_today_str()}.jsonl"
+    if today_fp.exists():
+        return today_fp
+    files = sorted(DATA.glob(f"{prefix}_*.jsonl"))
+    return files[-1] if files else today_fp
 
 def get_recent_ticks(symbol, limit=300, max_lines=6000):
     sym = (symbol or "").upper()
-    fp = _trades_file()
-    if not sym or not fp.exists():
+    if not sym:
         return []
-    out = []
-    try:
-        with open(fp, "r", encoding="utf-8", errors="ignore") as fh:
-            lines = fh.readlines()[-max_lines:]
-        for line in lines:
-            if sym not in line:
-                continue
-            try:
-                d = json.loads(line)
-            except Exception:
-                continue
-            if (d.get("symbol") or "").upper() == sym:
-                out.append(d)
-    except Exception:
-        pass
-    return out[-limit:]
+    for fp in _trades_files():
+        if not fp.exists():
+            continue
+        out = []
+        try:
+            with open(fp, "r", encoding="utf-8", errors="ignore") as fh:
+                lines = fh.readlines()[-max_lines:]
+            for line in lines:
+                if sym not in line:
+                    continue
+                try:
+                    d = json.loads(line)
+                except Exception:
+                    continue
+                if (d.get("symbol") or "").upper() == sym:
+                    out.append(d)
+        except Exception:
+            pass
+        if out:
+            return out[-limit:]
+    return []
 
 def get_last_price(symbol):
     ticks = get_recent_ticks(symbol, limit=1, max_lines=4000)
