@@ -1,0 +1,345 @@
+# -*- coding: utf-8 -*-
+"""
+tools/spread_chart_ui.py — лёгкие живые графики парных спредов (Canvas) и алерты.
+Берёт тики строго из активного источника через market_router.
+"""
+import json
+import math
+import tkinter as tk
+from datetime import datetime
+from pathlib import Path
+from tkinter import messagebox, simpledialog, ttk
+
+from tools import market_router as mr
+
+BASE = Path(__file__).resolve().parent.parent
+DATA = BASE / "data"
+CFG = DATA / "spread_pairs.json"
+
+BG, BG2, BG3 = "#14161a", "#1c1f26", "#262b35"
+FG, MUTED, ACCENT = "#e6e8ec", "#8b92a0", "#4ea1ff"
+GREEN, RED, YELLOW = "#3fb950", "#f85149", "#d29922"
+FONT, FONT_B, FONT_MONO = ("Segoe UI", 9), ("Segoe UI", 9, "bold"), ("Consolas", 9)
+
+DEFAULT_PAIRS = [
+    {
+        "id": "ed_cal",
+        "name": "ED календарный (дальний/ближний %)",
+        "family": "ED",
+        "leg_a": "ED-6.27",
+        "leg_b": "ED-3.27",
+        "mode": "ratio_pct",
+        "entry_th": 0.40,
+        "exit_th": 0.0,
+        "alert": True,
+    },
+    {
+        "id": "mtlr_pair",
+        "name": "Мечел ао - ап (₽)",
+        "family": "",
+        "leg_a": "MTLR",
+        "leg_b": "MTLRP",
+        "mode": "diff_rub",
+        "entry_th": 3.00,
+        "exit_th": 0.0,
+        "alert": True,
+    },
+]
+
+_ALERT_STATE = {}
+
+def load_pairs():
+    if not CFG.exists():
+        save_pairs(DEFAULT_PAIRS)
+        return json.loads(json.dumps(DEFAULT_PAIRS))
+    try:
+        j = json.loads(CFG.read_text(encoding="utf-8"))
+        return j.get("pairs") or json.loads(json.dumps(DEFAULT_PAIRS))
+    except Exception:
+        return json.loads(json.dumps(DEFAULT_PAIRS))
+
+def save_pairs(pairs):
+    DATA.mkdir(exist_ok=True)
+    CFG.write_text(json.dumps({"pairs": pairs}, ensure_ascii=False, indent=2), encoding="utf-8")
+
+def _resolve_legs(pair):
+    fam = (pair.get("family") or "").strip()
+    if fam:
+        fp = DATA / "futures_families.json"
+        if fp.exists():
+            try:
+                fcfg = (json.loads(fp.read_text(encoding="utf-8")).get("families") or {}).get(fam) or {}
+                if fcfg.get("next") and fcfg.get("current"):
+                    return fcfg["next"].upper(), fcfg["current"].upper()
+            except Exception:
+                pass
+    return (pair.get("leg_a") or "").upper(), (pair.get("leg_b") or "").upper()
+
+def _calc_val(pa, pb, mode):
+    if not pa or not pb or pb <= 0:
+        return None
+    if mode == "ratio_pct":
+        return (pa / pb - 1.0) * 100.0
+    return pa - pb
+def compute_pair_series(pair, max_points=180):
+    la, lb = _resolve_legs(pair)
+    mode = pair.get("mode", "diff_rub")
+    ta = mr.get_recent_ticks(la, limit=max_points * 3, max_lines=5000)
+    tb = mr.get_recent_ticks(lb, limit=max_points * 3, max_lines=5000)
+    merged = []
+    for t in ta:
+        merged.append((int(t.get("timestamp") or 0), "A", float(t.get("price") or 0)))
+    for t in tb:
+        merged.append((int(t.get("timestamp") or 0), "B", float(t.get("price") or 0)))
+    merged.sort(key=lambda x: x[0])
+
+    pa = pb = None
+    series = []
+    for ts, side, px in merged:
+        if px <= 0:
+            continue
+        if side == "A":
+            pa = px
+        else:
+            pb = px
+        if pa is not None and pb is not None:
+            v = _calc_val(pa, pb, mode)
+            if v is not None:
+                series.append((ts, v, pa, pb))
+    if not series:
+        pa2 = mr.get_last_price(la)
+        pb2 = mr.get_last_price(lb)
+        v2 = _calc_val(pa2, pb2, mode)
+        if v2 is not None:
+            series.append((0, v2, pa2, pb2))
+    return la, lb, series[-max_points:]
+
+def infobar_spread_events(events):
+    try:
+        for p in load_pairs():
+            if not p.get("alert", True):
+                continue
+            la, lb = _resolve_legs(p)
+            pa = mr.get_last_price(la)
+            pb = mr.get_last_price(lb)
+            val = _calc_val(pa, pb, p.get("mode", "diff_rub"))
+            if val is None:
+                continue
+            th = abs(float(p.get("entry_th") or 0))
+            unit = "%" if p.get("mode") == "ratio_pct" else " ₽"
+            pid = p.get("id") or f"{la}_{lb}"
+            if th > 0 and abs(val) >= th:
+                side_txt = "ВЫШЕ +" if val > 0 else "НИЖЕ -"
+                events.append((2, f"АЛЕРТ {la}/{lb}: {val:+.3f}{unit} ({side_txt}{th:.2f}{unit})", YELLOW))
+                if not _ALERT_STATE.get(pid):
+                    _ALERT_STATE[pid] = True
+                    try:
+                        import winsound
+                        winsound.Beep(950, 220)
+                    except Exception:
+                        pass
+            else:
+                _ALERT_STATE[pid] = False
+                events.append((0, f"{la}/{lb}: {val:+.3f}{unit}", FG))
+    except Exception:
+        pass
+
+def build_charts_tab(app):
+    f = ttk.Frame(app.nb)
+    top = tk.Frame(f, bg=BG)
+    top.pack(fill="x", padx=6, pady=(6, 2))
+
+    tk.Label(top, text="Пара:", bg=BG, fg=MUTED, font=FONT).pack(side="left", padx=(2, 4))
+    app.chart_pair_var = tk.StringVar()
+    app.chart_pair_cb = ttk.Combobox(top, textvariable=app.chart_pair_var, state="readonly", width=34, font=FONT)
+    app.chart_pair_cb.pack(side="left", padx=(0, 8))
+    app.chart_pair_cb.bind(chr(60) * 2 + "ComboboxSelected" + chr(62) * 2, lambda e: refresh_charts_tab(app))
+
+    app.chart_bb_var = tk.BooleanVar(value=True)
+    tk.Checkbutton(top, text="Боллинджер (20, 2)", variable=app.chart_bb_var,
+                   command=lambda: refresh_charts_tab(app), bg=BG, fg=FG, selectcolor=BG3,
+                   activebackground=BG, activeforeground=FG, font=FONT).pack(side="left", padx=6)
+
+    tk.Button(top, text="➕ Добавить пару", command=lambda: _add_pair(app),
+              bg="#254e2b", fg="white", relief="flat", font=FONT, padx=8, pady=2).pack(side="right", padx=2)
+    tk.Button(top, text="⚙ Пороги / Алерт", command=lambda: _edit_pair(app),
+              bg=BG3, fg=FG, relief="flat", font=FONT, padx=8, pady=2).pack(side="right", padx=2)
+    tk.Button(top, text="⟳", command=lambda: refresh_charts_tab(app),
+              bg=BG3, fg=FG, relief="flat", font=FONT, padx=8, pady=2).pack(side="right", padx=2)
+
+    app.chart_info_lbl = tk.Label(f, text="—", bg=BG, fg=ACCENT, font=FONT_MONO, anchor="w")
+    app.chart_info_lbl.pack(fill="x", padx=6, pady=(2, 2))
+
+    cv = tk.Canvas(f, bg=BG2, highlightthickness=0, height=340)
+    cv.pack(fill="both", expand=True, padx=6, pady=(2, 6))
+    cv.bind(chr(60) + "Configure" + chr(62), lambda e: refresh_charts_tab(app))
+    app.chart_canvas = cv
+
+    refresh_charts_tab(app)
+    _chart_loop(app)
+    return f
+def _chart_loop(app):
+    try:
+        if hasattr(app, "tab_charts") and app.nb.index("current") == app.nb.index(app.tab_charts):
+            refresh_charts_tab(app)
+    except Exception:
+        pass
+    app.root.after(2500, lambda: _chart_loop(app))
+
+def _selected_pair(app):
+    pairs = load_pairs()
+    if not pairs:
+        return None
+    val = app.chart_pair_var.get() if hasattr(app, "chart_pair_var") else ""
+    for p in pairs:
+        if p.get("name") == val or p.get("id") == val:
+            return p
+    return pairs[0]
+
+def _add_pair(app):
+    la = simpledialog.askstring("Новая пара", "Нога A (например, SBER или ED-6.27):", parent=app.root)
+    if not la:
+        return
+    lb = simpledialog.askstring("Новая пара", "Нога B (например, SBERP или ED-3.27):", parent=app.root)
+    if not lb:
+        return
+    mode_ans = simpledialog.askstring("Режим спреда", "Формула: % (проценты) или R (рубли):", initialvalue="R", parent=app.root)
+    mode = "ratio_pct" if (mode_ans or "").strip() == "%" else "diff_rub"
+    th = simpledialog.askfloat("Порог входа", "Порог алерта/входа (например 0.4 или 3.0):", initialvalue=1.0, minvalue=0.0001, parent=app.root)
+    if th is None:
+        return
+    pairs = load_pairs()
+    la, lb = la.strip().upper(), lb.strip().upper()
+    pid = f"{la}_{lb}".lower()
+    unit = "%" if mode == "ratio_pct" else "₽"
+    pairs.append({
+        "id": pid, "name": f"{la} / {lb} ({unit})", "family": "",
+        "leg_a": la, "leg_b": lb, "mode": mode,
+        "entry_th": float(th), "exit_th": 0.0, "alert": True,
+    })
+    save_pairs(pairs)
+    app.chart_pair_var.set(f"{la} / {lb} ({unit})")
+    refresh_charts_tab(app)
+
+def _edit_pair(app):
+    cur = _selected_pair(app)
+    if not cur:
+        return
+    th = simpledialog.askfloat("Порог входа", f"Новый порог входа для {cur.get('name')}:", initialvalue=float(cur.get("entry_th") or 0.4), minvalue=0.0001, parent=app.root)
+    if th is None:
+        return
+    ex = simpledialog.askfloat("Уровень выхода", "Уровень фиксации (обычно 0.0):", initialvalue=float(cur.get("exit_th") or 0.0), parent=app.root)
+    if ex is None:
+        return
+    al = messagebox.askyesno("Алерты", "Включить звуковой и визуальный алерт в инфополосу?", parent=app.root)
+    pairs = load_pairs()
+    for p in pairs:
+        if p.get("id") == cur.get("id"):
+            p["entry_th"] = float(th)
+            p["exit_th"] = float(ex)
+            p["alert"] = bool(al)
+    save_pairs(pairs)
+    refresh_charts_tab(app)
+
+def refresh_charts_tab(app):
+    cv = getattr(app, "chart_canvas", None)
+    if cv is None:
+        return
+    pairs = load_pairs()
+    if hasattr(app, "chart_pair_cb"):
+        names = [p.get("name") for p in pairs]
+        app.chart_pair_cb["values"] = names
+        if app.chart_pair_var.get() not in names and names:
+            app.chart_pair_var.set(names[0])
+
+    pair = _selected_pair(app)
+    cv.delete("all")
+    w = max(cv.winfo_width(), 500)
+    h = max(cv.winfo_height(), 300)
+    if not pair:
+        return
+
+    la, lb, series = compute_pair_series(pair, max_points=180)
+    mode = pair.get("mode", "diff_rub")
+    unit = "%" if mode == "ratio_pct" else " ₽"
+    th = abs(float(pair.get("entry_th") or 0))
+    ex = float(pair.get("exit_th") or 0)
+    src = mr.get_active_source()
+
+    if not series:
+        if hasattr(app, "chart_info_lbl"):
+            app.chart_info_lbl.config(text=f"Источник: {src} | Пара {la}/{lb} | Нет сделок в ленте за сегодня")
+        cv.create_text(w // 2, h // 2, text=f"Ожидание тиков по {la} и {lb} из источника {src}...", fill=MUTED, font=FONT)
+        return
+
+    vals = [x[1] for x in series]
+    last_ts, last_v, last_pa, last_pb = series[-1]
+    if hasattr(app, "chart_info_lbl"):
+        app.chart_info_lbl.config(
+            text=f"Источник: {src} | {la}={last_pa}  {lb}={last_pb} | Спред: {last_v:+.4f}{unit} | Вход: ±{th:.2f}{unit} | Выход: {ex:+.2f}{unit}")
+
+    # Полосы Боллинджера (период 20, множитель 2)
+    bb_up, bb_mid, bb_dn = [], [], []
+    use_bb = bool(app.chart_bb_var.get()) if hasattr(app, "chart_bb_var") else True
+    if use_bb and len(vals) >= 5:
+        for i in range(len(vals)):
+            win = vals[max(0, i - 19):i + 1]
+            m = sum(win) / len(win)
+            var = sum((x - m) ** 2 for x in win) / len(win)
+            sd = math.sqrt(var)
+            bb_mid.append(m)
+            bb_up.append(m + 2.0 * sd)
+            bb_dn.append(m - 2.0 * sd)
+
+    all_y = list(vals) + [th, -th, ex] + bb_up + bb_dn
+    y_min, y_max = min(all_y), max(all_y)
+    pad = max((y_max - y_min) * 0.12, 0.01)
+    y_min -= pad
+    y_max += pad
+
+    left, right, top_m, bot_m = 64, w - 20, 20, h - 26
+    plot_w = max(right - left, 50)
+    plot_h = max(bot_m - top_m, 50)
+
+    def _to_y(v):
+        return bot_m - (v - y_min) / (y_max - y_min) * plot_h
+
+    def _to_x(idx):
+        if len(vals) == 1:
+            return left + plot_w / 2
+        return left + idx / (len(vals) - 1) * plot_w
+
+    # Сетка и уровни
+    for lvl, col, dash, lbl in [
+        (th, RED, (4, 4), f"+{th:.2f}{unit}"),
+        (-th, GREEN, (4, 4), f"-{th:.2f}{unit}"),
+        (ex, ACCENT, (2, 4), f"Выход {ex:.2f}{unit}"),
+    ]:
+        yy = _to_y(lvl)
+        cv.create_line(left, yy, right, yy, fill=col, dash=dash, width=1)
+        cv.create_text(left - 6, yy, text=lbl, fill=col, anchor="e", font=("Consolas", 8))
+
+    if use_bb and len(bb_up) == len(vals) and len(vals) >= 2:
+        pts_u, pts_m, pts_d = [], [], []
+        for i in range(len(vals)):
+            xx = _to_x(i)
+            pts_u.extend([xx, _to_y(bb_up[i])])
+            pts_m.extend([xx, _to_y(bb_mid[i])])
+            pts_d.extend([xx, _to_y(bb_dn[i])])
+        cv.create_line(*pts_u, fill="#3b5998", width=1)
+        cv.create_line(*pts_m, fill=MUTED, dash=(2, 2), width=1)
+        cv.create_line(*pts_d, fill="#3b5998", width=1)
+
+    if len(vals) >= 2:
+        pts = []
+        for i, v in enumerate(vals):
+            pts.extend([_to_x(i), _to_y(v)])
+        cv.create_line(*pts, fill="#ffffff", width=2)
+    else:
+        cx, cy = _to_x(0), _to_y(vals[0])
+        cv.create_oval(cx - 4, cy - 4, cx + 4, cy + 4, fill="#ffffff", outline="")
+
+    # Подпись последнего значения справа
+    ly = _to_y(last_v)
+    lcol = RED if last_v >= th else (GREEN if last_v <= -th else YELLOW)
+    cv.create_text(right - 4, ly - 10, text=f"{last_v:+.4f}{unit}", fill=lcol, anchor="e", font=("Consolas", 9, "bold"))

@@ -31,7 +31,7 @@ PROTECT_NAMES = {
     "commissions_stocks.json",
     "commissions_futures.json",
     "commissions_meta.json",
-    "trading_settings.json",
+    "trading_settings.json", "spread_pairs.json",
 }
 PROTECT_PREFIX = ("positions_", "funding_", "entities_", "stats_", "history_")
 

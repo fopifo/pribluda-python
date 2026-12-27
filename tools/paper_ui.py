@@ -7,6 +7,7 @@ from pathlib import Path
 from tkinter import messagebox, simpledialog, ttk
 
 from tools import paper_engine as pe
+from tools import spread_chart_ui as scu
 
 BASE = Path(__file__).resolve().parent.parent
 BG, BG2, BG3 = "#14161a", "#1c1f26", "#262b35"
@@ -29,6 +30,8 @@ def infobar_dd_events(events):
                 events.append((2, f"ВНИМАНИЕ {nm}: просадка {dd:.2f}% / {lim:.0f}%", YELLOW))
     except Exception:
         pass
+
+    scu.infobar_spread_events(events)
 
 def build_pult_robots(app, parent):
     rbar = tk.Frame(parent, bg=BG)
@@ -171,6 +174,8 @@ def build_trade_tab(app):
     app.trade_acc_cb.bind(chr(60)*2 + "ComboboxSelected" + chr(62)*2, lambda e: refresh_trade_tab(app))
     app.trade_summary_lbl = tk.Label(top, text="—", bg=BG, fg=FG, font=FONT_B, anchor="w")
     app.trade_summary_lbl.pack(side="left", padx=2)
+    tk.Button(top, text="💰 Депозит / Сброс", command=lambda: _edit_deposit(app),
+              bg=BG3, fg=FG, relief="flat", font=FONT, padx=8, pady=3).pack(side="right", padx=2)
     tk.Button(top, text="➕ Новый счёт", command=lambda: _new_account(app),
               bg="#254e2b", fg="white", relief="flat", font=FONT, padx=8, pady=3).pack(side="right", padx=2)
     tk.Button(top, text="Зафиксировать сессию (итог)", command=lambda: _finalize(app),
@@ -241,6 +246,8 @@ def build_trade_tab(app):
     refresh_trade_tab(app)
     _loop(app)
     bind_robots_dblclick(app)
+    app.tab_charts = scu.build_charts_tab(app)
+    app.nb.add(app.tab_charts, text='Графики')
     return f
 def _loop(app):
     try:
@@ -255,6 +262,35 @@ def _selected_acc_id(app):
     if not val or val == "Все счета":
         return None
     return val.split(" ")[0].strip()
+
+def _edit_deposit(app):
+    aid = _selected_acc_id(app) or "acc_main"
+    acc = pe.get_account(aid)
+    if not acc:
+        return
+    cur = float(acc.get("capital") or 35000.0)
+    val = simpledialog.askfloat(
+        "Депозит счёта",
+        f"Счёт {acc.get('name')} ({aid}). Новый депозит (₽):",
+        initialvalue=cur, minvalue=100.0, parent=app.root
+    )
+    if val is None:
+        return
+    st = pe.load_settings()
+    for a in st.get("accounts", []):
+        if a["id"] == aid:
+            a["capital"] = round(float(val), 2)
+            a["peak_capital"] = round(float(val), 2)
+            a["status"] = "active"
+            a["stop_until"] = None
+    for r in st.get("robots", []):
+        if r.get("account_id") == aid:
+            r["realized_pnl"] = 0.0
+            r["position"] = None
+    pe.save_settings(st)
+    pe.write_event(aid, None, "deposit_reset", f"new_capital={val}")
+    refresh_trade_tab(app)
+    refresh_pult_robots(app)
 
 def _new_account(app):
     name = simpledialog.askstring("Новый счёт", "Название счёта (например, ED спред):", parent=app.root)
