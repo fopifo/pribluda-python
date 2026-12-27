@@ -187,6 +187,47 @@ def stop_robot(robot_id):
     return False, "не найден"
 
 
+def update_robot_params(robot_id, new_params, new_name=None):
+    s = load_settings()
+    for r in s["robots"]:
+        if r["id"] == robot_id:
+            if new_name and str(new_name).strip():
+                r["name"] = str(new_name).strip()
+            p_cur = r.setdefault("params", {})
+            p_cur.update(new_params or {})
+            r["updated_at"] = datetime.now(MSK).isoformat(timespec="seconds")
+            save_settings(s)
+            write_event(r.get("account_id"), robot_id, "params_updated", str(new_params))
+            return True, None
+    return False, "не найден"
+
+
+def delete_robot(robot_id, force=False):
+    s = load_settings()
+    r = next((x for x in s["robots"] if x.get("id") == robot_id), None)
+    if not r:
+        return False, "не найден"
+    has_pos = bool((r.get("position") or {}).get("qty")) or bool(r.get("legs"))
+    if has_pos and not force:
+        return False, "has_position"
+    if has_pos and force:
+        if r.get("legs"):
+            from tools import pair_spread_runner as psr
+            psr._close_both_legs(s, r, "delete_robot")
+            s = load_settings()
+        else:
+            close_position(robot_id, reason="delete_robot")
+            s = load_settings()
+    cancel_robot_orders(robot_id)
+    s = load_settings()
+    acc_id = r.get("account_id")
+    rname = r.get("name")
+    s["robots"] = [x for x in s["robots"] if x.get("id") != robot_id]
+    save_settings(s)
+    write_event(acc_id, robot_id, "robot_deleted", f"deleted {rname}")
+    return True, None
+
+
 def toggle_robot_side(robot_id):
     s = load_settings()
     for r in s["robots"]:

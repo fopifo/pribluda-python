@@ -145,20 +145,26 @@ def infobar_spread_events(events):
         pass
 
 def build_charts_tab(app):
+    from tools import mini_dom_ui as mdom
     f = ttk.Frame(app.nb)
     top = tk.Frame(f, bg=BG)
     top.pack(fill="x", padx=6, pady=(6, 2))
 
     tk.Label(top, text="Пара:", bg=BG, fg=MUTED, font=FONT).pack(side="left", padx=(2, 4))
     app.chart_pair_var = tk.StringVar()
-    app.chart_pair_cb = ttk.Combobox(top, textvariable=app.chart_pair_var, state="readonly", width=34, font=FONT)
+    app.chart_pair_cb = ttk.Combobox(top, textvariable=app.chart_pair_var, state="readonly", width=32, font=FONT)
     app.chart_pair_cb.pack(side="left", padx=(0, 8))
     app.chart_pair_cb.bind(chr(60) * 2 + "ComboboxSelected" + chr(62) * 2, lambda e: refresh_charts_tab(app))
 
     app.chart_bb_var = tk.BooleanVar(value=True)
-    tk.Checkbutton(top, text="Боллинджер (20, 2)", variable=app.chart_bb_var,
+    tk.Checkbutton(top, text="Боллинджер", variable=app.chart_bb_var,
                    command=lambda: refresh_charts_tab(app), bg=BG, fg=FG, selectcolor=BG3,
-                   activebackground=BG, activeforeground=FG, font=FONT).pack(side="left", padx=6)
+                   activebackground=BG, activeforeground=FG, font=FONT).pack(side="left", padx=4)
+
+    app.chart_dom_var = tk.BooleanVar(value=True)
+    tk.Checkbutton(top, text="Привод", variable=app.chart_dom_var,
+                   command=lambda: _toggle_dom(app), bg=BG, fg=FG, selectcolor=BG3,
+                   activebackground=BG, activeforeground=FG, font=FONT).pack(side="left", padx=4)
 
     tk.Button(top, text="🤖 Создать парного робота", command=lambda: _create_pair_robot(app),
               bg="#1f4e78", fg="white", relief="flat", font=FONT, padx=8, pady=2).pack(side="right", padx=2)
@@ -167,27 +173,49 @@ def build_charts_tab(app):
     tk.Button(top, text="⚙ Пороги / Алерт", command=lambda: _edit_pair(app),
               bg=BG3, fg=FG, relief="flat", font=FONT, padx=8, pady=2).pack(side="right", padx=2)
     tk.Button(top, text="⟳", command=lambda: refresh_charts_tab(app),
-              bg=BG3, fg=FG, relief="flat", font=FONT, padx=8, pady=2).pack(side="right", padx=2)
+              bg=BG3, fg=FG, relief="flat", font=FONT, padx=6, pady=2).pack(side="right", padx=2)
 
     app.chart_info_lbl = tk.Label(f, text="—", bg=BG, fg=ACCENT, font=FONT_MONO, anchor="w")
     app.chart_info_lbl.pack(fill="x", padx=6, pady=(2, 2))
 
-    cv = tk.Canvas(f, bg=BG2, highlightthickness=0, height=340)
-    cv.pack(fill="both", expand=True, padx=6, pady=(2, 6))
+    body = tk.Frame(f, bg=BG)
+    body.pack(fill="both", expand=True, padx=6, pady=(2, 6))
+
+    cv = tk.Canvas(body, bg=BG2, highlightthickness=0, height=340)
+    cv.pack(side="left", fill="both", expand=True)
     cv.bind(chr(60) + "Configure" + chr(62), lambda e: refresh_charts_tab(app))
+    cv.bind(chr(60) + "Motion" + chr(62), lambda e: _on_chart_hover(app, e))
+    cv.bind(chr(60) + "ButtonPress-1" + chr(62), lambda e: _on_chart_press(app, e))
+    cv.bind(chr(60) + "B1-Motion" + chr(62), lambda e: _on_chart_drag(app, e))
+    cv.bind(chr(60) + "ButtonRelease-1" + chr(62), lambda e: _on_chart_release(app, e))
     app.chart_canvas = cv
+    app._chart_drag_state = {"active": None, "y_min": -1.0, "y_max": 1.0, "top_m": 20, "bot_m": 300, "lines": {}}
+
+    dom_box = mdom.build_mini_dom(app, body)
+    dom_box.pack(side="right", fill="y", padx=(6, 0))
 
     refresh_charts_tab(app)
     _chart_loop(app)
     return f
+
+def _toggle_dom(app):
+    box = getattr(app, "dom_frame", None)
+    if box is None:
+        return
+    if app.chart_dom_var.get():
+        box.pack(side="right", fill="y", padx=(6, 0))
+        refresh_charts_tab(app)
+    else:
+        box.pack_forget()
+
 def _chart_loop(app):
     try:
         if hasattr(app, "tab_charts") and app.nb.index("current") == app.nb.index(app.tab_charts):
-            refresh_charts_tab(app)
+            if not (getattr(app, "_chart_drag_state", {}) or {}).get("active"):
+                refresh_charts_tab(app)
     except Exception:
         pass
-    app.root.after(2500, lambda: _chart_loop(app))
-
+    app.root.after(2000, lambda: _chart_loop(app))
 def _selected_pair(app):
     pairs = load_pairs()
     if not pairs:
@@ -197,6 +225,82 @@ def _selected_pair(app):
         if p.get("name") == val or p.get("id") == val:
             return p
     return pairs[0]
+
+def _y_to_val(st, y):
+    top_m, bot_m = st["top_m"], st["bot_m"]
+    plot_h = max(bot_m - top_m, 20)
+    ratio = (bot_m - y) / plot_h
+    return st["y_min"] + ratio * (st["y_max"] - st["y_min"])
+
+def _on_chart_hover(app, event):
+    st = getattr(app, "_chart_drag_state", None)
+    cv = getattr(app, "chart_canvas", None)
+    if not st or not cv or st.get("active"):
+        return
+    near = any(abs(event.y - py) <= 6 for py in (st.get("lines") or {}).values())
+    cv.config(cursor="sb_v_double_arrow" if near else "")
+
+def _on_chart_press(app, event):
+    st = getattr(app, "_chart_drag_state", None)
+    if not st:
+        return
+    for kind, py in (st.get("lines") or {}).items():
+        if abs(event.y - py) <= 7:
+            st["active"] = kind
+            return
+
+def _on_chart_drag(app, event):
+    st = getattr(app, "_chart_drag_state", None)
+    if not st or not st.get("active"):
+        return
+    pair = _selected_pair(app)
+    if not pair:
+        return
+    val = _y_to_val(st, event.y)
+    kind = st["active"]
+    if kind in ("entry_pos", "entry_neg"):
+        pair["entry_th"] = round(max(0.001, abs(val)), 4)
+    elif kind == "exit":
+        pair["exit_th"] = round(val, 4)
+    _draw_chart_only(app, pair)
+
+def _on_chart_release(app, event):
+    st = getattr(app, "_chart_drag_state", None)
+    if not st or not st.get("active"):
+        return
+    kind = st["active"]
+    st["active"] = None
+    pair = _selected_pair(app)
+    if not pair:
+        return
+    val = _y_to_val(st, event.y)
+    pairs = load_pairs()
+    new_th = round(max(0.001, abs(val)), 4) if kind in ("entry_pos", "entry_neg") else float(pair.get("entry_th") or 0.4)
+    new_ex = round(val, 4) if kind == "exit" else float(pair.get("exit_th") or 0.0)
+    for p in pairs:
+        if p.get("id") == pair.get("id"):
+            p["entry_th"] = new_th
+            p["exit_th"] = new_ex
+    save_pairs(pairs)
+    # Синхронизируем уровни с запущенным парным роботом этой пары, если он есть
+    from tools import paper_engine as pe
+    la, lb = _resolve_legs(pair)
+    s_cfg = pe.load_settings()
+    changed_bot = False
+    for r in s_cfg.get("robots") or []:
+        if r.get("strategy") == "pair_spread" and (r.get("ticker") or "").upper() == f"{la}/{lb}":
+            rp = r.setdefault("params", {})
+            lvs = sorted([abs(float(x)) for x in (rp.get("levels") or [new_th])])
+            if len(lvs) >= 2 and lvs[-1] > 0:
+                scale = new_th / lvs[-1]
+                rp["levels"] = [round(x * scale, 4) for x in lvs[:-1]] + [new_th]
+            else:
+                rp["levels"] = [new_th]
+            rp["exit_th"] = new_ex
+            changed_bot = True
+    if changed_bot:
+        pe.save_settings(s_cfg)
+    refresh_charts_tab(app)
 
 def _create_pair_robot(app):
     from tools import paper_engine as pe
@@ -233,7 +337,7 @@ def _create_pair_robot(app):
     }
     ok, res = pe.create_robot(f"Спред {la}/{lb}", "pair_spread", f"{la}/{lb}", account_id=aid.strip(), params=params, side="buy")
     if ok:
-        messagebox.showinfo("Готово", f"Создан робот {res} ({la}/{lb}) на счёте {aid}. Запусти его двойным кликом на вкладке «Роботы».")
+        messagebox.showinfo("Готово", f"Создан робот {res} ({la}/{lb}) на счёте {aid}. Запусти его двойным кликом или ПКМ на вкладке «Роботы».")
     else:
         messagebox.showerror("Ошибка", str(res))
 
@@ -281,24 +385,30 @@ def _edit_pair(app):
             p["alert"] = bool(al)
     save_pairs(pairs)
     refresh_charts_tab(app)
-
 def refresh_charts_tab(app):
-    cv = getattr(app, "chart_canvas", None)
-    if cv is None:
-        return
     pairs = load_pairs()
     if hasattr(app, "chart_pair_cb"):
         names = [p.get("name") for p in pairs]
         app.chart_pair_cb["values"] = names
         if app.chart_pair_var.get() not in names and names:
             app.chart_pair_var.set(names[0])
-
     pair = _selected_pair(app)
-    cv.delete("all")
-    w = max(cv.winfo_width(), 500)
-    h = max(cv.winfo_height(), 300)
-    if not pair:
+    if pair:
+        _draw_chart_only(app, pair)
+    if hasattr(app, "chart_dom_var") and app.chart_dom_var.get():
+        try:
+            from tools import mini_dom_ui as mdom
+            mdom.refresh_mini_dom(app)
+        except Exception:
+            pass
+
+def _draw_chart_only(app, pair):
+    cv = getattr(app, "chart_canvas", None)
+    if cv is None or not pair:
         return
+    cv.delete("all")
+    w = max(cv.winfo_width(), 460)
+    h = max(cv.winfo_height(), 280)
 
     la, lb, series = compute_pair_series(pair, max_points=180)
     mode = pair.get("mode", "diff_rub")
@@ -309,32 +419,30 @@ def refresh_charts_tab(app):
 
     if not series:
         if hasattr(app, "chart_info_lbl"):
-            app.chart_info_lbl.config(text=f"Источник: {src} | Пара {la}/{lb} | Нет сделок в ленте за сегодня")
-        cv.create_text(w // 2, h // 2, text=f"Ожидание тиков по {la} и {lb} из источника {src}...", fill=MUTED, font=FONT)
+            app.chart_info_lbl.config(text=f"Источник: {src} | Пара {la}/{lb} | Нет сделок в ленте")
+        cv.create_text(w // 2, h // 2, text=f"Ожидание тиков по {la} и {lb} ({src})...", fill=MUTED, font=FONT)
         return
 
     vals = [x[1] for x in series]
     last_ts, last_v, last_pa, last_pb = series[-1]
     if hasattr(app, "chart_info_lbl"):
         app.chart_info_lbl.config(
-            text=f"Источник: {src} | {la}={last_pa}  {lb}={last_pb} | Спред: {last_v:+.4f}{unit} | Вход: ±{th:.2f}{unit} | Выход: {ex:+.2f}{unit}")
+            text=f"{src} | {la}={last_pa}  {lb}={last_pb} | Спред: {last_v:+.4f}{unit} | Вход: ±{th:.2f}{unit} | Выход: {ex:+.2f}{unit} (линии можно тянуть мышкой)")
 
-    # Полосы Боллинджера (период 20, множитель 2)
     bb_up, bb_mid, bb_dn = [], [], []
     use_bb = bool(app.chart_bb_var.get()) if hasattr(app, "chart_bb_var") else True
     if use_bb and len(vals) >= 5:
         for i in range(len(vals)):
             win = vals[max(0, i - 19):i + 1]
             m = sum(win) / len(win)
-            var = sum((x - m) ** 2 for x in win) / len(win)
-            sd = math.sqrt(var)
+            sd = math.sqrt(sum((x - m) ** 2 for x in win) / len(win))
             bb_mid.append(m)
             bb_up.append(m + 2.0 * sd)
             bb_dn.append(m - 2.0 * sd)
 
     all_y = list(vals) + [th, -th, ex] + bb_up + bb_dn
     y_min, y_max = min(all_y), max(all_y)
-    pad = max((y_max - y_min) * 0.12, 0.01)
+    pad = max((y_max - y_min) * 0.14, 0.01)
     y_min -= pad
     y_max += pad
 
@@ -346,19 +454,25 @@ def refresh_charts_tab(app):
         return bot_m - (v - y_min) / (y_max - y_min) * plot_h
 
     def _to_x(idx):
-        if len(vals) == 1:
-            return left + plot_w / 2
-        return left + idx / (len(vals) - 1) * plot_w
+        return (left + plot_w / 2) if len(vals) == 1 else (left + idx / (len(vals) - 1) * plot_w)
 
-    # Сетка и уровни
+    st = getattr(app, "_chart_drag_state", None)
+    if st is not None:
+        st["y_min"], st["y_max"], st["top_m"], st["bot_m"] = y_min, y_max, top_m, bot_m
+        st["lines"] = {
+            "entry_pos": _to_y(th),
+            "entry_neg": _to_y(-th),
+            "exit": _to_y(ex),
+        }
+
     for lvl, col, dash, lbl in [
         (th, RED, (4, 4), f"+{th:.2f}{unit}"),
         (-th, GREEN, (4, 4), f"-{th:.2f}{unit}"),
         (ex, ACCENT, (2, 4), f"Выход {ex:.2f}{unit}"),
     ]:
         yy = _to_y(lvl)
-        cv.create_line(left, yy, right, yy, fill=col, dash=dash, width=1)
-        cv.create_text(left - 6, yy, text=lbl, fill=col, anchor="e", font=("Consolas", 8))
+        cv.create_line(left, yy, right, yy, fill=col, dash=dash, width=2)
+        cv.create_text(left - 6, yy, text=lbl, fill=col, anchor="e", font=("Consolas", 8, "bold"))
 
     if use_bb and len(bb_up) == len(vals) and len(vals) >= 2:
         pts_u, pts_m, pts_d = [], [], []
@@ -380,7 +494,6 @@ def refresh_charts_tab(app):
         cx, cy = _to_x(0), _to_y(vals[0])
         cv.create_oval(cx - 4, cy - 4, cx + 4, cy + 4, fill="#ffffff", outline="")
 
-    # Подпись последнего значения справа
     ly = _to_y(last_v)
     lcol = RED if last_v >= th else (GREEN if last_v <= -th else YELLOW)
     cv.create_text(right - 4, ly - 10, text=f"{last_v:+.4f}{unit}", fill=lcol, anchor="e", font=("Consolas", 9, "bold"))

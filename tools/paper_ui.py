@@ -251,6 +251,8 @@ def build_trade_tab(app):
     _loop(app)
     _pair_tick(app)
     bind_robots_dblclick(app)
+    from tools import robot_manage_ui as rmu
+    rmu.bind_all_context_menus(app)
     app.tab_charts = scu.build_charts_tab(app)
     app.nb.add(app.tab_charts, text='Графики')
     return f
