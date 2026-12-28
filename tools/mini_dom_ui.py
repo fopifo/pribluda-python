@@ -243,13 +243,17 @@ def refresh_mini_dom(app):
     bid_map = {int(round(float(p) / step)): int(v) for p, v in (bp.get("bids") or [])}
 
     lim_buy, lim_sell = {}, {}
+    q_buy, q_sell = {}, {}
     for od in pe.load_settings().get("open_orders") or []:
         if od.get("status") == "open" and (od.get("symbol") or "").upper() == sym:
             k = int(round(float(od.get("price") or 0) / step))
+            qa = int(od.get("queue_ahead") or 0)
             if od.get("side") == "buy":
                 lim_buy[k] = lim_buy.get(k, 0) + int(od.get("qty") or 0)
+                q_buy[k] = max(q_buy.get(k, 0), qa)
             else:
                 lim_sell[k] = lim_sell.get(k, 0) + int(od.get("qty") or 0)
+                q_sell[k] = max(q_sell.get(k, 0), qa)
 
     # Строим сплошную шкалу на 18 шагов вокруг середины стакана
     n_rows = 18
@@ -294,11 +298,13 @@ def refresh_mini_dom(app):
         lb_q = lim_buy.get(idx, 0)
         ls_q = lim_sell.get(idx, 0)
         if lb_q:
-            cv.create_rectangle(ticks_x_end + 58, y1 + 1, w - 42, y2 - 1, fill="#1f4e78", outline=GREEN, width=1)
-            cv.create_text((ticks_x_end + 58 + w - 42) // 2, (y1 + y2) // 2, text=f"BUY {lb_q}", fill="white", font=("Consolas", 8, "bold"))
+            qb_txt = f" | оч:{q_buy.get(idx, 0)}" if q_buy.get(idx, 0) > 0 else " | 1-й"
+            cv.create_rectangle(ticks_x_end + 54, y1 + 1, w - 38, y2 - 1, fill="#1f4e78", outline=GREEN, width=1)
+            cv.create_text((ticks_x_end + 54 + w - 38) // 2, (y1 + y2) // 2, text=f"BUY {lb_q}{qb_txt}", fill="white", font=("Consolas", 8, "bold"))
         if ls_q:
-            cv.create_rectangle(ticks_x_end + 58, y1 + 1, w - 42, y2 - 1, fill="#5a2a2a", outline=RED, width=1)
-            cv.create_text((ticks_x_end + 58 + w - 42) // 2, (y1 + y2) // 2, text=f"SELL {ls_q}", fill="white", font=("Consolas", 8, "bold"))
+            qs_txt = f" | оч:{q_sell.get(idx, 0)}" if q_sell.get(idx, 0) > 0 else " | 1-й"
+            cv.create_rectangle(ticks_x_end + 54, y1 + 1, w - 38, y2 - 1, fill="#5a2a2a", outline=RED, width=1)
+            cv.create_text((ticks_x_end + 54 + w - 38) // 2, (y1 + y2) // 2, text=f"SELL {ls_q}{qs_txt}", fill="white", font=("Consolas", 8, "bold"))
 
     # Левая колонка: кружки последних 6 тиков ленты
     cv.create_line(ticks_x_end - 2, 2, ticks_x_end - 2, h - 2, fill=BG3, width=1)

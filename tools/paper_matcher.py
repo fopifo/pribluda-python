@@ -187,6 +187,12 @@ def check_limit_order_fill(order):
 
     order["since_ts"] = max_ts
 
+    # Математически строгий факт: очередь перед нами не может превышать текущий объём в стакане на этом уровне
+    cur_vol = _volume_at_price(sym, side, lim_px)
+    if cur_vol > 0 and q_ahead > cur_vol:
+        q_ahead = cur_vol
+        order["queue_ahead"] = q_ahead
+
     # Если встречный край стакана перешагнул нашу лимитку — уровень уже съеден
     bp = mr.get_best_prices(sym)
     if bp and bp.get("has_book"):
