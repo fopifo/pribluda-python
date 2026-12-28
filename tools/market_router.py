@@ -106,6 +106,13 @@ def _sync_file(fp, is_book=False):
             continue
         if is_book:
             st["books"][sym] = d
+            bb, ba = float(d.get("best_bid") or 0), float(d.get("best_ask") or 0)
+            if bb > 0 and ba > 0:
+                bdq = st.setdefault("book_ticks", {}).get(sym)
+                if bdq is None:
+                    bdq = deque(maxlen=400)
+                    st["book_ticks"][sym] = bdq
+                bdq.append({"symbol": sym, "price": round((bb + ba) / 2.0, 6), "timestamp": int(d.get("timestamp") or 0)})
         else:
             dq = st["ticks"].get(sym)
             if dq is None:
@@ -122,9 +129,18 @@ def get_recent_ticks(symbol, limit=300, max_lines=6000):
         st = _sync_file(fp, is_book=False)
         if st and sym in st["ticks"] and st["ticks"][sym]:
             return list(st["ticks"][sym])[-limit:]
+    ob_fp = _orderbook_file()
+    st_ob = _sync_file(ob_fp, is_book=True)
+    if st_ob and sym in (st_ob.get("book_ticks") or {}) and st_ob["book_ticks"][sym]:
+        return list(st_ob["book_ticks"][sym])[-limit:]
     return []
 
 def get_last_price(symbol):
+    ob = get_orderbook(symbol)
+    if ob and ob.get("best_bid") and ob.get("best_ask"):
+        bb, ba = float(ob["best_bid"]), float(ob["best_ask"])
+        if bb > 0 and ba > 0:
+            return round((bb + ba) / 2.0, 6)
     ticks = get_recent_ticks(symbol, limit=1)
     if ticks:
         try:

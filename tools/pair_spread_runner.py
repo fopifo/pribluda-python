@@ -158,6 +158,16 @@ def _add_both_legs(s, robot, la, lb, delta_units, spread_val):
     side_a = "buy" if delta_units > 0 else "sell"
     side_b = "sell" if delta_units > 0 else "buy"
 
+    max_sp_ticks = int(p.get("max_spread_ticks") or 20)
+    if max_sp_ticks > 0:
+        for leg_s in (la, lb):
+            bp = mr.get_best_prices(leg_s)
+            if bp and bp.get("has_book"):
+                step = max(float((bp.get("spec") or {}).get("min_step") or 0.0001), 1e-9)
+                sp_ticks = (float(bp["best_ask"]) - float(bp["best_bid"])) / step
+                if sp_ticks > max_sp_ticks:
+                    return False, f"Широкий стакан {leg_s}: {sp_ticks:.0f} шагов > {max_sp_ticks}"
+
     fill_a, err_a = pm.fill_market_order(la, side_a, qa)
     if err_a:
         return False, f"{la}: {err_a}"
