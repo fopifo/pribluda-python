@@ -281,6 +281,9 @@ def build_trade_tab(app):
     rmu.bind_all_context_menus(app)
     app.tab_charts = scu.build_charts_tab(app)
     app.nb.add(app.tab_charts, text='Графики')
+    from tools import tri_calc_ui as tcu
+    app.tab_tri = tcu.build_tri_calc_tab(app)
+    app.nb.add(app.tab_tri, text='3-ногий калькулятор')
     return f
 def _pair_tick(app):
     try:
