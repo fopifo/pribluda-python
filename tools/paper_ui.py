@@ -583,3 +583,61 @@ def _draw_hist(app):
         cv.create_text(cx, ty, text=f"{val:+.1f}", fill=col, font=("Consolas", 8, "bold"))
         lbl_x = f"{k}*" if (k == tkey and abs(cur_unreal) > 1e-6) else k
         cv.create_text(cx, bot_m + 12, text=lbl_x, fill=MUTED, font=("Consolas", 8))
+def bind_robots_dblclick(app):
+    tv = getattr(app, "robots_tv", None)
+    if tv is None:
+        return
+    def _on_dbl(e):
+        iid = tv.identify_row(e.y)
+        if not iid:
+            return
+        tv.selection_set(iid)
+        r = pe.get_robot(iid)
+        if not r:
+            return
+        if r.get("status") == "running":
+            pe.stop_robot(iid)
+        else:
+            pe.start_robot(iid)
+        if hasattr(app, "_robots_refresh"):
+            app._robots_refresh()
+        refresh_pult_robots(app)
+    tv.bind(chr(60) + "Double-1" + chr(62), _on_dbl)
+
+def _create_funding_grid_dialog(app):
+    accs = [a["id"] for a in (pe.load_settings().get("accounts") or [])] or ["acc_main"]
+    aid = simpledialog.askstring("Пипсовщик фандинга", f"Счёт из {accs}:", initialvalue=accs[0], parent=app.root)
+    if not aid:
+        return
+    sym = simpledialog.askstring("Инструмент", "Вечный фьючерс (например CNYRUBF):", initialvalue="CNYRUBF", parent=app.root)
+    if not sym:
+        return
+    step_p = simpledialog.askinteger("Шаг набора", "Продавать 1 лот каждые N пунктов вверх (10 или 20):", initialvalue=10, minvalue=1, parent=app.root)
+    tp_p = simpledialog.askinteger("Тейк откупа", "Откупать лот при снижении на N пунктов (10-20):", initialvalue=10, minvalue=1, parent=app.root)
+    if not step_p or not tp_p:
+        return
+    params = {
+        "step_pts": int(step_p), "tp_pts": int(tp_p), "max_lots": 10,
+        "base_core_lots": 1, "max_core_lots": 5, "profit_per_core_rub": 150.0,
+        "allow_reversal": False,
+    }
+    ok, res = pe.create_robot(f"Фандинг-сетка {sym.upper()}", "funding_grid", sym.upper(), account_id=aid.strip(), params=params, side="sell")
+    if ok:
+        if hasattr(app, "_robots_refresh"):
+            app._robots_refresh()
+        refresh_pult_robots(app)
+        messagebox.showinfo("Готово", f"Создан пипсовщик {res} ({sym.upper()}). Запусти его двойным кликом или ПКМ.")
+    else:
+        messagebox.showerror("Ошибка", str(res))
+
+def _attach_grid_btn(app):
+    tab = getattr(app, "tab_robots", None)
+    if tab is None:
+        return
+    bars = [w for w in tab.winfo_children() if isinstance(w, tk.Frame)]
+    if bars:
+        tk.Button(bars[0], text="💰 Пипсовщик фандинга", command=lambda: _create_funding_grid_dialog(app),
+                  bg="#1f4e78", fg="white", relief="flat", font=FONT, padx=8, pady=4).pack(side="left", padx=2)
+
+def _bind_pult_services_dblclick(app):
+    pass
