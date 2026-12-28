@@ -3021,10 +3021,13 @@ class App:
         self.root.withdraw()
 
     def _quit(self):
-        # 0) flush history
+        # 0) flush history & equity snapshots
         try:
             self._flush_arb_5min()
             self._flush_funding_daily()
+            from tools import paper_engine as _pe
+            for _a in (_pe.load_settings().get("accounts") or []):
+                _pe.append_equity_snapshot(_a.get("id"))
         except Exception:
             pass
         # 1) веб-процесс
@@ -3101,6 +3104,8 @@ class App:
         self.root.after(2000, self._tick_status)
 
     def run(self):
+        if hasattr(self, "_btn_funding_update"):
+            self.root.after(2000, self._btn_funding_update)
         self.root.mainloop()
 
 

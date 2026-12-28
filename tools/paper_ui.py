@@ -303,6 +303,7 @@ def build_trade_tab(app):
     _pair_tick(app)
     bind_robots_dblclick(app)
     _attach_grid_btn(app)
+    app.root.after(900, lambda: full_ui_sync(app, reason='startup'))
     from tools import robot_manage_ui as rmu
     rmu.bind_all_context_menus(app)
     app.tab_charts = scu.build_charts_tab(app)
@@ -323,9 +324,58 @@ def _pair_tick(app):
         print("[pair_runner] error:", e)
     app.root.after(1500, lambda: _pair_tick(app))
 
+
+def full_ui_sync(app, reason="startup"):
+    try:
+        from tools import market_router as mr
+        if reason == "midnight":
+            mr._FILE_CACHE.clear()
+    except Exception:
+        pass
+    try:
+        from tools import funding_accrual as fa
+        fa.process_daily_funding(getattr(app, "_fund_funding", None))
+    except Exception:
+        pass
+    try:
+        refresh_trade_tab(app)
+        refresh_pult_robots(app)
+    except Exception:
+        pass
+    try:
+        if hasattr(app, "_robots_refresh"):
+            app._robots_refresh()
+    except Exception:
+        pass
+    try:
+        from tools import spread_chart_ui as scu
+        scu.refresh_charts_tab(app)
+    except Exception:
+        pass
+    try:
+        from tools import tri_calc_ui as tcu
+        if hasattr(app, "tri_sym_vars"):
+            tcu._recalc_from_leg(app, 0)
+    except Exception:
+        pass
+    try:
+        if hasattr(app, "_fund_draw_hist"):
+            app._fund_draw_hist()
+    except Exception:
+        pass
+
 def _loop(app):
     try:
-        if hasattr(app, "tab_trade") and app.nb.index("current") == app.nb.index(app.tab_trade):
+        cur_day = datetime.now().strftime("%Y-%m-%d")
+        prev_day = getattr(app, "_paper_last_day", None)
+        if prev_day is None:
+            app._paper_last_day = cur_day
+        elif cur_day != prev_day:
+            app._paper_last_day = cur_day
+            for a in (pe.load_settings().get("accounts") or []):
+                pe.append_equity_snapshot(a.get("id"))
+            full_ui_sync(app, reason="midnight")
+        elif hasattr(app, "tab_trade") and app.nb.index("current") == app.nb.index(app.tab_trade):
             refresh_trade_tab(app)
     except Exception:
         pass
