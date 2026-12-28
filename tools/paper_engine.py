@@ -420,16 +420,23 @@ def process_open_orders():
     s = load_settings()
     orders = s.get("open_orders") or []
     filled = []
+    dirty_queue = False
     for od in orders:
         if od.get("status") != "open":
             continue
+        prev_q = od.get("queue_ahead")
+        prev_ts = od.get("since_ts")
         hit = pm.check_limit_order_fill(od)
+        if od.get("queue_ahead") != prev_q or od.get("since_ts") != prev_ts:
+            dirty_queue = True
         if not hit:
             continue
         od["status"] = "filled"
         od["filled_at"] = _now_iso()
         od["fill_info"] = hit["trigger"]
         filled.append((od["robot_id"], od["side"], od["qty"], hit["fill_price"], od.get("reason", "limit")))
+    if dirty_queue and not filled:
+        save_settings(s)
     if filled:
         save_settings(s)
         for rid, side, qty, fpx, reason in filled:

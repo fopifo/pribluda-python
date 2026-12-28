@@ -97,10 +97,24 @@ def fill_market_order(symbol, side, qty):
     avg_px = round(cost / q_need, 6)
     slip = abs(avg_px - best_px)
     return {"avg_price": avg_px, "filled_qty": q_need, "has_book": True, "slippage": round(slip, 6)}, None
+def _volume_at_price(symbol, side, limit_price):
+    bp = mr.get_best_prices(symbol)
+    if not bp or not bp.get("has_book"):
+        return 0
+    spec = bp.get("spec") or mr.get_spec(symbol)
+    step = max(float(spec.get("min_step") or 0.001), 1e-9)
+    target_idx = int(round(float(limit_price) / step))
+    levels = bp.get("bids") if side.lower() == "buy" else bp.get("asks")
+    for p, v in levels or []:
+        if int(round(float(p) / step)) == target_idx:
+            return max(0, int(v))
+    return 0
+
 def create_limit_order(account_id, robot_id, symbol, side, qty, limit_price, reason="limit"):
-    """Создаёт виртуальную лимитную заявку, которая ждёт исполнения по ленте тиков/стакану."""
+    """Создаёт виртуальную лимитную заявку с учётом очереди FIFO (объёма перед нами на уровне цены)."""
     ticks = mr.get_recent_ticks(symbol, limit=1, max_lines=2000)
     last_ts = int(ticks[-1].get("timestamp") or 0) if ticks else 0
+    q_ahead = _volume_at_price(symbol, side, limit_price)
     return {
         "id": "ord_" + uuid.uuid4().hex[:8],
         "account_id": account_id,
@@ -109,6 +123,7 @@ def create_limit_order(account_id, robot_id, symbol, side, qty, limit_price, rea
         "side": side.lower(),
         "qty": abs(int(qty)),
         "price": float(limit_price),
+        "queue_ahead": int(q_ahead),
         "status": "open",
         "reason": reason,
         "created_at": _now_iso(),
@@ -116,36 +131,68 @@ def create_limit_order(account_id, robot_id, symbol, side, qty, limit_price, rea
     }
 
 def check_limit_order_fill(order):
-    """Проверяет по ленте тиков и лучшему краю стакана, могла ли лимитная заявка исполниться."""
+    """Проверяет исполнение лимитной заявки с учётом очереди FIFO и пробоя уровня."""
     if order.get("status") != "open":
         return None
     sym = order.get("symbol")
     side = (order.get("side") or "buy").lower()
     lim_px = float(order.get("price") or 0)
     since_ts = int(order.get("since_ts") or 0)
+    q_ahead = int(order.get("queue_ahead") or 0)
     if lim_px <= 0:
         return None
 
-    # 1. Проверяем свежие тики ленты после момента выставления заявки
-    ticks = mr.get_recent_ticks(sym, limit=200, max_lines=4000)
+    spec = mr.get_spec(sym)
+    step = max(float(spec.get("min_step") or 0.001), 1e-9)
+    lim_idx = int(round(lim_px / step))
+
+    ticks = mr.get_recent_ticks(sym, limit=250, max_lines=4000)
+    max_ts = since_ts
     for t in ticks:
         ts = int(t.get("timestamp") or 0)
         if ts <= since_ts:
             continue
+        if ts > max_ts:
+            max_ts = ts
         px = float(t.get("price") or 0)
+        t_qty = max(1, int(t.get("qty") or 1))
         if px <= 0:
             continue
-        if side == "buy" and px <= lim_px:
-            return {"fill_price": lim_px, "trigger": f"tick {px} <= {lim_px}", "ts": ts}
-        if side == "sell" and px >= lim_px:
-            return {"fill_price": lim_px, "trigger": f"tick {px} >= {lim_px}", "ts": ts}
+        t_idx = int(round(px / step))
 
-    # 2. Проверяем, не перешагнул ли встречный край стакана нашу лимитку
+        if side == "buy":
+            # Цена пробила нашу заявку вниз — весь уровень разобрали, очередь точно дошла
+            if t_idx < lim_idx:
+                order["since_ts"] = max_ts
+                return {"fill_price": lim_px, "trigger": f"break {px} < {lim_px}", "ts": ts}
+            # Сделка прошла ровно по нашей цене — уменьшаем очередь перед нами
+            if t_idx == lim_idx:
+                q_ahead -= t_qty
+                order["queue_ahead"] = max(0, q_ahead)
+                if q_ahead <= 0:
+                    order["since_ts"] = max_ts
+                    return {"fill_price": lim_px, "trigger": f"fifo_filled @ {lim_px}", "ts": ts}
+        else:
+            # Цена пробила нашу заявку вверх — весь уровень выкупили
+            if t_idx > lim_idx:
+                order["since_ts"] = max_ts
+                return {"fill_price": lim_px, "trigger": f"break {px} > {lim_px}", "ts": ts}
+            # Сделка прошла ровно по нашей цене — уменьшаем очередь перед нами
+            if t_idx == lim_idx:
+                q_ahead -= t_qty
+                order["queue_ahead"] = max(0, q_ahead)
+                if q_ahead <= 0:
+                    order["since_ts"] = max_ts
+                    return {"fill_price": lim_px, "trigger": f"fifo_filled @ {lim_px}", "ts": ts}
+
+    order["since_ts"] = max_ts
+
+    # Если встречный край стакана перешагнул нашу лимитку — уровень уже съеден
     bp = mr.get_best_prices(sym)
     if bp and bp.get("has_book"):
-        if side == "buy" and float(bp["best_ask"]) <= lim_px:
-            return {"fill_price": lim_px, "trigger": f"best_ask {bp['best_ask']} <= {lim_px}", "ts": bp.get("timestamp", 0)}
-        if side == "sell" and float(bp["best_bid"]) >= lim_px:
-            return {"fill_price": lim_px, "trigger": f"best_bid {bp['best_bid']} >= {lim_px}", "ts": bp.get("timestamp", 0)}
+        if side == "buy" and int(round(float(bp["best_ask"]) / step)) < lim_idx:
+            return {"fill_price": lim_px, "trigger": f"best_ask {bp['best_ask']} < {lim_px}", "ts": bp.get("timestamp", 0)}
+        if side == "sell" and int(round(float(bp["best_bid"]) / step)) > lim_idx:
+            return {"fill_price": lim_px, "trigger": f"best_bid {bp['best_bid']} > {lim_px}", "ts": bp.get("timestamp", 0)}
 
     return None
