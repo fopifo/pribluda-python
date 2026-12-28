@@ -23,10 +23,11 @@ def build_mini_dom(app, parent):
     tk.Label(hbar, text="Привод:", bg=BG3, fg=FG, font=FONT_B).pack(side="left", padx=4)
     from tkinter import ttk
     app.dom_leg_var = tk.StringVar(value="Нога A")
-    app.dom_sym_cb = ttk.Combobox(hbar, textvariable=app.dom_leg_var, state="readonly", width=14, font=FONT)
+    app.dom_sym_cb = ttk.Combobox(hbar, textvariable=app.dom_leg_var, width=14, font=FONT)
     app.dom_sym_cb["values"] = ["Нога A", "Нога B", "CNYRUBF", "SBER"]
     app.dom_sym_cb.pack(side="left", padx=4)
     app.dom_sym_cb.bind(chr(60) * 2 + "ComboboxSelected" + chr(62) * 2, lambda e: refresh_mini_dom(app))
+    app.dom_sym_cb.bind(chr(60) + "Return" + chr(62), lambda e: refresh_mini_dom(app))
 
     app.dom_title_lbl = tk.Label(box, text="—", bg=BG2, fg=ACCENT, font=FONT_MONO, anchor="w")
     app.dom_title_lbl.pack(fill="x", padx=4, pady=(2, 0))
@@ -74,7 +75,16 @@ def _active_dom_symbol(app):
             return la
         if sel in ("Нога B", "B"):
             return lb
-        return sel.upper()
+        res_sym = sel.strip().upper()
+        if res_sym:
+            wfp = pe.DATA / "dom_watch.json"
+            try:
+                old_w = wfp.read_text(encoding="utf-8") if wfp.exists() else ""
+                if f'"{res_sym}"' not in old_w:
+                    wfp.write_text('{"symbol": "' + res_sym + '"}', encoding="utf-8")
+            except Exception:
+                pass
+        return res_sym
     except Exception:
         return "CNYRUBF"
 
@@ -130,6 +140,7 @@ def _on_dom_click(app, event, side):
         return
     rid = _ensure_dom_robot(sym)
     if not rid:
+        messagebox.showwarning("Привод", f"Не удалось создать слот для {sym}", parent=app.root)
         return
     oid, err = pe.place_limit_order(rid, side, 1, px, reason="dom_click")
     if err:
@@ -266,9 +277,12 @@ def refresh_mini_dom(app):
 
         lb_q = lim_buy.get(idx, 0)
         ls_q = lim_sell.get(idx, 0)
-        if lb_q or ls_q:
-            tag_l = (f"B:{lb_q} " if lb_q else "") + (f"S:{ls_q}" if ls_q else "")
-            cv.create_text(w - 48, (y1 + y2) // 2, text=f"[{tag_l.strip()}]", fill=ACCENT, anchor="e", font=("Consolas", 8, "bold"))
+        if lb_q:
+            cv.create_rectangle(ticks_x_end + 58, y1 + 1, w - 42, y2 - 1, fill="#1f4e78", outline=GREEN, width=1)
+            cv.create_text((ticks_x_end + 58 + w - 42) // 2, (y1 + y2) // 2, text=f"BUY {lb_q}", fill="white", font=("Consolas", 8, "bold"))
+        if ls_q:
+            cv.create_rectangle(ticks_x_end + 58, y1 + 1, w - 42, y2 - 1, fill="#5a2a2a", outline=RED, width=1)
+            cv.create_text((ticks_x_end + 58 + w - 42) // 2, (y1 + y2) // 2, text=f"SELL {ls_q}", fill="white", font=("Consolas", 8, "bold"))
 
     # Левая колонка: кружки последних 6 тиков ленты
     cv.create_line(ticks_x_end - 2, 2, ticks_x_end - 2, h - 2, fill=BG3, width=1)

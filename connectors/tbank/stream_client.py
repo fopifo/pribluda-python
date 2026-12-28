@@ -160,8 +160,23 @@ async def stream_trades(token: str, allowed: set):
                                     instruments=b_insts,
                                 )
                             )
+                        cur_watch = None
                         while True:
-                            await asyncio.sleep(1)
+                            await asyncio.sleep(2)
+                            wfp = DATA_DIR / "dom_watch.json"
+                            if wfp.exists():
+                                try:
+                                    wt = (json.loads(wfp.read_text(encoding="utf-8")).get("symbol") or "").upper()
+                                    if wt and wt != cur_watch and wt in ticker_to_figi and wt not in book_tickers:
+                                        cur_watch = wt
+                                        yield MarketDataRequest(
+                                            subscribe_order_book_request=SubscribeOrderBookRequest(
+                                                subscription_action=SubscriptionAction.SUBSCRIPTION_ACTION_SUBSCRIBE,
+                                                instruments=[OrderBookInstrument(instrument_id=ticker_to_figi[wt], depth=10)],
+                                            )
+                                        )
+                                except Exception:
+                                    pass
 
                     async for resp in client.market_data_stream.market_data_stream(req_gen()):
                         if resp.trade:
