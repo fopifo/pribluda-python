@@ -56,7 +56,7 @@ def _target_clearing_date(now_msk):
         return prev.strftime("%Y-%m-%d")
     return None
 
-def process_daily_funding():
+def process_daily_funding(live_funding=None):
     now_msk = datetime.now(MSK)
     clr_date = _target_clearing_date(now_msk)
     if not clr_date:
@@ -74,7 +74,14 @@ def process_daily_funding():
         if qty <= 0:
             continue
         sym = (r.get("ticker") or "").upper()
-        fpc, _ = _latest_funding_per_contract(sym)
+        fpc = None
+        if live_funding and sym in live_funding:
+            lv = live_funding.get(sym) or {}
+            fpc = lv.get("funding_per_contract")
+            if fpc is None and lv.get("settled_rub") is not None and lv.get("lot"):
+                fpc = float(lv["settled_rub"]) * float(lv["lot"])
+        if fpc is None:
+            fpc, _ = _latest_funding_per_contract(sym)
         if fpc is None or abs(fpc) < 1e-6:
             continue
 

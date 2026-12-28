@@ -2338,8 +2338,10 @@ class App:
                             dt = datetime.fromisoformat(ts)
                             k = dt.strftime("%Y-%m-%d")
                             settled = r.get("settled")
+                            if settled is None:
+                                settled = r.get("funding_per_contract") if r.get("funding_per_contract") is not None else r.get("settled_rub")
                             if settled is not None:
-                                cnt[k] = cnt.get(k, 0) + settled
+                                cnt[k] = cnt.get(k, 0) + float(settled)
                         except Exception:
                             continue
             except Exception:

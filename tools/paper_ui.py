@@ -318,7 +318,7 @@ def _pair_tick(app):
         from tools import funding_grid_runner as fgr
         fgr.step_all_funding_grids()
         from tools import funding_accrual as fa
-        fa.process_daily_funding()
+        fa.process_daily_funding(getattr(app, '_fund_funding', None))
     except Exception as e:
         print("[pair_runner] error:", e)
     app.root.after(1500, lambda: _pair_tick(app))
