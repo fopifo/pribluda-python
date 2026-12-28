@@ -119,12 +119,12 @@ def _ensure_dom_robot(sym):
     st = pe.load_settings()
     for r in st.get("robots") or []:
         if r.get("strategy") == "manual_dom" and (r.get("ticker") or "").upper() == sym:
-            return r["id"]
-    ok, rid = pe.create_robot(f"Привод {sym}", "manual_dom", sym, account_id="acc_main", side="buy")
+            return r["id"], None
+    ok, res = pe.create_robot(f"Привод {sym}", "manual_dom", sym, account_id="acc_main", side="buy")
     if ok:
-        pe.start_robot(rid)
-        return rid
-    return None
+        pe.start_robot(res)
+        return res, None
+    return None, res
 
 def _on_dom_click(app, event, side):
     sym = _active_dom_symbol(app)
@@ -138,9 +138,9 @@ def _on_dom_click(app, event, side):
             break
     if px is None:
         return
-    rid = _ensure_dom_robot(sym)
+    rid, rerr = _ensure_dom_robot(sym)
     if not rid:
-        messagebox.showwarning("Привод", f"Не удалось создать слот для {sym}", parent=app.root)
+        messagebox.showwarning("Привод", f"Не удалось создать слот для {sym}: {rerr}", parent=app.root)
         return
     oid, err = pe.place_limit_order(rid, side, 1, px, reason="dom_click")
     if err:
@@ -151,7 +151,7 @@ def _dom_cancel_limits(app):
     sym = _active_dom_symbol(app)
     if not sym:
         return
-    rid = _ensure_dom_robot(sym)
+    rid, _ = _ensure_dom_robot(sym)
     if rid:
         pe.cancel_robot_orders(rid)
     refresh_mini_dom(app)
@@ -160,8 +160,9 @@ def _dom_market(app, side):
     sym = _active_dom_symbol(app)
     if not sym:
         return
-    rid = _ensure_dom_robot(sym)
+    rid, rerr = _ensure_dom_robot(sym)
     if not rid:
+        messagebox.showwarning("Привод", f"Слот {sym}: {rerr}", parent=app.root)
         return
     st = pe.load_settings()
     for r in st.get("robots") or []:
@@ -177,7 +178,7 @@ def _dom_close(app):
     sym = _active_dom_symbol(app)
     if not sym:
         return
-    rid = _ensure_dom_robot(sym)
+    rid, _ = _ensure_dom_robot(sym)
     if rid:
         pe.cancel_robot_orders(rid)
         pe.close_position(rid, reason="mini_dom_close")

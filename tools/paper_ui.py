@@ -97,9 +97,10 @@ def refresh_pult_robots(app):
                 pos_txt = f"{pos['side'].upper()} {pos['qty']} @ {pos['entry_price']}" if pos.get("qty") else "—"
             pnl = float(r.get("realized_pnl") or 0) + pe._unrealized(r)
             rside = (r.get("side") or "buy").lower()
-            tag = "crit" if (dd >= lim or rside == "sell") else ("warn" if dd >= lim * 0.8 else ("running" if st == "running" else "stopped"))
+            side_lbl = ("🟢 " + rside.upper()) if rside == "buy" else ("🔴 " + rside.upper())
+            tag = "crit" if (dd >= lim or pnl < -0.005) else ("warn" if dd >= lim * 0.8 else ("running" if pnl > 0.005 else "stopped"))
             tv.insert("", "end", iid=r["id"], tags=(tag,), values=(
-                r.get("name"), aid, r.get("ticker"), (r.get("side") or "buy").upper(),
+                r.get("name"), aid, r.get("ticker"), side_lbl,
                 st, pos_txt, f"{pnl:+.2f}", f"{dd:.2f}%"))
         if sel_id and tv.exists(sel_id):
             tv.selection_set(sel_id)
@@ -399,9 +400,10 @@ def refresh_trade_tab(app):
                 lp = pe._last_price(r.get("ticker"))
                 unr = pe._unrealized(r)
                 st_side = (pos.get("side") or "buy").lower()
-                app.trade_pos_tv.insert("", "end", tags=("pos" if st_side == "buy" else "neg",), values=(
+                ptag = "pos" if unr > 0.005 else ("neg" if unr < -0.005 else "")
+                app.trade_pos_tv.insert("", "end", tags=(ptag,), values=(
                     f"{r.get('name')} ({r.get('id')})", r.get("ticker"),
-                    (pos.get("side") or "").upper(), pos.get("qty"),
+                    ("🟢 " + st_side.upper() if st_side == "buy" else "🔴 " + st_side.upper()), pos.get("qty"),
                     pos.get("entry_price"), lp if lp else "—",
                     f"{unr:+.2f}", pos.get("opened_at", "")))
 
@@ -418,10 +420,10 @@ def refresh_trade_tab(app):
                         continue
                     net = float(d.get("net") or 0)
                     dside = (d.get("side") or "").lower()
-                    dtag = ("pos" if dside == "buy" else ("neg" if dside == "sell" else ("pos" if net >= 0 else "neg")))
+                    dtag = "pos" if net > 0.005 else ("neg" if net < -0.005 else "")
                     app.trade_deals_tv.insert("", "end", tags=(dtag,), values=(
                         (d.get("closed_at") or "").replace("T", " "),
-                        d.get("robot_id"), d.get("symbol"), (d.get("side") or "").upper(),
+                        d.get("robot_id"), d.get("symbol"), ("🟢 " + dside.upper() if dside == "buy" else ("🔴 " + dside.upper() if dside == "sell" else dside.upper())),
                         d.get("qty"), d.get("entry_price"), d.get("exit_price"),
                         f"{float(d.get('gross') or 0):+.2f}",
                         f"{float(d.get('commission') or 0):.2f}",

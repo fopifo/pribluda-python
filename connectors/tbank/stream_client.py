@@ -162,7 +162,7 @@ async def stream_trades(token: str, allowed: set):
                             )
                         cur_watch = None
                         while True:
-                            await asyncio.sleep(2)
+                            await asyncio.sleep(0.25)
                             wfp = DATA_DIR / "dom_watch.json"
                             if wfp.exists():
                                 try:
