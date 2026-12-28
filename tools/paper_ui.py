@@ -155,8 +155,21 @@ def _pult_open(app):
     if not rid:
         app._pult_log("Выбери робота в таблице")
         return
-    ok, err = pe.open_position(rid, 1, reason="pult_test")
-    app._pult_log("Вход 1 лот: OK" if ok else f"Вход ошибка: {err}")
+    r = pe.get_robot(rid)
+    if r and r.get("strategy") == "pair_spread":
+        from tools import pair_spread_runner as psr
+        from tools import market_router as mr
+        st = pe.load_settings()
+        rb = next((x for x in st.get("robots") or [] if x.get("id") == rid), None)
+        la, lb, _ = psr._resolve_pair_legs(rb)
+        pa, pb = mr.get_last_price(la), mr.get_last_price(lb)
+        sp = psr._calc_spread(pa, pb, (rb.get("params") or {}).get("mode", "diff_rub")) or 0.0
+        delta = 1 if (rb.get("side") or "buy") == "buy" else -1
+        ok, err = psr._add_both_legs(st, rb, la, lb, delta, sp)
+        app._pult_log(f"Тест вход пара {la}/{lb}: OK" if ok else f"Ошибка пары: {err}")
+    else:
+        ok, err = pe.open_position(rid, 1, reason="pult_test")
+        app._pult_log("Вход 1 лот: OK" if ok else f"Вход ошибка: {err}")
     refresh_pult_robots(app)
 
 def _pult_close(app):
@@ -164,8 +177,16 @@ def _pult_close(app):
     if not rid:
         app._pult_log("Выбери робота в таблице")
         return
-    ok, err = pe.close_position(rid, reason="pult_test")
-    app._pult_log("Закрытие: OK" if ok else f"Закрытие ошибка: {err}")
+    r = pe.get_robot(rid)
+    if r and r.get("strategy") == "pair_spread":
+        from tools import pair_spread_runner as psr
+        st = pe.load_settings()
+        rb = next((x for x in st.get("robots") or [] if x.get("id") == rid), None)
+        ok, err = psr._close_both_legs(st, rb, "pult_test")
+        app._pult_log("Закрытие пары: OK" if ok else f"Закрытие ошибка: {err}")
+    else:
+        ok, err = pe.close_position(rid, reason="pult_test")
+        app._pult_log("Закрытие: OK" if ok else f"Закрытие ошибка: {err}")
     refresh_pult_robots(app)
 def build_trade_tab(app):
     f = ttk.Frame(app.nb)
