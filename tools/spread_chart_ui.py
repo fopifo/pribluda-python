@@ -173,6 +173,8 @@ def build_charts_tab(app):
                    command=lambda: _toggle_dom(app), bg=BG, fg=FG, selectcolor=BG3,
                    activebackground=BG, activeforeground=FG, font=FONT).pack(side="left", padx=4)
 
+    tk.Button(top, text="⚡ Пипсовщик пары", command=lambda: _create_pair_robot(app, flat_mode=True),
+              bg="#2b4c65", fg="white", relief="flat", font=FONT, padx=8, pady=2).pack(side="right", padx=2)
     tk.Button(top, text="🤖 Создать парного робота", command=lambda: _create_pair_robot(app),
               bg="#1f4e78", fg="white", relief="flat", font=FONT, padx=8, pady=2).pack(side="right", padx=2)
     tk.Button(top, text="🗑 Пара", command=lambda: _delete_pair(app),
@@ -359,7 +361,7 @@ def _swap_legs(app):
     save_pairs(pairs)
     app.chart_pair_var.set(new_name)
     refresh_charts_tab(app)
-def _create_pair_robot(app):
+def _create_pair_robot(app, flat_mode=False):
     from tools import paper_engine as pe
     pair = _selected_pair(app)
     if not pair:
@@ -395,6 +397,10 @@ def _create_pair_robot(app):
         "mult_a": ma, "mult_b": mb,
         "exit_th": float(pair.get("exit_th") or 0.0),
         "hold_to_opposite": bool(hold_opp),
+        "flat_scalp": bool(flat_mode),
+        "scalp_step": 0.40 if pair.get("mode") != "ratio_pct" else 0.08,
+        "scalp_tp": 0.30 if pair.get("mode") != "ratio_pct" else 0.06,
+        "scalp_max_units": 5,
         "allow_reversal": True,
     }
     ok, res = pe.create_robot(f"Спред {la}/{lb}", "pair_spread", f"{la}/{lb}", account_id=aid.strip(), params=params, side="buy")

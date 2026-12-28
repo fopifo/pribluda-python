@@ -261,12 +261,35 @@ def step_all_pair_robots():
         pe.check_drawdown_stop(acc.get("id"))
 
 
+
+def calc_min_profitable_tp(la, lb, mode="diff_rub", mult_a=1, mult_b=1):
+    """Считает минимально-выгодный тейк (комиссия + 1 тик спреда стакана по обеим ногам + запас прибыли)."""
+    spec_a, spec_b = mr.get_spec(la), mr.get_spec(lb)
+    pa = mr.get_last_price(la) or float(spec_a.get("ref_price") or 1.0)
+    pb = mr.get_last_price(lb) or float(spec_b.get("ref_price") or 1.0)
+    rub_a = pm.get_rub_per_point(la, fallback=1.0)
+    rub_b = pm.get_rub_per_point(lb, fallback=1.0)
+    step_a = float(spec_a.get("min_step") or 0.01)
+    step_b = float(spec_b.get("min_step") or 0.01)
+
+    comm_rt = (pe.commission_per_lot(la, "taker") * 2 * mult_a) + (pe.commission_per_lot(lb, "taker") * 2 * mult_b)
+    spread_cost = (step_a * rub_a * mult_a) + (step_b * rub_b * mult_b)
+    # Требуем минимум 2.2x от суммарных издержек, чтобы после комиссии и спреда оставалась чистая прибыль
+    need_rub = (comm_rt + spread_cost) * 2.2
+    unit_rub = max(rub_a * mult_a, 1e-6)
+
+    if mode == "ratio_pct":
+        need_pct = (need_rub / max(pa * rub_a * mult_a, 1.0)) * 100.0
+        return round(max(0.05, need_pct), 4)
+    return round(max(0.10, need_rub / unit_rub), 2)
+
 def _step_flat_scalp_pair(s, r, la, lb, sp, mode):
     """Парная пипсовка во флэте: набираем ступенями от скользящей средней (SMA) и скидываем на откате."""
     p = r.get("params") or {}
     win = max(10, int(p.get("sma_window") or 60))
     step_v = abs(float(p.get("scalp_step") or 0.20))
-    tp_v = abs(float(p.get("scalp_tp") or 0.15))
+    min_tp = calc_min_profitable_tp(la, lb, mode, max(1, int(p.get("mult_a") or 1)), max(1, int(p.get("mult_b") or 1)))
+    tp_v = max(min_tp, abs(float(p.get("scalp_tp") or min_tp)))
     max_u = max(1, int(p.get("scalp_max_units") or 5))
 
     from tools import spread_chart_ui as scu

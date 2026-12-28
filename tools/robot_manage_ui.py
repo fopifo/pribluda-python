@@ -87,8 +87,8 @@ def open_robot_editor(app, rid):
         v_flat = tk.BooleanVar(value=bool(p.get("flat_scalp", False)))
         tk.Checkbutton(frm, text="Режим пипсовки во флэте (набирать и скидывать от средней)", variable=v_flat,
                        bg=BG, fg=ACCENT, selectcolor=BG3, activebackground=BG, activeforeground=FG, font=FONT).pack(anchor="w", pady=2)
-        e_fstep = _row("Шаг набора во флэте (₽/%):", p.get("scalp_step", 0.20))
-        e_ftp = _row("Тейк сброса во флэте (₽/%):", p.get("scalp_tp", 0.15))
+        e_fstep = _row("Шаг набора во флэте (₽/%):", p.get("scalp_step", 0.40))
+        e_ftp = _row("Тейк сброса во флэте (₽/%):", p.get("scalp_tp", 0.30))
         e_fmax = _row("Макс. ступеней во флэте:", p.get("scalp_max_units", 5))
     elif is_grid:
         e_gstep = _row("Шаг продажи вверх (пунктов):", p.get("step_pts", 10))
@@ -120,7 +120,14 @@ def open_robot_editor(app, rid):
                 extra["hold_to_opposite"] = bool(v_opp.get())
                 extra["flat_scalp"] = bool(v_flat.get())
                 extra["scalp_step"] = float(e_fstep.get().strip().replace(",", "."))
-                extra["scalp_tp"] = float(e_ftp.get().strip().replace(",", "."))
+                from tools import pair_spread_runner as psr
+                la_r, lb_r, _ = psr._resolve_pair_legs(r)
+                min_tp = psr.calc_min_profitable_tp(la_r, lb_r, extra.get("mode", "diff_rub"), extra["mult_a"], extra["mult_b"])
+                raw_tp = float(e_ftp.get().strip().replace(",", "."))
+                if raw_tp < min_tp:
+                    messagebox.showwarning("Минимальный тейк", f"Тейк {raw_tp} не покроет комиссию и спред стакана.\nУстановлен минимально-выгодный порог: {min_tp}.", parent=win)
+                    raw_tp = min_tp
+                extra["scalp_tp"] = raw_tp
                 extra["scalp_max_units"] = max(1, int(e_fmax.get().strip()))
             elif is_grid:
                 extra["step_pts"] = max(1, int(e_gstep.get().strip()))
