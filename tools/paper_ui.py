@@ -612,8 +612,8 @@ def _create_funding_grid_dialog(app):
     sym = simpledialog.askstring("Инструмент", "Вечный фьючерс (например CNYRUBF):", initialvalue="CNYRUBF", parent=app.root)
     if not sym:
         return
-    step_p = simpledialog.askinteger("Шаг набора", "Продавать 1 лот каждые N пунктов вверх (10 или 20):", initialvalue=10, minvalue=1, parent=app.root)
-    tp_p = simpledialog.askinteger("Тейк откупа", "Откупать лот при снижении на N пунктов (10-20):", initialvalue=10, minvalue=1, parent=app.root)
+    step_p = simpledialog.askinteger("Шаг набора", "Продавать 1 лот каждые N пунктов вверх (выгодный мин. 5):", initialvalue=10, minvalue=5, parent=app.root)
+    tp_p = simpledialog.askinteger("Тейк откупа", "Откупать лот при снижении на N пунктов (выгодный мин. 5):", initialvalue=10, minvalue=5, parent=app.root)
     if not step_p or not tp_p:
         return
     params = {

@@ -376,19 +376,38 @@ def _create_pair_robot(app, flat_mode=False):
     )
     if not aid:
         return
-    th = abs(float(pair.get("entry_th") or 0.4))
-    lv_default = f"{round(th * 0.75, 4)}, {th}"
-    lv_str = simpledialog.askstring("Ступени входа и добора", f"Пороги ({unit}) через запятую:", initialvalue=lv_default, parent=app.root)
-    if not lv_str:
-        return
-    levels = [float(x.strip().replace(",", ".")) for x in lv_str.split(",") if x.strip()]
     spec_a, spec_b = mr.get_spec(la), mr.get_spec(lb)
     def_ma = max(1, int(spec_b.get("lot_size", 1) // max(1, spec_a.get("lot_size", 1))))
     ma = simpledialog.askinteger("Объём ноги A", f"Контрактов/лотов {la} (Нога A) на 1 ступень:", initialvalue=def_ma, minvalue=1, parent=app.root)
     mb = simpledialog.askinteger("Объём ноги B", f"Контрактов/лотов {lb} (Нога B) на 1 ступень:", initialvalue=1, minvalue=1, parent=app.root)
     if not ma or not mb:
         return
-    hold_opp = messagebox.askyesno("Режим выхода", "Тянуть позицию до противоположного края (-порог)?\n(Нет = закрывать в 0.00)", parent=app.root)
+
+    from tools import pair_spread_runner as psr
+    min_tp = psr.calc_min_profitable_tp(la, lb, pair.get("mode") or "diff_rub", ma, mb)
+    min_step = round(min_tp * 1.3, 4 if pair.get("mode") == "ratio_pct" else 2)
+
+    if flat_mode:
+        f_step = simpledialog.askfloat("Шаг набора во флэте", f"Шаг от средней ({unit}, выгодный минимум {min_step}):", initialvalue=min_step, minvalue=min_step, parent=app.root)
+        if f_step is None:
+            return
+        f_tp = simpledialog.askfloat("Тейк сброса во флэте", f"Тейк на откате ({unit}, выгодный минимум {min_tp}):", initialvalue=min_tp, minvalue=min_tp, parent=app.root)
+        if f_tp is None:
+            return
+        f_max = simpledialog.askinteger("Макс. ступеней", "Максимум ступеней набора во флэте:", initialvalue=5, minvalue=1, parent=app.root)
+        if not f_max:
+            return
+        levels = [round(f_step * 3, 4)]
+        hold_opp = False
+    else:
+        th = abs(float(pair.get("entry_th") or 0.4))
+        lv_default = f"{round(th * 0.75, 4)}, {th}"
+        lv_str = simpledialog.askstring("Ступени входа и добора", f"Пороги ({unit}) через запятую:", initialvalue=lv_default, parent=app.root)
+        if not lv_str:
+            return
+        levels = [float(x.strip().replace(",", ".")) for x in lv_str.split(",") if x.strip()]
+        hold_opp = messagebox.askyesno("Режим выхода", "Тянуть позицию до противоположного края (-порог)?\n(Нет = закрывать в 0.00)", parent=app.root)
+        f_step, f_tp, f_max = min_step, min_tp, 5
     params = {
         "family": pair.get("family") or "",
         "leg_a": la, "leg_b": lb,
@@ -398,9 +417,9 @@ def _create_pair_robot(app, flat_mode=False):
         "exit_th": float(pair.get("exit_th") or 0.0),
         "hold_to_opposite": bool(hold_opp),
         "flat_scalp": bool(flat_mode),
-        "scalp_step": 0.40 if pair.get("mode") != "ratio_pct" else 0.08,
-        "scalp_tp": 0.30 if pair.get("mode") != "ratio_pct" else 0.06,
-        "scalp_max_units": 5,
+        "scalp_step": float(f_step),
+        "scalp_tp": float(f_tp),
+        "scalp_max_units": int(f_max),
         "allow_reversal": True,
     }
     ok, res = pe.create_robot(f"Спред {la}/{lb}", "pair_spread", f"{la}/{lb}", account_id=aid.strip(), params=params, side="buy")
