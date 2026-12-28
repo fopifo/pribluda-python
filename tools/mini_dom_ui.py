@@ -126,6 +126,21 @@ def _ensure_dom_robot(sym):
         return res, None
     return None, res
 
+
+def _show_actionable_warning(app, title, err_text):
+    msg = (
+        f"Причина: {err_text}\n\n"
+        "Варианты решения:\n"
+        "• Нажать «Да» — открыть окно изменения/сброса депозита счёта\n"
+        "• Нажать «Нет» — оставить как есть и уменьшить объём или выбрать другой счёт"
+    )
+    if messagebox.askyesno(title, msg, parent=app.root):
+        try:
+            from tools import paper_ui as pui
+            pui._edit_deposit(app)
+        except Exception:
+            pass
+
 def _on_dom_click(app, event, side):
     sym = _active_dom_symbol(app)
     rows = getattr(app, "_dom_row_prices", None) or []
@@ -144,7 +159,7 @@ def _on_dom_click(app, event, side):
         return
     oid, err = pe.place_limit_order(rid, side, 1, px, reason="dom_click")
     if err:
-        messagebox.showwarning("Отказ", str(err), parent=app.root)
+        _show_actionable_warning(app, "Заявка отклонена", err)
     refresh_mini_dom(app)
 
 def _dom_cancel_limits(app):
@@ -171,7 +186,7 @@ def _dom_market(app, side):
     pe.save_settings(st)
     ok, err = pe.open_position(rid, 1, reason="mini_dom_mkt")
     if not ok:
-        messagebox.showwarning("Отказ", str(err), parent=app.root)
+        _show_actionable_warning(app, "Вход отклонён", err)
     refresh_mini_dom(app)
 
 def _dom_close(app):
