@@ -291,6 +291,8 @@ def _pair_tick(app):
         psr.step_all_pair_robots()
         from tools import funding_grid_runner as fgr
         fgr.step_all_funding_grids()
+        from tools import funding_accrual as fa
+        fa.process_daily_funding()
     except Exception as e:
         print("[pair_runner] error:", e)
     app.root.after(1500, lambda: _pair_tick(app))

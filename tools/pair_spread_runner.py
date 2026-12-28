@@ -237,6 +237,9 @@ def step_all_pair_robots():
         if sp is None:
             continue
 
+        if (r.get("params") or {}).get("flat_scalp"):
+            _step_flat_scalp_pair(s, r, la, lb, sp, mode)
+            continue
         cur_u = int(r.get("pair_units") or 0)
         tgt_u = _desired_units(sp, cur_u, r.get("params") or {})
         if tgt_u == cur_u:
@@ -256,3 +259,116 @@ def step_all_pair_robots():
 
     for acc in pe.load_settings().get("accounts") or []:
         pe.check_drawdown_stop(acc.get("id"))
+
+
+def _step_flat_scalp_pair(s, r, la, lb, sp, mode):
+    """Парная пипсовка во флэте: набираем ступенями от скользящей средней (SMA) и скидываем на откате."""
+    p = r.get("params") or {}
+    win = max(10, int(p.get("sma_window") or 60))
+    step_v = abs(float(p.get("scalp_step") or 0.20))
+    tp_v = abs(float(p.get("scalp_tp") or 0.15))
+    max_u = max(1, int(p.get("scalp_max_units") or 5))
+
+    from tools import spread_chart_ui as scu
+    _, _, series = scu.compute_pair_series({"leg_a": la, "leg_b": lb, "mode": mode}, max_points=win)
+    if len(series) < 5:
+        return
+    vals = [x[1] for x in series[-win:]]
+    sma = sum(vals) / len(vals)
+
+    slices = r.setdefault("scalp_slices", [])
+    cur_u = int(r.get("pair_units") or 0)
+
+    # 1. Проверяем фиксацию (скидывание) отдельных набранных ступеней при откате на tp_v
+    kept = []
+    closed_any = False
+    for sl in slices:
+        u_dir = int(sl.get("dir") or 0)  # -1: продали A / купили B; +1: купили A / продали B
+        ent_sp = float(sl.get("entry_spread") or 0.0)
+        if u_dir < 0 and sp <= (ent_sp - tp_v):
+            # Спред снизился от точки продажи -> откупаем 1 ступень (закрываем часть позиции)
+            ok, _ = _close_partial_pair(s, r, la, lb, 1, f"flat_tp {ent_sp:+.4f}->{sp:+.4f}")
+            if ok:
+                closed_any = True
+                continue
+        elif u_dir > 0 and sp >= (ent_sp + tp_v):
+            ok, _ = _close_partial_pair(s, r, la, lb, 1, f"flat_tp {ent_sp:+.4f}->{sp:+.4f}")
+            if ok:
+                closed_any = True
+                continue
+        kept.append(sl)
+
+    if closed_any:
+        r["scalp_slices"] = kept
+        pe.save_settings(s)
+        return
+
+    # 2. Проверяем набор новой ступени во флэте от скользящей средней sma
+    if abs(cur_u) >= max_u:
+        return
+
+    # Если спред вырос выше sma + step_v (и выше последней ступени вверх) -> продаём A, покупаем B (-1)
+    top_ent = max([float(x["entry_spread"]) for x in kept if x.get("dir", 0) < 0] + [sma])
+    if sp >= (top_ent + step_v) and cur_u <= 0:
+        ok, _ = _add_both_legs(s, r, la, lb, -1, sp)
+        if ok:
+            r.setdefault("scalp_slices", []).append({"dir": -1, "entry_spread": round(sp, 6)})
+            pe.save_settings(s)
+        return
+
+    # Если спред упал ниже sma - step_v (и ниже последней ступени вниз) -> покупаем A, продаём B (+1)
+    bot_ent = min([float(x["entry_spread"]) for x in kept if x.get("dir", 0) > 0] + [sma])
+    if sp <= (bot_ent - step_v) and cur_u >= 0:
+        ok, _ = _add_both_legs(s, r, la, lb, 1, sp)
+        if ok:
+            r.setdefault("scalp_slices", []).append({"dir": 1, "entry_spread": round(sp, 6)})
+            pe.save_settings(s)
+
+def _close_partial_pair(s, r, la, lb, units_to_close, reason):
+    p = r.get("params") or {}
+    mult_a = max(1, int(p.get("mult_a") or 1))
+    mult_b = max(1, int(p.get("mult_b") or 1))
+    legs = r.get("legs") or {}
+    if la not in legs or lb not in legs:
+        return False, "нет ног"
+    tot_gross = 0.0
+    tot_comm = 0.0
+    for sym, u_mult in [(la, mult_a), (lb, mult_b)]:
+        pos = legs.get(sym) or {}
+        q_cur = int(pos.get("qty") or 0)
+        q_cls = min(q_cur, units_to_close * u_mult)
+        if q_cls <= 0:
+            continue
+        side = (pos.get("side") or "buy").lower()
+        exit_side = "sell" if side == "buy" else "buy"
+        fill, err = pm.fill_market_order(sym, exit_side, q_cls)
+        if err:
+            return False, err
+        px = float(fill["avg_price"])
+        entry = float(pos.get("entry_price") or 0)
+        rub_pt = pm.get_rub_per_point(sym, fallback=1.0)
+        tot_gross += (px - entry) * q_cls * rub_pt * (1 if side == "buy" else -1)
+        tot_comm += (pe.commission_per_lot(sym, "taker") * 2) * q_cls
+        rem = q_cur - q_cls
+        if rem > 0:
+            pos["qty"] = rem
+        else:
+            legs.pop(sym, None)
+
+    net = tot_gross - tot_comm
+    cur_u = int(r.get("pair_units") or 0)
+    sign = 1 if cur_u > 0 else -1
+    r["pair_units"] = max(0, abs(cur_u) - units_to_close) * sign
+    r["realized_pnl"] = float(r.get("realized_pnl") or 0.0) + net
+    r["trade_count"] = int(r.get("trade_count") or 0) + 1
+    r["updated_at"] = _now_iso()
+    pe.save_settings(s)
+    pe._write_jsonl("trades.jsonl", {
+        "closed_at": _now_iso(), "account_id": r.get("account_id"),
+        "robot_id": r.get("id"), "symbol": r.get("ticker"),
+        "side": "pair_scalp", "qty": units_to_close, "entry_price": 0, "exit_price": 0,
+        "gross": round(tot_gross, 2), "commission": round(tot_comm, 2),
+        "net": round(net, 2), "reason": reason,
+    })
+    pe.write_event(r.get("account_id"), r.get("id"), "pair_scalp_tp", f"net={net:+.2f} ₽ ({reason})")
+    return True, None

@@ -54,7 +54,7 @@ def open_robot_editor(app, rid):
     win = tk.Toplevel(app.root)
     win.title(f"Параметры робота: {r.get('name')} ({rid})")
     win.configure(bg=BG)
-    win.geometry("430x430")
+    win.geometry("450x540")
     win.transient(app.root)
     win.grab_set()
 
@@ -84,6 +84,12 @@ def open_robot_editor(app, rid):
         v_opp = tk.BooleanVar(value=bool(p.get("hold_to_opposite", False)))
         tk.Checkbutton(frm, text="Тянуть позицию до противоположного края", variable=v_opp,
                        bg=BG, fg=FG, selectcolor=BG3, activebackground=BG, activeforeground=FG, font=FONT).pack(anchor="w", pady=2)
+        v_flat = tk.BooleanVar(value=bool(p.get("flat_scalp", False)))
+        tk.Checkbutton(frm, text="Режим пипсовки во флэте (набирать и скидывать от средней)", variable=v_flat,
+                       bg=BG, fg=ACCENT, selectcolor=BG3, activebackground=BG, activeforeground=FG, font=FONT).pack(anchor="w", pady=2)
+        e_fstep = _row("Шаг набора во флэте (₽/%):", p.get("scalp_step", 0.20))
+        e_ftp = _row("Тейк сброса во флэте (₽/%):", p.get("scalp_tp", 0.15))
+        e_fmax = _row("Макс. ступеней во флэте:", p.get("scalp_max_units", 5))
     elif is_grid:
         e_gstep = _row("Шаг продажи вверх (пунктов):", p.get("step_pts", 10))
         e_gtp = _row("Тейк откупа вниз (пунктов):", p.get("tp_pts", 10))
@@ -112,6 +118,10 @@ def open_robot_editor(app, rid):
                 extra["mult_b"] = max(1, int(e_mb.get().strip()))
                 extra["exit_th"] = float(e_exit.get().strip().replace(",", "."))
                 extra["hold_to_opposite"] = bool(v_opp.get())
+                extra["flat_scalp"] = bool(v_flat.get())
+                extra["scalp_step"] = float(e_fstep.get().strip().replace(",", "."))
+                extra["scalp_tp"] = float(e_ftp.get().strip().replace(",", "."))
+                extra["scalp_max_units"] = max(1, int(e_fmax.get().strip()))
             elif is_grid:
                 extra["step_pts"] = max(1, int(e_gstep.get().strip()))
                 extra["tp_pts"] = max(1, int(e_gtp.get().strip()))
