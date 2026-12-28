@@ -266,8 +266,34 @@ def build_trade_tab(app):
                    activebackground=BG, activeforeground=FG, font=FONT).pack(side="left", padx=4)
     app.trade_period_lbl = tk.Label(sbar, text="Σ за период: 0.00 ₽", bg=BG, fg=ACCENT, font=FONT_B)
     app.trade_period_lbl.pack(side="right", padx=6)
-    cv = tk.Canvas(t4, bg=BG2, highlightthickness=0, height=260)
-    cv.pack(fill="both", expand=True, padx=6, pady=(0, 6))
+    kpi = tk.Frame(t4, bg=BG3, padx=8, pady=5)
+    kpi.pack(fill="x", padx=6, pady=(0, 4))
+    app.trade_kpi_lbl = tk.Label(kpi, text="Закрыто: 0.00 ₽  |  Комиссии/Пейаут: 0.00 ₽  |  Плавающий: 0.00 ₽  |  Сделок: 0 (Винрейт: 0%)",
+                                 bg=BG3, fg=FG, font=FONT_MONO, anchor="w")
+    app.trade_kpi_lbl.pack(fill="x")
+
+    split = tk.Frame(t4, bg=BG)
+    split.pack(fill="both", expand=True, padx=6, pady=(0, 6))
+
+    left_f = tk.Frame(split, bg=BG, width=380)
+    left_f.pack(side="left", fill="y", padx=(0, 6))
+    left_f.pack_propagate(False)
+    app.trade_hist_tv = ttk.Treeview(left_f, columns=("period", "cnt", "gross", "comm", "net"), show="headings", height=10)
+    for cid, htxt, wid, anc in [
+        ("period", "Период", 85, "w"),
+        ("cnt", "Сделок", 55, "center"),
+        ("gross", "Gross ₽", 75, "e"),
+        ("comm", "Расход ₽", 75, "e"),
+        ("net", "Net ₽", 80, "e"),
+    ]:
+        app.trade_hist_tv.heading(cid, text=htxt)
+        app.trade_hist_tv.column(cid, width=wid, anchor=anc)
+    app.trade_hist_tv.tag_configure("pos", foreground=GREEN)
+    app.trade_hist_tv.tag_configure("neg", foreground=RED)
+    app.trade_hist_tv.pack(fill="both", expand=True)
+
+    cv = tk.Canvas(split, bg=BG2, highlightthickness=0, height=240)
+    cv.pack(side="right", fill="both", expand=True)
     cv.bind(chr(60) + "Configure" + chr(62), lambda e: _draw_hist(app))
     app.trade_hist_canvas = cv
     tnb.add(t4, text="Итоги")
@@ -439,135 +465,121 @@ def refresh_trade_tab(app):
         print("[paper_ui] refresh error:", e)
 def _draw_hist(app):
     cv = getattr(app, "trade_hist_canvas", None)
+    tv = getattr(app, "trade_hist_tv", None)
     if cv is None:
         return
     cv.delete("all")
-    w = max(cv.winfo_width(), 400)
+    if tv is not None:
+        tv.delete(*tv.get_children())
+
+    w = max(cv.winfo_width(), 360)
     h = max(cv.winfo_height(), 220)
     mode = app.trade_hist_mode.get() if hasattr(app, "trade_hist_mode") else "day"
     sel_aid = _selected_acc_id(app)
 
-    agg = OrderedDict()
-    sf = BASE / "data" / "paper" / "sessions.jsonl"
-    if sf.exists():
-        for line in sf.read_text(encoding="utf-8", errors="ignore").splitlines():
+    # Собираем статистику по дням/месяцам из trades.jsonl и sessions.jsonl
+    by_period = OrderedDict()
+    tot_gross = 0.0
+    tot_comm = 0.0
+    tot_net_closed = 0.0
+    tot_deals = 0
+    win_deals = 0
+
+    tf = BASE / "data" / "paper" / "trades.jsonl"
+    if tf.exists():
+        for line in tf.read_text(encoding="utf-8", errors="ignore").splitlines():
             try:
                 d = json.loads(line)
             except Exception:
                 continue
             if sel_aid and d.get("account_id") != sel_aid:
                 continue
-            dt = str(d.get("date") or "")
-            if not dt:
+            dt = str(d.get("closed_at") or "")
+            if len(dt) < 10:
                 continue
-            key = dt[:7] if mode == "month" else dt[5:]
-            agg[key] = agg.get(key, 0.0) + float(d.get("net") or 0.0)
+            key = dt[:7] if mode == "month" else dt[5:10]
+            rec = by_period.setdefault(key, {"cnt": 0, "gross": 0.0, "comm": 0.0, "net": 0.0})
+            g = float(d.get("gross") or 0.0)
+            c = float(d.get("commission") or 0.0)
+            n = float(d.get("net") or 0.0)
+            rec["cnt"] += 1
+            rec["gross"] += g
+            rec["comm"] += c
+            rec["net"] += n
+            tot_gross += g
+            tot_comm += c
+            tot_net_closed += n
+            tot_deals += 1
+            if n > 0:
+                win_deals += 1
 
-    try:
-        today_str = datetime.now().strftime("%Y-%m-%d")
-        accs = [pe.get_account(sel_aid)] if sel_aid else list(pe.load_settings().get("accounts") or ())
-        cur = 0.0
-        for a in accs:
-            if not a:
-                continue
-            eq = pe.account_equity(a["id"]) or {}
-            cur += float(eq.get("realized") or 0) + float(eq.get("unrealized") or 0)
-        if abs(cur) > 1e-6:
-            tkey = (today_str[:7] if mode == "month" else today_str[5:]) + "*"
-            agg[tkey] = cur
-    except Exception:
-        pass
+    # Добавляем плавающий результат текущей незакрытой сессии (*)
+    accs = [pe.get_account(sel_aid)] if sel_aid else list(pe.load_settings().get("accounts") or ())
+    cur_unreal = 0.0
+    for a in accs:
+        if not a:
+            continue
+        eq = pe.account_equity(a["id"]) or {}
+        cur_unreal += float(eq.get("unrealized") or 0.0)
 
-    items = list(agg.items())[-20:]
-    total = sum(v for _, v in items)
+    today_str = datetime.now().strftime("%Y-%m-%d")
+    tkey = (today_str[:7] if mode == "month" else today_str[5:10])
+    if abs(cur_unreal) > 1e-6:
+        rec_t = by_period.setdefault(tkey, {"cnt": 0, "gross": 0.0, "comm": 0.0, "net": 0.0})
+        rec_t["net"] += cur_unreal
+
+    winrate = (win_deals / tot_deals * 100.0) if tot_deals > 0 else 0.0
+    if hasattr(app, "trade_kpi_lbl"):
+        app.trade_kpi_lbl.config(
+            text=f"Закрыто Net: {tot_net_closed:+.2f} ₽  |  Расходы (ком/пейаут): {tot_comm:.2f} ₽  |  Плавающий: {cur_unreal:+.2f} ₽  |  Сделок: {tot_deals} (Винрейт: {winrate:.0f}%)"
+        )
+
+    items = list(by_period.items())[-16:]
+    total_period = sum(v["net"] for _, v in items)
     if hasattr(app, "trade_period_lbl"):
-        app.trade_period_lbl.config(text=f"Σ за период: {total:+.2f} ₽", fg=GREEN if total >= 0 else RED)
+        app.trade_period_lbl.config(
+            text=f"Σ за период (с учётом плавающего): {total_period:+.2f} ₽",
+            fg=GREEN if total_period >= 0 else RED
+        )
+
+    if tv is not None:
+        for k, v in reversed(items):
+            lbl_k = f"{k} *" if (k == tkey and abs(cur_unreal) > 1e-6) else k
+            tag = "pos" if v["net"] > 0.005 else ("neg" if v["net"] < -0.005 else "")
+            tv.insert("", "end", tags=(tag,), values=(
+                lbl_k, v["cnt"], f"{v['gross']:+.2f}", f"{v['comm']:.2f}", f"{v['net']:+.2f}"
+            ))
 
     if not items:
-        cv.create_text(w // 2, h // 2, text="Нет зафиксированных сессий (нажми «Зафиксировать сессию» или соверши сделку)",
-                       fill=MUTED, font=FONT)
+        cv.create_text(w // 2, h // 2, text="Нет сделок за выбранный период", fill=MUTED, font=FONT)
         return
 
-    mid_y = h // 2
-    cv.create_line(20, mid_y, w - 20, mid_y, fill=BG3, width=1)
-    max_abs = max(max(abs(v) for _, v in items), 1.0)
-    max_bh = (h // 2) - 38
-    slot_w = (w - 40) / len(items)
-    bar_w = min(48, max(14, slot_w * 0.6))
+    left_m, right_m, top_m, bot_m = 56, w - 16, 20, h - 26
+    mid_y = (top_m + bot_m) // 2
+    max_abs = max(max(abs(v["net"]) for _, v in items), 1.0)
+    half_h = max((bot_m - top_m) // 2 - 8, 20)
 
-    for i, (lbl, val) in enumerate(items):
-        cx = 20 + slot_w * (i + 0.5)
-        bh = max(int(abs(val) / max_abs * max_bh), 3)
+    # Горизонтальная сетка и подписи шкалы ₽ слева
+    for mult, lbl in [(1.0, f"+{max_abs:.0f} ₽"), (0.5, f"+{max_abs * 0.5:.0f}"), (0.0, "0 ₽"), (-0.5, f"-{max_abs * 0.5:.0f}"), (-1.0, f"-{max_abs:.0f} ₽")]:
+        yy = mid_y - mult * half_h
+        cv.create_line(left_m, yy, right_m, yy, fill="#2c323d" if mult == 0 else "#20242c", dash=() if mult == 0 else (2, 3), width=1)
+        cv.create_text(left_m - 6, yy, text=lbl, fill=MUTED, anchor="e", font=("Consolas", 8))
+
+    plot_w = max(right_m - left_m, 60)
+    slot_w = plot_w / len(items)
+    bar_w = min(38, max(10, int(slot_w * 0.55)))
+
+    for i, (k, v) in enumerate(items):
+        val = v["net"]
+        cx = left_m + slot_w * (i + 0.5)
+        bh = max(2, int(abs(val) / max_abs * half_h))
         if val >= 0:
-            y1, y2, col, vy = mid_y - bh, mid_y, GREEN, mid_y - bh - 10
+            y1, y2, col = mid_y - bh, mid_y, GREEN
+            ty = y1 - 8
         else:
-            y1, y2, col, vy = mid_y, mid_y + bh, RED, mid_y + bh + 10
-        cv.create_rectangle(cx - bar_w / 2, y1, cx + bar_w / 2, y2, fill=col, outline="")
-        cv.create_text(cx, vy, text=f"{val:+.0f}", fill=col, font=("Consolas", 8, "bold"))
-        cv.create_text(cx, h - 12, text=lbl, fill=MUTED, font=("Consolas", 8))
-def bind_robots_dblclick(app):
-    tv = getattr(app, "robots_tv", None)
-    if tv is None:
-        return
-    def _on_dbl(e):
-        rid = app._robots_selected_id()
-        r = pe.get_robot(rid) if rid else None
-        if r and r.get("status") == "running":
-            app._robots_stop()
-        elif r:
-            app._robots_start()
-    tv.bind(chr(60) + "Double-1" + chr(62), _on_dbl)
-
-
-def _create_funding_grid_dialog(app):
-    accs = [a["id"] for a in (pe.load_settings().get("accounts") or [])] or ["acc_main"]
-    aid = simpledialog.askstring("Пипсовщик фандинга", f"Счёт из {accs}:", initialvalue=accs[0], parent=app.root)
-    if not aid:
-        return
-    sym = simpledialog.askstring("Инструмент", "Вечный фьючерс (например CNYRUBF):", initialvalue="CNYRUBF", parent=app.root)
-    if not sym:
-        return
-    step_p = simpledialog.askinteger("Шаг набора", "Продавать 1 лот каждые N пунктов вверх (10 или 20):", initialvalue=10, minvalue=1, parent=app.root)
-    tp_p = simpledialog.askinteger("Тейк откупа", "Откупать лот при снижении на N пунктов (10-20):", initialvalue=10, minvalue=1, parent=app.root)
-    if not step_p or not tp_p:
-        return
-    params = {
-        "step_pts": int(step_p), "tp_pts": int(tp_p), "max_lots": 10,
-        "base_core_lots": 1, "max_core_lots": 5, "profit_per_core_rub": 150.0,
-        "allow_reversal": False,
-    }
-    ok, res = pe.create_robot(f"Фандинг-сетка {sym.upper()}", "funding_grid", sym.upper(), account_id=aid.strip(), params=params, side="sell")
-    if ok:
-        if hasattr(app, "_robots_refresh"):
-            app._robots_refresh()
-        refresh_pult_robots(app)
-        messagebox.showinfo("Готово", f"Создан пипсовщик {res} ({sym.upper()}). Запусти его двойным кликом или ПКМ.")
-    else:
-        messagebox.showerror("Ошибка", str(res))
-
-def _attach_grid_btn(app):
-    tab = getattr(app, "tab_robots", None)
-    if tab is None:
-        return
-    bars = [w for w in tab.winfo_children() if isinstance(w, tk.Frame)]
-    if bars:
-        tk.Button(bars[0], text="💰 Пипсовщик фандинга", command=lambda: _create_funding_grid_dialog(app),
-                  bg="#1f4e78", fg="white", relief="flat", font=FONT, padx=8, pady=4).pack(side="left", padx=2)
-
-
-def _bind_pult_services_dblclick(app):
-    svc_tv = getattr(app, "svc_tv", None)
-    if svc_tv is None:
-        return
-    def _on_svc_dbl(e):
-        iid = svc_tv.identify_row(e.y)
-        if not iid:
-            return
-        svc_tv.selection_set(iid)
-        vals = svc_tv.item(iid, "values") or []
-        st_txt = str(vals[1]).lower() if len(vals) > 1 else ""
-        if "работает" in st_txt or "running" in st_txt:
-            app._btn_stop_selected()
-        else:
-            app._btn_start_selected()
-    svc_tv.bind(chr(60) + "Double-1" + chr(62), _on_svc_dbl)
+            y1, y2, col = mid_y, mid_y + bh, RED
+            ty = y2 + 8
+        cv.create_rectangle(cx - bar_w // 2, y1, cx + bar_w // 2, y2, fill=col, outline="")
+        cv.create_text(cx, ty, text=f"{val:+.1f}", fill=col, font=("Consolas", 8, "bold"))
+        lbl_x = f"{k}*" if (k == tkey and abs(cur_unreal) > 1e-6) else k
+        cv.create_text(cx, bot_m + 12, text=lbl_x, fill=MUTED, font=("Consolas", 8))
