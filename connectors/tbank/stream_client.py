@@ -65,7 +65,7 @@ def get_allowed_tickers() -> set:
     return {t.upper() for t in settings.keys()}
 
 def get_book_tickers(allowed: set) -> set:
-    want = {"ED-3.27", "ED-6.27", "MTLR", "MTLRP", "SBER"}
+    want = {"ED-3.27", "ED-6.27", "MTLR", "MTLRP", "SBER", "CNYRUBF"}
     for fn in ("trading_settings.json", "spread_pairs.json"):
         fp = DATA_DIR / fn
         if not fp.exists():
