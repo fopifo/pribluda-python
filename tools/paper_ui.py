@@ -551,19 +551,9 @@ def _attach_grid_btn(app):
 
 
 def _bind_pult_services_dblclick(app):
-    tab = getattr(app, "tab_pult", None)
-    if tab is None:
+    svc_tv = getattr(app, "svc_tv", None)
+    if svc_tv is None:
         return
-    tvs = []
-    def _walk(w):
-        for ch in w.winfo_children():
-            if isinstance(ch, ttk.Treeview) and ch is not getattr(app, "pult_robots_tv", None):
-                tvs.append(ch)
-            _walk(ch)
-    _walk(tab)
-    if not tvs:
-        return
-    svc_tv = tvs[0]
     def _on_svc_dbl(e):
         iid = svc_tv.identify_row(e.y)
         if not iid:
@@ -572,9 +562,7 @@ def _bind_pult_services_dblclick(app):
         vals = svc_tv.item(iid, "values") or []
         st_txt = str(vals[1]).lower() if len(vals) > 1 else ""
         if "работает" in st_txt or "running" in st_txt:
-            if hasattr(app, "_pult_stop_sel"):
-                app._pult_stop_sel()
+            app._btn_stop_selected()
         else:
-            if hasattr(app, "_pult_start_sel"):
-                app._pult_start_sel()
+            app._btn_start_selected()
     svc_tv.bind(chr(60) + "Double-1" + chr(62), _on_svc_dbl)
