@@ -576,9 +576,10 @@ def session_reset(account_id):
         if a["id"] == account_id:
             a["status"] = "active"
             a["stop_until"] = None
-            a["peak_capital"] = float(a.get("capital") or 0)
+            cap = float(a.get("capital") or 0)
+            a["peak_capital"] = max(float(a.get("peak_capital") or cap), cap)
     save_settings(s)
-    write_event(account_id, None, "session_reset", "новая сессия")
+    write_event(account_id, None, "session_reset", "новая сессия (пик и тянущаяся просадка сохранены)")
 
 def finalize_session(account_id):
     acc = get_account(account_id)
