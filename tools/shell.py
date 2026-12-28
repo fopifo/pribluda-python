@@ -821,6 +821,7 @@ class App:
         self.svc_tv.column("info", width=700, anchor="w")
         self.svc_tv.pack(fill="both", expand=True, padx=6, pady=4)
         self.svc_tv.bind("<Button-3>", self._svc_menu)
+        self.svc_tv.bind("<Double-1>", self._svc_dblclick)
         from tools import paper_ui as _pui
         _pui.build_pult_robots(self, f)
 
@@ -2718,6 +2719,18 @@ class App:
         else:
             self._pult_log(f"не удалось запустить: {svc.name}")
         self.root.after(800, self._tick_services)
+
+    def _svc_dblclick(self, event):
+        iid = self.svc_tv.identify_row(event.y)
+        if not iid:
+            return
+        self.svc_tv.selection_set(iid)
+        vals = self.svc_tv.item(iid, "values") or []
+        st_txt = str(vals[1]).lower() if len(vals) > 1 else ""
+        if "работает" in st_txt or "running" in st_txt:
+            self._btn_stop_selected()
+        else:
+            self._btn_start_selected()
 
     def _svc_menu(self, event):
         iid = self.svc_tv.identify_row(event.y)
