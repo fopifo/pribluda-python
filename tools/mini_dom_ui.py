@@ -21,13 +21,12 @@ def build_mini_dom(app, parent):
     hbar = tk.Frame(box, bg=BG3)
     hbar.pack(fill="x", padx=2, pady=2)
     tk.Label(hbar, text="Привод:", bg=BG3, fg=FG, font=FONT_B).pack(side="left", padx=4)
-    app.dom_leg_var = tk.StringVar(value="A")
-    tk.Radiobutton(hbar, text="Нога A", variable=app.dom_leg_var, value="A",
-                   command=lambda: refresh_mini_dom(app), bg=BG3, fg=FG, selectcolor=BG,
-                   activebackground=BG3, activeforeground=FG, font=FONT).pack(side="left", padx=2)
-    tk.Radiobutton(hbar, text="Нога B", variable=app.dom_leg_var, value="B",
-                   command=lambda: refresh_mini_dom(app), bg=BG3, fg=FG, selectcolor=BG,
-                   activebackground=BG3, activeforeground=FG, font=FONT).pack(side="left", padx=2)
+    from tkinter import ttk
+    app.dom_leg_var = tk.StringVar(value="Нога A")
+    app.dom_sym_cb = ttk.Combobox(hbar, textvariable=app.dom_leg_var, state="readonly", width=14, font=FONT)
+    app.dom_sym_cb["values"] = ["Нога A", "Нога B", "CNYRUBF", "SBER"]
+    app.dom_sym_cb.pack(side="left", padx=4)
+    app.dom_sym_cb.bind(chr(60) * 2 + "ComboboxSelected" + chr(62) * 2, lambda e: refresh_mini_dom(app))
 
     app.dom_title_lbl = tk.Label(box, text="—", bg=BG2, fg=ACCENT, font=FONT_MONO, anchor="w")
     app.dom_title_lbl.pack(fill="x", padx=4, pady=(2, 0))
@@ -38,11 +37,12 @@ def build_mini_dom(app, parent):
     cv.pack(fill="both", expand=True, padx=4, pady=2)
     cv.bind(chr(60) + "Button-1" + chr(62), lambda e: _on_dom_click(app, e, "buy"))
     cv.bind(chr(60) + "Button-3" + chr(62), lambda e: _on_dom_click(app, e, "sell"))
-    cv.bind(chr(60) + "Button-2" + chr(62), lambda e: _dom_cancel_limits(app))
+    cv.bind(chr(60) + "Button-2" + chr(62), lambda e: _on_dom_cancel_at_y(app, e))
+    cv.bind(chr(60) + "Control-Button-1" + chr(62), lambda e: _on_dom_cancel_at_y(app, e))
     app.dom_canvas = cv
     app._dom_row_prices = []
 
-    tk.Label(box, text="ЛКМ по цене: Limit BUY | ПКМ: Limit SELL", bg=BG2, fg=MUTED, font=("Segoe UI", 8)).pack(fill="x", padx=4)
+    tk.Label(box, text="ЛКМ: Limit BUY | ПКМ: Limit SELL | Колёсико/Ctrl+ЛКМ: снять", bg=BG2, fg=MUTED, font=("Segoe UI", 8)).pack(fill="x", padx=4)
 
     b1 = tk.Frame(box, bg=BG2)
     b1.pack(fill="x", padx=4, pady=(2, 2))
@@ -64,13 +64,46 @@ def _active_dom_symbol(app):
     try:
         from tools import spread_chart_ui as scu
         pair = scu._selected_pair(app)
-        if not pair:
-            return None
-        la, lb = scu._resolve_legs(pair)
-        leg = app.dom_leg_var.get() if hasattr(app, "dom_leg_var") else "A"
-        return la if leg == "A" else lb
+        la, lb = scu._resolve_legs(pair) if pair else ("ED-6.27", "ED-3.27")
+        extra = [r.get("ticker").upper() for r in (pe.load_settings().get("robots") or []) if r.get("ticker") and "/" not in r.get("ticker")]
+        opts = ["Нога A", "Нога B"] + sorted(set(["CNYRUBF", "SBER"] + extra))
+        if hasattr(app, "dom_sym_cb"):
+            app.dom_sym_cb["values"] = opts
+        sel = app.dom_leg_var.get() if hasattr(app, "dom_leg_var") else "Нога A"
+        if sel in ("Нога A", "A"):
+            return la
+        if sel in ("Нога B", "B"):
+            return lb
+        return sel.upper()
     except Exception:
-        return None
+        return "CNYRUBF"
+
+def _on_dom_cancel_at_y(app, event):
+    sym = _active_dom_symbol(app)
+    rows = getattr(app, "_dom_row_prices", None) or []
+    if not sym or not rows:
+        return
+    px = None
+    for y1, y2, row_px in rows:
+        if y1 <= event.y <= y2:
+            px = row_px
+            break
+    if px is None:
+        return
+    spec = mr.get_spec(sym)
+    step = max(float(spec.get("min_step") or 0.001), 1e-9)
+    target_idx = int(round(px / step))
+    st = pe.load_settings()
+    changed = 0
+    for od in st.get("open_orders") or []:
+        if od.get("status") == "open" and (od.get("symbol") or "").upper() == sym:
+            o_idx = int(round(float(od.get("price") or 0) / step))
+            if o_idx == target_idx:
+                od["status"] = "cancelled"
+                changed += 1
+    if changed:
+        pe.save_settings(st)
+    refresh_mini_dom(app)
 
 def _ensure_dom_robot(sym):
     st = pe.load_settings()

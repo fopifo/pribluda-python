@@ -96,7 +96,8 @@ def refresh_pult_robots(app):
             else:
                 pos_txt = f"{pos['side'].upper()} {pos['qty']} @ {pos['entry_price']}" if pos.get("qty") else "—"
             pnl = float(r.get("realized_pnl") or 0) + pe._unrealized(r)
-            tag = "crit" if dd >= lim else ("warn" if dd >= lim * 0.8 else ("running" if st == "running" else "stopped"))
+            rside = (r.get("side") or "buy").lower()
+            tag = "crit" if (dd >= lim or rside == "sell") else ("warn" if dd >= lim * 0.8 else ("running" if st == "running" else "stopped"))
             tv.insert("", "end", iid=r["id"], tags=(tag,), values=(
                 r.get("name"), aid, r.get("ticker"), (r.get("side") or "buy").upper(),
                 st, pos_txt, f"{pnl:+.2f}", f"{dd:.2f}%"))
@@ -397,7 +398,8 @@ def refresh_trade_tab(app):
                     continue
                 lp = pe._last_price(r.get("ticker"))
                 unr = pe._unrealized(r)
-                app.trade_pos_tv.insert("", "end", tags=("pos" if unr >= 0 else "neg",), values=(
+                st_side = (pos.get("side") or "buy").lower()
+                app.trade_pos_tv.insert("", "end", tags=("pos" if st_side == "buy" else "neg",), values=(
                     f"{r.get('name')} ({r.get('id')})", r.get("ticker"),
                     (pos.get("side") or "").upper(), pos.get("qty"),
                     pos.get("entry_price"), lp if lp else "—",
@@ -415,7 +417,9 @@ def refresh_trade_tab(app):
                     if sel_aid and d.get("account_id") != sel_aid:
                         continue
                     net = float(d.get("net") or 0)
-                    app.trade_deals_tv.insert("", "end", tags=("pos" if net >= 0 else "neg",), values=(
+                    dside = (d.get("side") or "").lower()
+                    dtag = ("pos" if dside == "buy" else ("neg" if dside == "sell" else ("pos" if net >= 0 else "neg")))
+                    app.trade_deals_tv.insert("", "end", tags=(dtag,), values=(
                         (d.get("closed_at") or "").replace("T", " "),
                         d.get("robot_id"), d.get("symbol"), (d.get("side") or "").upper(),
                         d.get("qty"), d.get("entry_price"), d.get("exit_price"),
