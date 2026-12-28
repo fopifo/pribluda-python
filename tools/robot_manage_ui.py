@@ -49,6 +49,7 @@ def open_robot_editor(app, rid):
         return
     p = dict(r.get("params") or {})
     is_pair = (r.get("strategy") == "pair_spread")
+    is_grid = (r.get("strategy") == "funding_grid")
 
     win = tk.Toplevel(app.root)
     win.title(f"Параметры робота: {r.get('name')} ({rid})")
@@ -83,6 +84,13 @@ def open_robot_editor(app, rid):
         v_opp = tk.BooleanVar(value=bool(p.get("hold_to_opposite", False)))
         tk.Checkbutton(frm, text="Тянуть позицию до противоположного края", variable=v_opp,
                        bg=BG, fg=FG, selectcolor=BG3, activebackground=BG, activeforeground=FG, font=FONT).pack(anchor="w", pady=2)
+    elif is_grid:
+        e_gstep = _row("Шаг продажи вверх (пунктов):", p.get("step_pts", 10))
+        e_gtp = _row("Тейк откупа вниз (пунктов):", p.get("tp_pts", 10))
+        e_gmax = _row("Макс. лотов в сетке:", p.get("max_lots", 10))
+        e_gcore = _row("Стартовое ядро на фандинг:", p.get("base_core_lots", 1))
+        e_gcoremax = _row("Макс. ядро на фандинг:", p.get("max_core_lots", 5))
+        e_gprof = _row("Прибыль ₽ для +1 к ядру:", p.get("profit_per_core_rub", 150.0))
     else:
         e_mult = _row("Множитель лота:", p.get("lot_multiplier", 1.0))
 
@@ -104,6 +112,13 @@ def open_robot_editor(app, rid):
                 extra["mult_b"] = max(1, int(e_mb.get().strip()))
                 extra["exit_th"] = float(e_exit.get().strip().replace(",", "."))
                 extra["hold_to_opposite"] = bool(v_opp.get())
+            elif is_grid:
+                extra["step_pts"] = max(1, int(e_gstep.get().strip()))
+                extra["tp_pts"] = max(1, int(e_gtp.get().strip()))
+                extra["max_lots"] = max(1, int(e_gmax.get().strip()))
+                extra["base_core_lots"] = max(0, int(e_gcore.get().strip()))
+                extra["max_core_lots"] = max(1, int(e_gcoremax.get().strip()))
+                extra["profit_per_core_rub"] = float(e_gprof.get().strip().replace(",", "."))
             else:
                 extra["lot_multiplier"] = float(e_mult.get().strip().replace(",", "."))
             pe.update_robot_params(rid, extra, new_name=e_name.get())
