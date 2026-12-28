@@ -548,3 +548,33 @@ def _attach_grid_btn(app):
     if bars:
         tk.Button(bars[0], text="💰 Пипсовщик фандинга", command=lambda: _create_funding_grid_dialog(app),
                   bg="#1f4e78", fg="white", relief="flat", font=FONT, padx=8, pady=4).pack(side="left", padx=2)
+
+
+def _bind_pult_services_dblclick(app):
+    tab = getattr(app, "tab_pult", None)
+    if tab is None:
+        return
+    tvs = []
+    def _walk(w):
+        for ch in w.winfo_children():
+            if isinstance(ch, ttk.Treeview) and ch is not getattr(app, "pult_robots_tv", None):
+                tvs.append(ch)
+            _walk(ch)
+    _walk(tab)
+    if not tvs:
+        return
+    svc_tv = tvs[0]
+    def _on_svc_dbl(e):
+        iid = svc_tv.identify_row(e.y)
+        if not iid:
+            return
+        svc_tv.selection_set(iid)
+        vals = svc_tv.item(iid, "values") or []
+        st_txt = str(vals[1]).lower() if len(vals) > 1 else ""
+        if "работает" in st_txt or "running" in st_txt:
+            if hasattr(app, "_pult_stop_sel"):
+                app._pult_stop_sel()
+        else:
+            if hasattr(app, "_pult_start_sel"):
+                app._pult_start_sel()
+    svc_tv.bind(chr(60) + "Double-1" + chr(62), _on_svc_dbl)

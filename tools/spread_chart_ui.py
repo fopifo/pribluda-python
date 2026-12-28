@@ -175,6 +175,8 @@ def build_charts_tab(app):
 
     tk.Button(top, text="🤖 Создать парного робота", command=lambda: _create_pair_robot(app),
               bg="#1f4e78", fg="white", relief="flat", font=FONT, padx=8, pady=2).pack(side="right", padx=2)
+    tk.Button(top, text="🗑 Пара", command=lambda: _delete_pair(app),
+              bg="#5a2a2a", fg="white", relief="flat", font=FONT, padx=6, pady=2).pack(side="right", padx=2)
     tk.Button(top, text="➕ Пара", command=lambda: _add_pair(app),
               bg="#254e2b", fg="white", relief="flat", font=FONT, padx=8, pady=2).pack(side="right", padx=2)
     tk.Button(top, text="⚙ Пороги", command=lambda: _edit_pair(app),
@@ -400,6 +402,21 @@ def _create_pair_robot(app):
         messagebox.showinfo("Готово", f"Создан робот {res} ({la}/{lb}). Запусти его двойным кликом или ПКМ во вкладке «Роботы».")
     else:
         messagebox.showerror("Ошибка", str(res))
+
+def _delete_pair(app):
+    cur = _selected_pair(app)
+    if not cur:
+        return
+    pairs = load_pairs()
+    if len(pairs) <= 1:
+        messagebox.showwarning("Удаление пары", "Нельзя удалить последнюю пару в списке.", parent=app.root)
+        return
+    if not messagebox.askyesno("Удаление пары", f"Удалить пару «{cur.get('name')}» из выпадающего списка?", parent=app.root):
+        return
+    pairs = [p for p in pairs if p.get("id") != cur.get("id")]
+    save_pairs(pairs)
+    app.chart_pair_var.set(pairs[0].get("name") or "")
+    refresh_charts_tab(app)
 
 def _add_pair(app):
     la = simpledialog.askstring("Новая пара", "Нога A (например, SBER или ED-6.27):", parent=app.root)
