@@ -1,12 +1,11 @@
 # -*- coding: utf-8 -*-
 """
 tools/spread_chart_ui.py — лёгкие живые графики парных спредов (Canvas) и алерты.
-Берёт тики строго из активного источника через market_router.
+Поддерживает двойной клик по линиям для ввода точной цены, плавное перетаскивание и смену ног.
 """
 import json
 import math
 import tkinter as tk
-from datetime import datetime
 from pathlib import Path
 from tkinter import messagebox, simpledialog, ttk
 
@@ -24,7 +23,7 @@ FONT, FONT_B, FONT_MONO = ("Segoe UI", 9), ("Segoe UI", 9, "bold"), ("Consolas",
 DEFAULT_PAIRS = [
     {
         "id": "ed_cal",
-        "name": "ED календарный (дальний/ближний %)",
+        "name": "ED-6.27 / ED-3.27 (%)",
         "family": "ED",
         "leg_a": "ED-6.27",
         "leg_b": "ED-3.27",
@@ -35,7 +34,7 @@ DEFAULT_PAIRS = [
     },
     {
         "id": "mtlr_pair",
-        "name": "Мечел ао - ап (₽)",
+        "name": "MTLR - MTLRP (₽)",
         "family": "",
         "leg_a": "MTLR",
         "leg_b": "MTLRP",
@@ -75,17 +74,23 @@ def _resolve_legs(pair):
                 pass
     return (pair.get("leg_a") or "").upper(), (pair.get("leg_b") or "").upper()
 
+def _formula_text(la, lb, mode):
+    if mode == "ratio_pct":
+        return f"({la} / {lb} - 1) × 100%"
+    return f"{la} − {lb} (₽)"
+
 def _calc_val(pa, pb, mode):
     if not pa or not pb or pb <= 0:
         return None
     if mode == "ratio_pct":
         return (pa / pb - 1.0) * 100.0
     return pa - pb
+
 def compute_pair_series(pair, max_points=180):
     la, lb = _resolve_legs(pair)
     mode = pair.get("mode", "diff_rub")
-    ta = mr.get_recent_ticks(la, limit=max_points * 3, max_lines=5000)
-    tb = mr.get_recent_ticks(lb, limit=max_points * 3, max_lines=5000)
+    ta = mr.get_recent_ticks(la, limit=max_points * 2)
+    tb = mr.get_recent_ticks(lb, limit=max_points * 2)
     merged = []
     for t in ta:
         merged.append((int(t.get("timestamp") or 0), "A", float(t.get("price") or 0)))
@@ -113,7 +118,6 @@ def compute_pair_series(pair, max_points=180):
         if v2 is not None:
             series.append((0, v2, pa2, pb2))
     return la, lb, series[-max_points:]
-
 def infobar_spread_events(events):
     try:
         for p in load_pairs():
@@ -152,9 +156,12 @@ def build_charts_tab(app):
 
     tk.Label(top, text="Пара:", bg=BG, fg=MUTED, font=FONT).pack(side="left", padx=(2, 4))
     app.chart_pair_var = tk.StringVar()
-    app.chart_pair_cb = ttk.Combobox(top, textvariable=app.chart_pair_var, state="readonly", width=32, font=FONT)
-    app.chart_pair_cb.pack(side="left", padx=(0, 8))
+    app.chart_pair_cb = ttk.Combobox(top, textvariable=app.chart_pair_var, state="readonly", width=26, font=FONT)
+    app.chart_pair_cb.pack(side="left", padx=(0, 6))
     app.chart_pair_cb.bind(chr(60) * 2 + "ComboboxSelected" + chr(62) * 2, lambda e: refresh_charts_tab(app))
+
+    tk.Button(top, text="⇄ Ноги A/B", command=lambda: _swap_legs(app),
+              bg=BG3, fg=FG, relief="flat", font=FONT, padx=6, pady=2).pack(side="left", padx=2)
 
     app.chart_bb_var = tk.BooleanVar(value=True)
     tk.Checkbutton(top, text="Боллинджер", variable=app.chart_bb_var,
@@ -168,15 +175,15 @@ def build_charts_tab(app):
 
     tk.Button(top, text="🤖 Создать парного робота", command=lambda: _create_pair_robot(app),
               bg="#1f4e78", fg="white", relief="flat", font=FONT, padx=8, pady=2).pack(side="right", padx=2)
-    tk.Button(top, text="➕ Добавить пару", command=lambda: _add_pair(app),
+    tk.Button(top, text="➕ Пара", command=lambda: _add_pair(app),
               bg="#254e2b", fg="white", relief="flat", font=FONT, padx=8, pady=2).pack(side="right", padx=2)
-    tk.Button(top, text="⚙ Пороги / Алерт", command=lambda: _edit_pair(app),
+    tk.Button(top, text="⚙ Пороги", command=lambda: _edit_pair(app),
               bg=BG3, fg=FG, relief="flat", font=FONT, padx=8, pady=2).pack(side="right", padx=2)
-    tk.Button(top, text="⟳", command=lambda: refresh_charts_tab(app),
-              bg=BG3, fg=FG, relief="flat", font=FONT, padx=6, pady=2).pack(side="right", padx=2)
 
     app.chart_info_lbl = tk.Label(f, text="—", bg=BG, fg=ACCENT, font=FONT_MONO, anchor="w")
-    app.chart_info_lbl.pack(fill="x", padx=6, pady=(2, 2))
+    app.chart_info_lbl.pack(fill="x", padx=6, pady=(2, 0))
+    app.chart_legs_hint_lbl = tk.Label(f, text="—", bg=BG, fg=FG, font=FONT, anchor="w")
+    app.chart_legs_hint_lbl.pack(fill="x", padx=6, pady=(0, 2))
 
     body = tk.Frame(f, bg=BG)
     body.pack(fill="both", expand=True, padx=6, pady=(2, 6))
@@ -188,6 +195,7 @@ def build_charts_tab(app):
     cv.bind(chr(60) + "ButtonPress-1" + chr(62), lambda e: _on_chart_press(app, e))
     cv.bind(chr(60) + "B1-Motion" + chr(62), lambda e: _on_chart_drag(app, e))
     cv.bind(chr(60) + "ButtonRelease-1" + chr(62), lambda e: _on_chart_release(app, e))
+    cv.bind(chr(60) + "Double-1" + chr(62), lambda e: _on_chart_dblclick(app, e))
     app.chart_canvas = cv
     app._chart_drag_state = {"active": None, "y_min": -1.0, "y_max": 1.0, "top_m": 20, "bot_m": 300, "lines": {}}
 
@@ -226,28 +234,62 @@ def _selected_pair(app):
             return p
     return pairs[0]
 
+def _snap_val(val, mode):
+    step = 0.01 if mode == "ratio_pct" else 0.05
+    return round(round(val / step) * step, 4)
+
 def _y_to_val(st, y):
     top_m, bot_m = st["top_m"], st["bot_m"]
     plot_h = max(bot_m - top_m, 20)
     ratio = (bot_m - y) / plot_h
     return st["y_min"] + ratio * (st["y_max"] - st["y_min"])
 
+def _hit_line(st, y, tol=8):
+    for kind, py in (st.get("lines") or {}).items():
+        if abs(y - py) <= tol:
+            return kind
+    return None
+
+def _apply_pair_levels(pair_id, new_th, new_ex):
+    pairs = load_pairs()
+    target_pair = None
+    for p in pairs:
+        if p.get("id") == pair_id:
+            p["entry_th"] = float(new_th)
+            p["exit_th"] = float(new_ex)
+            target_pair = p
+    save_pairs(pairs)
+    if not target_pair:
+        return
+    from tools import paper_engine as pe
+    la, lb = _resolve_legs(target_pair)
+    s_cfg = pe.load_settings()
+    changed = False
+    for r in s_cfg.get("robots") or []:
+        if r.get("strategy") == "pair_spread" and (r.get("ticker") or "").upper() == f"{la}/{lb}":
+            rp = r.setdefault("params", {})
+            lvs = sorted([abs(float(x)) for x in (rp.get("levels") or [new_th])])
+            if len(lvs) >= 2 and lvs[-1] > 0:
+                scale = new_th / lvs[-1]
+                rp["levels"] = [round(x * scale, 4) for x in lvs[:-1]] + [new_th]
+            else:
+                rp["levels"] = [new_th]
+            rp["exit_th"] = float(new_ex)
+            changed = True
+    if changed:
+        pe.save_settings(s_cfg)
+
 def _on_chart_hover(app, event):
     st = getattr(app, "_chart_drag_state", None)
     cv = getattr(app, "chart_canvas", None)
     if not st or not cv or st.get("active"):
         return
-    near = any(abs(event.y - py) <= 6 for py in (st.get("lines") or {}).values())
-    cv.config(cursor="sb_v_double_arrow" if near else "")
+    cv.config(cursor="sb_v_double_arrow" if _hit_line(st, event.y) else "")
 
 def _on_chart_press(app, event):
     st = getattr(app, "_chart_drag_state", None)
-    if not st:
-        return
-    for kind, py in (st.get("lines") or {}).items():
-        if abs(event.y - py) <= 7:
-            st["active"] = kind
-            return
+    if st:
+        st["active"] = _hit_line(st, event.y)
 
 def _on_chart_drag(app, event):
     st = getattr(app, "_chart_drag_state", None)
@@ -256,12 +298,11 @@ def _on_chart_drag(app, event):
     pair = _selected_pair(app)
     if not pair:
         return
-    val = _y_to_val(st, event.y)
-    kind = st["active"]
-    if kind in ("entry_pos", "entry_neg"):
-        pair["entry_th"] = round(max(0.001, abs(val)), 4)
-    elif kind == "exit":
-        pair["exit_th"] = round(val, 4)
+    val = _snap_val(_y_to_val(st, event.y), pair.get("mode", "diff_rub"))
+    if st["active"] in ("entry_pos", "entry_neg"):
+        pair["entry_th"] = max(0.01, abs(val))
+    elif st["active"] == "exit":
+        pair["exit_th"] = val
     _draw_chart_only(app, pair)
 
 def _on_chart_release(app, event):
@@ -273,55 +314,74 @@ def _on_chart_release(app, event):
     pair = _selected_pair(app)
     if not pair:
         return
-    val = _y_to_val(st, event.y)
-    pairs = load_pairs()
-    new_th = round(max(0.001, abs(val)), 4) if kind in ("entry_pos", "entry_neg") else float(pair.get("entry_th") or 0.4)
-    new_ex = round(val, 4) if kind == "exit" else float(pair.get("exit_th") or 0.0)
-    for p in pairs:
-        if p.get("id") == pair.get("id"):
-            p["entry_th"] = new_th
-            p["exit_th"] = new_ex
-    save_pairs(pairs)
-    # Синхронизируем уровни с запущенным парным роботом этой пары, если он есть
-    from tools import paper_engine as pe
-    la, lb = _resolve_legs(pair)
-    s_cfg = pe.load_settings()
-    changed_bot = False
-    for r in s_cfg.get("robots") or []:
-        if r.get("strategy") == "pair_spread" and (r.get("ticker") or "").upper() == f"{la}/{lb}":
-            rp = r.setdefault("params", {})
-            lvs = sorted([abs(float(x)) for x in (rp.get("levels") or [new_th])])
-            if len(lvs) >= 2 and lvs[-1] > 0:
-                scale = new_th / lvs[-1]
-                rp["levels"] = [round(x * scale, 4) for x in lvs[:-1]] + [new_th]
-            else:
-                rp["levels"] = [new_th]
-            rp["exit_th"] = new_ex
-            changed_bot = True
-    if changed_bot:
-        pe.save_settings(s_cfg)
+    val = _snap_val(_y_to_val(st, event.y), pair.get("mode", "diff_rub"))
+    new_th = max(0.01, abs(val)) if kind in ("entry_pos", "entry_neg") else float(pair.get("entry_th") or 0.4)
+    new_ex = val if kind == "exit" else float(pair.get("exit_th") or 0.0)
+    _apply_pair_levels(pair.get("id"), new_th, new_ex)
     refresh_charts_tab(app)
 
+def _on_chart_dblclick(app, event):
+    st = getattr(app, "_chart_drag_state", None)
+    pair = _selected_pair(app)
+    if not st or not pair:
+        return
+    kind = _hit_line(st, event.y, tol=12)
+    if not kind:
+        return
+    unit = "%" if pair.get("mode") == "ratio_pct" else "₽"
+    if kind in ("entry_pos", "entry_neg"):
+        cur = abs(float(pair.get("entry_th") or 0.4))
+        v = simpledialog.askfloat("Уровень входа", f"Точный порог входа ({unit}):", initialvalue=cur, minvalue=0.001, parent=app.root)
+        if v is not None:
+            _apply_pair_levels(pair.get("id"), round(abs(v), 4), float(pair.get("exit_th") or 0.0))
+    elif kind == "exit":
+        cur = float(pair.get("exit_th") or 0.0)
+        v = simpledialog.askfloat("Уровень выхода", f"Точный уровень фиксации ({unit}):", initialvalue=cur, parent=app.root)
+        if v is not None:
+            _apply_pair_levels(pair.get("id"), float(pair.get("entry_th") or 0.4), round(v, 4))
+    refresh_charts_tab(app)
+
+def _swap_legs(app):
+    cur = _selected_pair(app)
+    if not cur:
+        return
+    la, lb = _resolve_legs(cur)
+    unit = "%" if cur.get("mode") == "ratio_pct" else "₽"
+    new_name = f"{lb} / {la} ({unit})" if cur.get("mode") == "ratio_pct" else f"{lb} - {la} ({unit})"
+    pairs = load_pairs()
+    for p in pairs:
+        if p.get("id") == cur.get("id"):
+            p["family"] = ""
+            p["leg_a"], p["leg_b"] = lb, la
+            p["name"] = new_name
+    save_pairs(pairs)
+    app.chart_pair_var.set(new_name)
+    refresh_charts_tab(app)
 def _create_pair_robot(app):
     from tools import paper_engine as pe
     pair = _selected_pair(app)
     if not pair:
         return
     la, lb = _resolve_legs(pair)
+    unit = "%" if pair.get("mode") == "ratio_pct" else "₽"
     accs = [a["id"] for a in (pe.load_settings().get("accounts") or [])] or ["acc_main"]
-    aid = simpledialog.askstring("Парный робот", f"Счёт из {accs}:", initialvalue=accs[0], parent=app.root)
+    aid = simpledialog.askstring(
+        "Парный робот",
+        f"Счёт из {accs}:\nВыше +порог: ПРОДАЁМ {la} + ПОКУПАЕМ {lb}\nНиже -порог: ПОКУПАЕМ {la} + ПРОДАЁМ {lb}",
+        initialvalue=accs[0], parent=app.root
+    )
     if not aid:
         return
     th = abs(float(pair.get("entry_th") or 0.4))
     lv_default = f"{round(th * 0.75, 4)}, {th}"
-    lv_str = simpledialog.askstring("Ступени входа и добора", "Пороги через запятую (например 0.30, 0.40):", initialvalue=lv_default, parent=app.root)
+    lv_str = simpledialog.askstring("Ступени входа и добора", f"Пороги ({unit}) через запятую:", initialvalue=lv_default, parent=app.root)
     if not lv_str:
         return
     levels = [float(x.strip().replace(",", ".")) for x in lv_str.split(",") if x.strip()]
     spec_a, spec_b = mr.get_spec(la), mr.get_spec(lb)
     def_ma = max(1, int(spec_b.get("lot_size", 1) // max(1, spec_a.get("lot_size", 1))))
-    ma = simpledialog.askinteger("Объём ноги A", f"Контрактов/лотов {la} на 1 ступень:", initialvalue=def_ma, minvalue=1, parent=app.root)
-    mb = simpledialog.askinteger("Объём ноги B", f"Контрактов/лотов {lb} на 1 ступень:", initialvalue=1, minvalue=1, parent=app.root)
+    ma = simpledialog.askinteger("Объём ноги A", f"Контрактов/лотов {la} (Нога A) на 1 ступень:", initialvalue=def_ma, minvalue=1, parent=app.root)
+    mb = simpledialog.askinteger("Объём ноги B", f"Контрактов/лотов {lb} (Нога B) на 1 ступень:", initialvalue=1, minvalue=1, parent=app.root)
     if not ma or not mb:
         return
     hold_opp = messagebox.askyesno("Режим выхода", "Тянуть позицию до противоположного края (-порог)?\n(Нет = закрывать в 0.00)", parent=app.root)
@@ -337,7 +397,7 @@ def _create_pair_robot(app):
     }
     ok, res = pe.create_robot(f"Спред {la}/{lb}", "pair_spread", f"{la}/{lb}", account_id=aid.strip(), params=params, side="buy")
     if ok:
-        messagebox.showinfo("Готово", f"Создан робот {res} ({la}/{lb}) на счёте {aid}. Запусти его двойным кликом или ПКМ на вкладке «Роботы».")
+        messagebox.showinfo("Готово", f"Создан робот {res} ({la}/{lb}). Запусти его двойным кликом или ПКМ во вкладке «Роботы».")
     else:
         messagebox.showerror("Ошибка", str(res))
 
@@ -348,29 +408,29 @@ def _add_pair(app):
     lb = simpledialog.askstring("Новая пара", "Нога B (например, SBERP или ED-3.27):", parent=app.root)
     if not lb:
         return
-    mode_ans = simpledialog.askstring("Режим спреда", "Формула: % (проценты) или R (рубли):", initialvalue="R", parent=app.root)
+    mode_ans = simpledialog.askstring("Формула спреда", "Введите % (отношение A/B в %) или R (разница A - B в ₽):", initialvalue="R", parent=app.root)
     mode = "ratio_pct" if (mode_ans or "").strip() == "%" else "diff_rub"
-    th = simpledialog.askfloat("Порог входа", "Порог алерта/входа (например 0.4 или 3.0):", initialvalue=1.0, minvalue=0.0001, parent=app.root)
+    th = simpledialog.askfloat("Порог входа", "Порог алерта/входа (например 0.4 или 3.0):", initialvalue=1.0, minvalue=0.001, parent=app.root)
     if th is None:
         return
     pairs = load_pairs()
     la, lb = la.strip().upper(), lb.strip().upper()
     pid = f"{la}_{lb}".lower()
-    unit = "%" if mode == "ratio_pct" else "₽"
+    new_name = f"{la} / {lb} (%)" if mode == "ratio_pct" else f"{la} - {lb} (₽)"
     pairs.append({
-        "id": pid, "name": f"{la} / {lb} ({unit})", "family": "",
+        "id": pid, "name": new_name, "family": "",
         "leg_a": la, "leg_b": lb, "mode": mode,
         "entry_th": float(th), "exit_th": 0.0, "alert": True,
     })
     save_pairs(pairs)
-    app.chart_pair_var.set(f"{la} / {lb} ({unit})")
+    app.chart_pair_var.set(new_name)
     refresh_charts_tab(app)
 
 def _edit_pair(app):
     cur = _selected_pair(app)
     if not cur:
         return
-    th = simpledialog.askfloat("Порог входа", f"Новый порог входа для {cur.get('name')}:", initialvalue=float(cur.get("entry_th") or 0.4), minvalue=0.0001, parent=app.root)
+    th = simpledialog.askfloat("Порог входа", f"Новый порог входа для {cur.get('name')}:", initialvalue=float(cur.get("entry_th") or 0.4), minvalue=0.001, parent=app.root)
     if th is None:
         return
     ex = simpledialog.askfloat("Уровень выхода", "Уровень фиксации (обычно 0.0):", initialvalue=float(cur.get("exit_th") or 0.0), parent=app.root)
@@ -380,11 +440,11 @@ def _edit_pair(app):
     pairs = load_pairs()
     for p in pairs:
         if p.get("id") == cur.get("id"):
-            p["entry_th"] = float(th)
-            p["exit_th"] = float(ex)
             p["alert"] = bool(al)
     save_pairs(pairs)
+    _apply_pair_levels(cur.get("id"), round(abs(th), 4), round(ex, 4))
     refresh_charts_tab(app)
+
 def refresh_charts_tab(app):
     pairs = load_pairs()
     if hasattr(app, "chart_pair_cb"):
@@ -416,10 +476,16 @@ def _draw_chart_only(app, pair):
     th = abs(float(pair.get("entry_th") or 0))
     ex = float(pair.get("exit_th") or 0)
     src = mr.get_active_source()
+    ftxt = _formula_text(la, lb, mode)
+
+    if hasattr(app, "chart_legs_hint_lbl"):
+        app.chart_legs_hint_lbl.config(
+            text=f"Формула: {ftxt}   |   На +{th:.2f}{unit}: ПРОДАЁМ {la} + ПОКУПАЕМ {lb}   |   На -{th:.2f}{unit}: ПОКУПАЕМ {la} + ПРОДАЁМ {lb}   (2×клик по линии = точная цена)"
+        )
 
     if not series:
         if hasattr(app, "chart_info_lbl"):
-            app.chart_info_lbl.config(text=f"Источник: {src} | Пара {la}/{lb} | Нет сделок в ленте")
+            app.chart_info_lbl.config(text=f"Источник: {src} | {la} / {lb} | Ожидание сделок в ленте")
         cv.create_text(w // 2, h // 2, text=f"Ожидание тиков по {la} и {lb} ({src})...", fill=MUTED, font=FONT)
         return
 
@@ -427,7 +493,8 @@ def _draw_chart_only(app, pair):
     last_ts, last_v, last_pa, last_pb = series[-1]
     if hasattr(app, "chart_info_lbl"):
         app.chart_info_lbl.config(
-            text=f"{src} | {la}={last_pa}  {lb}={last_pb} | Спред: {last_v:+.4f}{unit} | Вход: ±{th:.2f}{unit} | Выход: {ex:+.2f}{unit} (линии можно тянуть мышкой)")
+            text=f"{src} | Нога A ({la})={last_pa}   Нога B ({lb})={last_pb}   |   Текущий спред: {last_v:+.4f}{unit}"
+        )
 
     bb_up, bb_mid, bb_dn = [], [], []
     use_bb = bool(app.chart_bb_var.get()) if hasattr(app, "chart_bb_var") else True
@@ -446,7 +513,7 @@ def _draw_chart_only(app, pair):
     y_min -= pad
     y_max += pad
 
-    left, right, top_m, bot_m = 64, w - 20, 20, h - 26
+    left, right, top_m, bot_m = 68, w - 20, 20, h - 26
     plot_w = max(right - left, 50)
     plot_h = max(bot_m - top_m, 50)
 

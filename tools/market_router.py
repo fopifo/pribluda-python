@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 """
-tools/market_router.py — единый роутер рыночных данных (лента тиков + стакан + спецификации).
+tools/market_router.py — лёгкий единый роутер рыночных данных (кэш хвоста файлов без фризов).
 Берёт данные строго из активного источника (tbank или bridge), не смешивая потоки.
 """
 import json
+from collections import deque
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -12,6 +13,9 @@ BASE = Path(__file__).resolve().parent.parent
 DATA = BASE / "data"
 MSK = ZoneInfo("Europe/Moscow")
 _SPEC_CACHE = None
+
+# Кэш чтения файлов: {filepath: {"offset": int, "ticks": {sym: deque}, "books": {sym: dict}}}
+_FILE_CACHE = {}
 
 def get_active_source():
     try:
@@ -62,34 +66,66 @@ def _orderbook_file(source=None):
     files = sorted(DATA.glob(f"{prefix}_*.jsonl"))
     return files[-1] if files else today_fp
 
+def _sync_file(fp, is_book=False):
+    key = str(fp)
+    if not fp.exists():
+        return None
+    try:
+        size = fp.stat().st_size
+    except Exception:
+        return None
+
+    st = _FILE_CACHE.get(key)
+    if st is None or size < st["offset"]:
+        # При первом чтении берём только последние 256 КБ файла, чтобы не грузить ОЗУ и диск
+        start_pos = max(0, size - 262144)
+        st = {"offset": start_pos, "ticks": {}, "books": {}}
+        _FILE_CACHE[key] = st
+
+    if size == st["offset"]:
+        return st
+
+    try:
+        with open(fp, "rb") as fh:
+            fh.seek(st["offset"])
+            chunk = fh.read()
+            st["offset"] = fh.tell()
+    except Exception:
+        return st
+
+    text = chunk.decode("utf-8", errors="ignore")
+    for line in text.splitlines():
+        if not line or "{" not in line:
+            continue
+        try:
+            d = json.loads(line)
+        except Exception:
+            continue
+        sym = (d.get("symbol") or "").upper()
+        if not sym:
+            continue
+        if is_book:
+            st["books"][sym] = d
+        else:
+            dq = st["ticks"].get(sym)
+            if dq is None:
+                dq = deque(maxlen=400)
+                st["ticks"][sym] = dq
+            dq.append(d)
+    return st
+
 def get_recent_ticks(symbol, limit=300, max_lines=6000):
     sym = (symbol or "").upper()
     if not sym:
         return []
     for fp in _trades_files():
-        if not fp.exists():
-            continue
-        out = []
-        try:
-            with open(fp, "r", encoding="utf-8", errors="ignore") as fh:
-                lines = fh.readlines()[-max_lines:]
-            for line in lines:
-                if sym not in line:
-                    continue
-                try:
-                    d = json.loads(line)
-                except Exception:
-                    continue
-                if (d.get("symbol") or "").upper() == sym:
-                    out.append(d)
-        except Exception:
-            pass
-        if out:
-            return out[-limit:]
+        st = _sync_file(fp, is_book=False)
+        if st and sym in st["ticks"] and st["ticks"][sym]:
+            return list(st["ticks"][sym])[-limit:]
     return []
 
 def get_last_price(symbol):
-    ticks = get_recent_ticks(symbol, limit=1, max_lines=4000)
+    ticks = get_recent_ticks(symbol, limit=1)
     if ticks:
         try:
             v = float(ticks[-1].get("price") or 0)
@@ -102,22 +138,9 @@ def get_last_price(symbol):
 def get_orderbook(symbol, max_lines=3000):
     sym = (symbol or "").upper()
     fp = _orderbook_file()
-    if not sym or not fp.exists():
-        return None
-    try:
-        with open(fp, "r", encoding="utf-8", errors="ignore") as fh:
-            lines = fh.readlines()[-max_lines:]
-        for line in reversed(lines):
-            if sym not in line:
-                continue
-            try:
-                d = json.loads(line)
-            except Exception:
-                continue
-            if (d.get("symbol") or "").upper() == sym:
-                return d
-    except Exception:
-        pass
+    st = _sync_file(fp, is_book=True)
+    if st and sym in st["books"]:
+        return st["books"][sym]
     return None
 
 def get_best_prices(symbol):
