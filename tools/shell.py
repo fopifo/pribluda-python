@@ -3046,8 +3046,6 @@ class App:
             for svc in self.services:
                 if svc.name == "Overlay":
                     continue
-                if svc.name == "Web Server":
-                    continue
                 try:
                     svc.stop(exes, py)
                 except Exception:
@@ -3069,6 +3067,7 @@ class App:
             self.root.destroy()
         except Exception:
             pass
+        os._exit(0)
 
     def _hotkey_tick(self):
         try:

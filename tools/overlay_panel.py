@@ -39,6 +39,14 @@ class OverlayPanel:
         self.root = root
         self.data_dir = Path(data_dir)
         self.layout_path = self.data_dir / "overlay_layout.json"
+        try:
+            if self.layout_path.exists():
+                _ld = json.loads(self.layout_path.read_text(encoding="utf-8"))
+                for _st in _ld.get("strips") or []:
+                    _st["visible"] = False
+                self.layout_path.write_text(json.dumps(_ld, ensure_ascii=False), encoding="utf-8")
+        except Exception:
+            pass
         self.live_path = self.data_dir / "entities_live.json"
         self.live_int_path = self.data_dir / "entities_live_interval.json"
 
