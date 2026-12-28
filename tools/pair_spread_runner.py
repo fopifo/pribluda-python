@@ -210,7 +210,7 @@ def step_all_pair_robots():
 
     s = pe.load_settings()
     for r in s.get("robots") or []:
-        if r.get("strategy") != "pair_spread" or r.get("status") != "running":
+        if r.get("strategy") != "pair_spread" or r.get("status") != "running" or r.get("manual_hold"):
             continue
         la, lb, st_exp = _resolve_pair_legs(r)
         if st_exp == "expiring_today":
