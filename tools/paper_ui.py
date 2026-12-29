@@ -219,16 +219,36 @@ def build_trade_tab(app):
     tk.Button(top, text="⟳ Обновить", command=lambda: refresh_trade_tab(app),
               bg=BG3, fg=FG, relief="flat", font=FONT, padx=8, pady=3).pack(side="right", padx=2)
 
+    fbar = tk.Frame(f, bg=BG)
+    fbar.pack(fill="x", padx=6, pady=(2, 2))
+    tk.Label(fbar, text="Робот:", bg=BG, fg=MUTED, font=FONT).pack(side="left", padx=(2, 4))
+    app.trade_rob_var = tk.StringVar(value="Все роботы")
+    app.trade_rob_cb = ttk.Combobox(fbar, textvariable=app.trade_rob_var, state="readonly", width=26, font=FONT)
+    app.trade_rob_cb.pack(side="left", padx=(0, 8))
+    app.trade_rob_cb.bind("<<ComboboxSelected>>", lambda e: refresh_trade_tab(app))
+    tk.Label(fbar, text="Тикер:", bg=BG, fg=MUTED, font=FONT).pack(side="left", padx=(0, 4))
+    app.trade_sym_var = tk.StringVar(value="Все тикеры")
+    app.trade_sym_cb = ttk.Combobox(fbar, textvariable=app.trade_sym_var, state="readonly", width=14, font=FONT)
+    app.trade_sym_cb.pack(side="left", padx=(0, 10))
+    app.trade_sym_cb.bind("<<ComboboxSelected>>", lambda e: refresh_trade_tab(app))
+    app.trade_deals_group = tk.StringVar(value="flat")
+    tk.Radiobutton(fbar, text="Лента сделок", variable=app.trade_deals_group, value="flat",
+                   command=lambda: refresh_trade_tab(app), bg=BG, fg=FG, selectcolor=BG3, font=FONT).pack(side="left", padx=2)
+    tk.Radiobutton(fbar, text="Группировка (Робот + Тикер)", variable=app.trade_deals_group, value="group",
+                   command=lambda: refresh_trade_tab(app), bg=BG, fg=FG, selectcolor=BG3, font=FONT).pack(side="left", padx=4)
+    tk.Button(fbar, text="Сброс фильтров", command=lambda: (app.trade_rob_var.set("Все роботы"), app.trade_sym_var.set("Все тикеры"), refresh_trade_tab(app)),
+              bg=BG3, fg=FG, relief="flat", font=FONT, padx=6, pady=1).pack(side="right", padx=2)
+
     tnb = ttk.Notebook(f)
     tnb.pack(fill="both", expand=True, padx=6, pady=4)
 
     t1 = ttk.Frame(tnb)
     dcols = ("closed_at", "robot", "symbol", "side", "qty", "entry", "exit", "gross", "comm", "net", "reason")
     app.trade_deals_tv = ttk.Treeview(t1, columns=dcols, show="headings")
-    for c, ttl, w in [("closed_at", "Закрыто", 140), ("robot", "Робот", 115), ("symbol", "Тикер", 75),
-                      ("side", "Сторона", 65), ("qty", "Лот", 50), ("entry", "Вход", 85),
-                      ("exit", "Выход", 85), ("gross", "Gross ₽", 85), ("comm", "Ком. ₽", 75),
-                      ("net", "Net ₽", 85), ("reason", "Причина", 100)]:
+    for c, ttl, w in [("closed_at", "Закрыто / Сделок", 145), ("robot", "Робот", 155), ("symbol", "Тикер", 80),
+                      ("side", "Сторона", 70), ("qty", "Лот", 55), ("entry", "Вход", 85),
+                      ("exit", "Выход", 85), ("gross", "Грязн. ₽", 85), ("comm", "Ком. ₽", 75),
+                      ("net", "Чист. ₽", 85), ("reason", "Причина / Итог", 115)]:
         app.trade_deals_tv.heading(c, text=ttl)
         app.trade_deals_tv.column(c, width=w, anchor="center" if c not in ("closed_at", "robot", "reason") else "w")
     app.trade_deals_tv.tag_configure("pos", foreground=GREEN)
@@ -237,11 +257,13 @@ def build_trade_tab(app):
     tnb.add(t1, text="Сделки")
 
     t2 = ttk.Frame(tnb)
+    app.trade_pos_summary = tk.Label(t2, text="Открытые позиции по тикерам: —", bg=BG3, fg=ACCENT, font=FONT_MONO, anchor="w", padx=8, pady=4)
+    app.trade_pos_summary.pack(fill="x", padx=4, pady=(4, 0))
     pcols = ("robot", "symbol", "side", "qty", "entry", "last", "unreal", "opened_at")
     app.trade_pos_tv = ttk.Treeview(t2, columns=pcols, show="headings")
-    for c, ttl, w in [("robot", "Робот", 150), ("symbol", "Тикер", 80), ("side", "Сторона", 75),
+    for c, ttl, w in [("robot", "Робот / Контур", 180), ("symbol", "Тикер", 85), ("side", "Сторона", 75),
                       ("qty", "Лот", 60), ("entry", "Цена входа", 95), ("last", "Текущая", 95),
-                      ("unreal", "Unreal PnL ₽", 110), ("opened_at", "Открыто", 150)]:
+                      ("unreal", "Плавающий ₽", 110), ("opened_at", "Открыто", 150)]:
         app.trade_pos_tv.heading(c, text=ttl)
         app.trade_pos_tv.column(c, width=w, anchor="center" if c not in ("robot", "opened_at") else "w")
     app.trade_pos_tv.tag_configure("pos", foreground=GREEN)
@@ -253,8 +275,8 @@ def build_trade_tab(app):
     acols = ("id", "name", "capital", "equity", "peak", "realized", "unreal", "dd_rub", "dd_pct", "status")
     app.trade_acc_tv = ttk.Treeview(t3, columns=acols, show="headings")
     for c, ttl, w in [("id", "ID", 85), ("name", "Счёт", 110), ("capital", "Депозит ₽", 95),
-                      ("equity", "Эквити ₽", 95), ("peak", "Пик ₽", 95), ("realized", "Realized ₽", 90),
-                      ("unreal", "Unreal ₽", 90), ("dd_rub", "Просадка ₽", 90),
+                      ("equity", "Эквити ₽", 95), ("peak", "Пик ₽", 95), ("realized", "Закрыто ₽", 90),
+                      ("unreal", "Плавающий ₽", 90), ("dd_rub", "Просадка ₽", 90),
                       ("dd_pct", "Просадка %", 85), ("status", "Статус", 85)]:
         app.trade_acc_tv.heading(c, text=ttl)
         app.trade_acc_tv.column(c, width=w, anchor="center" if c not in ("id", "name") else "w")
@@ -289,9 +311,9 @@ def build_trade_tab(app):
     for cid, htxt, wid, anc in [
         ("period", "Период", 85, "w"),
         ("cnt", "Сделок", 55, "center"),
-        ("gross", "Gross ₽", 75, "e"),
+        ("gross", "Грязн. ₽", 75, "e"),
         ("comm", "Расход ₽", 75, "e"),
-        ("net", "Net ₽", 80, "e"),
+        ("net", "Чист. ₽", 80, "e"),
     ]:
         app.trade_hist_tv.heading(cid, text=htxt)
         app.trade_hist_tv.column(cid, width=wid, anchor=anc)
@@ -495,66 +517,145 @@ def refresh_trade_tab(app):
                     app.trade_summary_lbl.config(
                         text=f"Все счета ({len(accs)}) | Общее эквити: {tot_eq:.2f} ₽ | Общий финрез: {tot_fin:+.2f} ₽")
 
+        all_robs = pe.list_robots(sel_aid)
+        rob_names = {r["id"]: f"{r.get('name')} ({r['id']})" for r in all_robs}
+        sel_rob = None
+        if hasattr(app, "trade_rob_cb"):
+            ropts = ["Все роботы"] + [rob_names[r["id"]] for r in all_robs]
+            app.trade_rob_cb["values"] = ropts
+            if app.trade_rob_var.get() not in ropts:
+                app.trade_rob_var.set("Все роботы")
+            rv = app.trade_rob_var.get()
+            if rv != "Все роботы" and "(" in rv and rv.endswith(")"):
+                sel_rob = rv.rsplit("(", 1)[1][:-1]
+        sel_sym = None
+        syms_seen = set()
+        for r in all_robs:
+            if r.get("ticker"): syms_seen.add(r["ticker"])
+            for k in ("leg_a", "leg_b"):
+                lg = r.get(k) or {}
+                if lg.get("symbol"): syms_seen.add(lg["symbol"])
+
         if hasattr(app, "trade_pos_tv"):
             app.trade_pos_tv.delete(*app.trade_pos_tv.get_children())
-            for r in pe.list_robots(sel_aid):
+            pos_rows = []
+            net_by_sym = {}
+            for r in all_robs:
+                rlabel = rob_names.get(r["id"], r["id"])
                 pos = r.get("position") or {}
-                if not pos.get("qty"):
-                    continue
-                lp = pe._last_price(r.get("ticker"))
-                unr = pe._unrealized(r)
-                st_side = (pos.get("side") or "buy").lower()
+                if pos.get("qty"):
+                    sym = (r.get("ticker") or "").upper()
+                    q = int(pos.get("qty") or 0)
+                    sd = (pos.get("side") or "buy").lower()
+                    net_by_sym[sym] = net_by_sym.get(sym, 0) + (q if sd == "buy" else -q)
+                    lp = pe._last_price(sym)
+                    unr = pe._unrealized(r)
+                    pos_rows.append((r["id"], rlabel, sym, sd, q, pos.get("entry_price"), lp, unr, pos.get("opened_at", "")))
+                for lk in ("leg_a", "leg_b"):
+                    lg = r.get(lk) or {}
+                    if lg.get("qty"):
+                        sym = (lg.get("symbol") or "").upper()
+                        q = int(lg.get("qty") or 0)
+                        sd = (lg.get("side") or "buy").lower()
+                        net_by_sym[sym] = net_by_sym.get(sym, 0) + (q if sd == "buy" else -q)
+                        lp = pe._last_price(sym)
+                        ep = float(lg.get("entry_price") or 0)
+                        unr = pe._leg_pnl(sym, sd, q, ep, lp) if hasattr(pe, "_leg_pnl") and lp else 0.0
+                        pos_rows.append((r["id"], rlabel, sym, sd, q, ep, lp, unr, lg.get("opened_at") or r.get("started_at", "")))
+            for a in accs:
+                if sel_aid and a["id"] != sel_aid: continue
+                for sym, pinfo in (a.get("positions") or {}).items():
+                    q = int((pinfo.get("qty") if isinstance(pinfo, dict) else pinfo) or 0)
+                    if not q: continue
+                    sym_u = sym.upper()
+                    sd = (pinfo.get("side") if isinstance(pinfo, dict) else ("buy" if q > 0 else "sell")).lower()
+                    net_by_sym[sym_u] = net_by_sym.get(sym_u, 0) + abs(q) * (1 if sd == "buy" else -1)
+                    lp = pe._last_price(sym_u)
+                    ep = float(pinfo.get("entry_price") or 0) if isinstance(pinfo, dict) else 0.0
+                    pos_rows.append(("manual", f"[Ручная] {a.get('name', a['id'])}", sym_u, sd, abs(q), ep, lp, 0.0, ""))
+            if hasattr(app, "trade_pos_summary"):
+                if net_by_sym:
+                    parts = [f"{s}: {v:+d} ({'BUY ' + str(v) if v > 0 else 'SELL ' + str(abs(v))})" for s, v in sorted(net_by_sym.items()) if v != 0]
+                    app.trade_pos_summary.config(text="Открытые позиции по тикерам: " + ("  |  ".join(parts) if parts else "нет открытых позиций"))
+                else:
+                    app.trade_pos_summary.config(text="Открытые позиции по тикерам: нет открытых позиций")
+            cur_sym_f = app.trade_sym_var.get() if hasattr(app, "trade_sym_var") else "Все тикеры"
+            sel_sym = None if cur_sym_f == "Все тикеры" else cur_sym_f
+            for rid_r, rlabel, sym, sd, q, ep, lp, unr, oat in pos_rows:
+                if sel_rob and rid_r != sel_rob: continue
+                if sel_sym and sym != sel_sym: continue
                 ptag = "pos" if unr > 0.005 else ("neg" if unr < -0.005 else "")
                 app.trade_pos_tv.insert("", "end", tags=(ptag,), values=(
-                    f"{r.get('name')} ({r.get('id')})", r.get("ticker"),
-                    ("▲ " + st_side.upper() if st_side == "buy" else "▼ " + st_side.upper()), pos.get("qty"),
-                    pos.get("entry_price"), lp if lp else "—",
-                    f"{unr:+.2f}", pos.get("opened_at", "")))
+                    rlabel, sym, ("▲ BUY" if sd == "buy" else "▼ SELL"), q,
+                    ep if ep else "—", lp if lp else "—", f"{unr:+.2f}", str(oat)[:19].replace("T", " ")))
 
         if hasattr(app, "trade_deals_tv"):
             app.trade_deals_tv.delete(*app.trade_deals_tv.get_children())
             tf = pdir / "trades.jsonl"
+            deals = []
             if tf.exists():
-                for line in reversed(tf.read_text(encoding="utf-8", errors="ignore").splitlines()[-200:]):
-                    try:
-                        d = json.loads(line)
-                    except Exception:
-                        continue
-                    if sel_aid and d.get("account_id") != sel_aid:
-                        continue
+                for line in reversed(tf.read_text(encoding="utf-8", errors="ignore").splitlines()[-400:]):
+                    try: d = json.loads(line)
+                    except Exception: continue
+                    if sel_aid and d.get("account_id") != sel_aid: continue
+                    if d.get("symbol"): syms_seen.add(str(d["symbol"]).upper())
+                    if sel_rob and d.get("robot_id") != sel_rob: continue
+                    if sel_sym and str(d.get("symbol") or "").upper() != sel_sym: continue
+                    deals.append(d)
+            gmode = app.trade_deals_group.get() if hasattr(app, "trade_deals_group") else "flat"
+            if gmode == "group":
+                grp = OrderedDict()
+                for d in deals:
+                    rk = d.get("robot_id") or "manual"
+                    sk = str(d.get("symbol") or "").upper()
+                    rec = grp.setdefault((rk, sk), {"cnt": 0, "qty": 0, "gross": 0.0, "comm": 0.0, "net": 0.0})
+                    rec["cnt"] += 1
+                    rec["qty"] += int(d.get("qty") or 0)
+                    rec["gross"] += float(d.get("gross") or 0.0)
+                    rec["comm"] += float(d.get("commission") or 0.0)
+                    rec["net"] += float(d.get("net") or 0.0)
+                for (rk, sk), rec in grp.items():
+                    dtag = "pos" if rec["net"] > 0.005 else ("neg" if rec["net"] < -0.005 else "")
+                    app.trade_deals_tv.insert("", "end", tags=(dtag,), values=(
+                        f"Сделок: {rec['cnt']}", rob_names.get(rk, rk), sk, "ИТОГО", rec["qty"],
+                        "—", "—", f"{rec['gross']:+.2f}", f"{rec['comm']:.2f}", f"{rec['net']:+.2f}", "сводка"))
+            else:
+                for d in deals[:200]:
                     net = float(d.get("net") or 0)
                     dside = (d.get("side") or "").lower()
                     dtag = "pos" if net > 0.005 else ("neg" if net < -0.005 else "")
                     app.trade_deals_tv.insert("", "end", tags=(dtag,), values=(
                         (d.get("closed_at") or "").replace("T", " "),
-                        d.get("robot_id"), d.get("symbol"), ("▲ " + dside.upper() if dside == "buy" else ("▼ " + dside.upper() if dside == "sell" else dside.upper())),
+                        rob_names.get(d.get("robot_id"), d.get("robot_id")), d.get("symbol"),
+                        ("▲ BUY" if dside == "buy" else ("▼ SELL" if dside == "sell" else dside.upper())),
                         d.get("qty"), d.get("entry_price"), d.get("exit_price"),
-                        f"{float(d.get('gross') or 0):+.2f}",
-                        f"{float(d.get('commission') or 0):.2f}",
+                        f"{float(d.get('gross') or 0):+.2f}", f"{float(d.get('commission') or 0):.2f}",
                         f"{net:+.2f}", d.get("reason", "")))
+
+        if hasattr(app, "trade_sym_cb"):
+            sopts = ["Все тикеры"] + sorted(syms_seen)
+            app.trade_sym_cb["values"] = sopts
+            if app.trade_sym_var.get() not in sopts:
+                app.trade_sym_var.set("Все тикеры")
 
         if hasattr(app, "trade_moves_tv"):
             app.trade_moves_tv.delete(*app.trade_moves_tv.get_children())
             ef = pdir / "events.jsonl"
             if ef.exists():
-                for line in reversed(ef.read_text(encoding="utf-8", errors="ignore").splitlines()[-120:]):
-                    try:
-                        ev = json.loads(line)
-                    except Exception:
-                        continue
-                    if sel_aid and ev.get("account_id") != sel_aid:
-                        continue
+                for line in reversed(ef.read_text(encoding="utf-8", errors="ignore").splitlines()[-150:]):
+                    try: ev = json.loads(line)
+                    except Exception: continue
+                    if sel_aid and ev.get("account_id") != sel_aid: continue
+                    if sel_rob and ev.get("robot_id") != sel_rob: continue
+                    msg_s = str(ev.get("msg") or "")
+                    if sel_sym and sel_sym not in msg_s.upper() and str(ev.get("symbol") or "").upper() != sel_sym: continue
                     kd = str(ev.get("kind") or "")
-                    if kd in ("params_updated", "session_finalized"):
-                        continue
+                    if kd in ("params_updated", "session_finalized"): continue
                     tag_m = "pos" if kd in ("grid_tp", "pair_close", "pair_scalp_tp", "funding_accrual") else ("neg" if "sell" in kd or "reject" in kd or "stop" in kd else "")
                     app.trade_moves_tv.insert("", "end", tags=(tag_m,), values=(
                         str(ev.get("ts") or "")[:19].replace("T", " "),
-                        ev.get("account_id") or "",
-                        ev.get("robot_id") or "",
-                        kd,
-                        ev.get("msg") or "",
-                    ))
+                        ev.get("account_id") or "", rob_names.get(ev.get("robot_id"), ev.get("robot_id") or ""),
+                        kd, msg_s))
         _draw_hist(app)
     except Exception as e:
         print("[paper_ui] refresh error:", e)
