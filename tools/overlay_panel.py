@@ -126,7 +126,7 @@ class OverlayPanel:
         src_frame.pack(fill="x", padx=6, pady=(6, 2))
         tk.Label(src_frame, text="Источник:", bg=BG, fg=MUTED, font=FONT_UI).pack(side="left")
         self.source_var = tk.StringVar(value="baseline")
-        for val, txt in [("baseline", "Baseline"), ("challenger", "Challenger"), ("both", "Both")]:
+        for val, txt in [("baseline", "Эталон"), ("challenger", "Кандидат"), ("both", "Оба")]:
             tk.Radiobutton(src_frame, text=txt, variable=self.source_var, value=val,
                           bg=BG, fg=FG, selectcolor=BG3, font=FONT_UI,
                           command=self._on_source_change).pack(side="left", padx=4)
@@ -137,7 +137,7 @@ class OverlayPanel:
         self.vis_vars = []
         for i in range(2):
             v = tk.BooleanVar(value=bool(self.lay["strips"][i].get("visible", i == 0)))
-            cb = tk.Checkbutton(vis_frame, text=f"Strip {i+1} visible", variable=v,
+            cb = tk.Checkbutton(vis_frame, text=f"Полоса {i+1} видна", variable=v,
                                bg=BG, fg=FG, selectcolor=BG3, font=FONT_UI,
                                command=lambda i=i, v=v: self._on_vis(i, v))
             cb.pack(side="left", padx=8)
@@ -146,15 +146,15 @@ class OverlayPanel:
         # Active strip
         sel_frame = tk.Frame(self.parent, bg=BG)
         sel_frame.pack(fill="x", padx=6, pady=2)
-        tk.Label(sel_frame, text="Active strip (стрелки двигают):", bg=BG, fg=MUTED, font=FONT_UI).pack(side="left")
-        for txt, val in [("Strip 1", 0), ("Strip 2", 1), ("none", -1)]:
+        tk.Label(sel_frame, text="Активная полоса (стрелки двигают):", bg=BG, fg=MUTED, font=FONT_UI).pack(side="left")
+        for txt, val in [("Полоса 1", 0), ("Полоса 2", 1), ("нет", -1)]:
             tk.Radiobutton(sel_frame, text=txt, variable=self.sel_var, value=val,
                           bg=BG, fg=FG, selectcolor=BG3, font=FONT_UI,
                           command=self._on_sel).pack(side="left", padx=6)
 
         # Cell editors
         for i in range(2):
-            tk.Label(self.parent, text=f"Strip {i+1} cells (тикеры через пробел):",
+            tk.Label(self.parent, text=f"Ячейки полосы {i+1} (тикеры через пробел):",
                     bg=BG, fg=MUTED, font=FONT_UI).pack(fill="x", padx=6, pady=(4, 0))
             row = tk.Frame(self.parent, bg=BG)
             row.pack(fill="x", padx=6, pady=2)
@@ -169,7 +169,7 @@ class OverlayPanel:
             self.cell_boxes.append(boxes)
 
         # Guide mode
-        tk.Checkbutton(self.parent, text="Layout mode (все ячейки видны для настройки)",
+        tk.Checkbutton(self.parent, text="Режим разметки (все ячейки видны для настройки)",
                       variable=self.guide_var, bg=BG, fg=FG, selectcolor=BG3, font=FONT_UI,
                       command=self._on_guide).pack(fill="x", padx=6, pady=2)
 
@@ -323,7 +323,7 @@ class OverlayPanel:
         n_clusters = len(data.get("clusters", []))
         upd = data.get("updated_ms", 0)
         age = int((time.time() * 1000 - upd) / 1000) if upd else -1
-        self.info_lbl.config(text=f"кластеров: {n_clusters} | обновлено: {age}с | source: {self.source}")
+        self.info_lbl.config(text=f"кластеров: {n_clusters} | обновлено: {age}с | источник: {self.source}")
         self.root.after(250, self._refresh)
 
 
