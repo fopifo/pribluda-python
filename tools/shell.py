@@ -1259,7 +1259,7 @@ class App:
         for c, t, w in [("pair","Связка",120),("a","Нога A",70),
                         ("b","Нога B",70),("pa","Цена A",90),
                         ("pb","Цена B",90),("spread","Спред",120),
-                        ("ema","EMA",100),("dev","Откл.",100),("sig","Сигнал",90),
+                        ("ema","Средняя",100),("dev","Откл.",100),("sig","Сигнал",90),
                         ("max_sp","Макс.спред",100),("min_sp","Мин.спред",100),
                         ("exits","Выходов",70),("last_exit","Посл.выход",90)]:
             self.arb_tv.heading(c, text=t)
@@ -1502,7 +1502,7 @@ class App:
         src_frame = tk.Frame(f, bg=BG)
         src_frame.pack(fill="x", padx=6, pady=(6, 2))
         tk.Label(src_frame, text="Источник:", bg=BG, fg=MUTED, font=FONT).pack(side="left")
-        for val, txt in [("baseline", "Baseline"), ("challenger", "Challenger"), ("both", "Both")]:
+        for val, txt in [("baseline", "Эталон"), ("challenger", "Кандидат"), ("both", "Оба")]:
             tk.Radiobutton(src_frame, text=txt, variable=self.radar_source, value=val,
                           bg=BG, fg=FG, selectcolor=BG3, font=FONT,
                           command=self._radar_refresh).pack(side="left", padx=4)
@@ -1546,10 +1546,12 @@ class App:
         qty = f"{qmin}" if qmin == qmax else f"{qmin}-{qmax}"
         det = c.get("detector") or "aggregator"
         iv = float(c.get("interval", 0) or 0)
+        side_ru = "ПОКУПКА" if side == "buy" else ("ПРОДАЖА" if side == "sell" else side.upper())
+        wait_ru = "да" if c.get("waiting_price") else "нет"
         txt = (
-            f"{sym} {side.upper()} | qty={qty} | iv={iv:.2f}s | count={c.get('count', 0)} | "
-            f"price={_radar_price_str(c)} | wait={bool(c.get('waiting_price', False))} "
-            f"debt={int(round(c.get('debt_lots', 0) or 0))} | ms={c.get('ms_str', '—')!r} | det={det}"
+            f"{sym} {side_ru} | лот={qty} | инт={iv:.2f}с | ударов={c.get('count', 0)} | "
+            f"цена={_radar_price_str(c)} | ожид={wait_ru} | "
+            f"долг={int(round(c.get('debt_lots', 0) or 0))} | мс={c.get('ms_str', '—')} | алг={det}"
         )
         if side == "buy":
             self.radar_detail_buy.config(text=txt)
