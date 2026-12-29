@@ -1063,10 +1063,16 @@ class App:
                     tj = json.loads(ts_file.read_text(encoding="utf-8"))
                     for r in (tj.get("robots") or []):
                         rp = r.get("position")
-                        sym = r.get("symbol") or (r.get("params") or {}).get("symbol")
-                        if isinstance(rp, dict) and rp.get("qty") and sym in self._fund_funding:
-                            q = float(rp["qty"]) * (-1 if rp.get("side") == "sell" else 1)
+                        sym = (r.get("symbol") or (r.get("params") or {}).get("symbol") or "").strip().upper()
+                        if isinstance(rp, dict) and rp.get("qty") and (sym in self._fund_funding or (sym.endswith("F") and len(sym) >= 5)):
+                            q = float(rp["qty"]) * (-1 if str(rp.get("side", "")).lower() == "sell" else 1)
                             rows_pos.append(("paper", f"[БУМАГА] {r.get('name', 'Робот')}", sym, q))
+                    for a in (tj.get("accounts") or []):
+                        for sym, info in (a.get("positions") or {}).items():
+                            s_up = sym.strip().upper()
+                            q = float(info.get("qty", 0)) if isinstance(info, dict) else float(info or 0)
+                            if q and (s_up in self._fund_funding or (s_up.endswith("F") and len(s_up) >= 5)):
+                                rows_pos.append(("paper", f"[БУМАГА] {a.get('name', 'Счёт')}", s_up, q))
                 except Exception:
                     pass
             self._fund_mypos = {s: q for _, _, s, q in rows_pos}
