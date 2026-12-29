@@ -980,15 +980,18 @@ class App:
         tk.Button(top, text="⟳ Обновить", command=self._btn_funding_update,
                   bg=BG3, fg=FG, relief="flat", font=FONT).pack(side="right")
 
-        tk.Label(f, text="МОИ ПОЗИЦИИ", bg=BG, fg=YELLOW, font=FONT_B, anchor="w").pack(fill="x", padx=6, pady=(4, 0))
-        pos_cols = ("sym", "pos", "lot", "settled", "fpc", "total")
+        tk.Label(f, text="МОИ ПОЗИЦИИ (раздельно РЕАЛ и БУМАГА)", bg=BG, fg=YELLOW, font=FONT_B, anchor="w").pack(fill="x", padx=6, pady=(4, 0))
+        pos_cols = ("src", "sym", "pos", "lot", "settled", "fpc", "total")
         self.fund_pos_tv = ttk.Treeview(f, columns=pos_cols, show="headings", height=5)
-        for c, t, w in [("sym", "Тикер", 80), ("pos", "Позиция", 80), ("lot", "Лот", 60),
-                        ("settled", "Ставка ₽/ед", 100), ("fpc", "За контракт ₽", 110),
-                        ("total", "Итого ₽", 110)]:
+        self.fund_pos_tv.tag_configure("real", foreground="#4ade80")
+        self.fund_pos_tv.tag_configure("paper", foreground="#38bdf8")
+        for c, t, w in [("src", "Контур", 150), ("sym", "Тикер", 85), ("pos", "Позиция", 75), ("lot", "Лот", 55),
+                        ("settled", "Ставка ₽/ед", 95), ("fpc", "За контракт ₽", 105),
+                        ("total", "Итого ₽", 105)]:
             self.fund_pos_tv.heading(c, text=t)
             self.fund_pos_tv.column(c, width=w, anchor="center")
         self.fund_pos_tv.pack(fill="x", padx=6, pady=(0, 4))
+        self.fund_pos_tv.bind("<<TreeviewSelect>>", lambda e: self._on_fund_select(self.fund_pos_tv, 1))
 
         tk.Label(f, text="ВСЕ ФАНДИНГИ (вечные фьючерсы)", bg=BG, fg=ACCENT, font=FONT_B, anchor="w").pack(fill="x", padx=6, pady=(4, 0))
         sr = tk.Frame(f, bg=BG); sr.pack(fill="x", padx=6, pady=(2, 2))
@@ -1005,10 +1008,15 @@ class App:
             self.fund_all_tv.column(c, width=w, anchor="center")
         hframe = tk.Frame(f, bg=BG)
         hframe.pack(side="bottom", fill="x", padx=6, pady=(4, 4))
-        tk.Label(hframe, text="ФАНДИНГ ПО ДНЯМ (+ / \u2212)", bg=BG, fg=ACCENT, font=FONT_B, anchor="w").pack(anchor="w")
+        hh = tk.Frame(hframe, bg=BG); hh.pack(fill="x")
+        self.fund_hist_lbl = tk.Label(hh, text="ФАНДИНГ ПО ДНЯМ (+ / \u2212) — нажмите тикер в таблице для просмотра истории", bg=BG, fg=ACCENT, font=FONT_B, anchor="w")
+        self.fund_hist_lbl.pack(side="left")
+        tk.Button(hh, text="Сброс выбора", command=self._reset_fund_sel, bg=BG3, fg=FG, relief="flat", font=("Consolas", 8)).pack(side="right")
         self.fund_cv = tk.Canvas(hframe, width=600, height=130, bg=BG2, highlightthickness=0)
         self.fund_cv.pack(fill="x", pady=(2, 0))
         self.fund_all_tv.pack(fill="both", expand=True, padx=6, pady=(0, 4))
+        self.fund_all_tv.bind("<<TreeviewSelect>>", lambda e: self._on_fund_select(self.fund_all_tv, 0))
+        self._fund_sel_sym = None
 
         self._fund_funding = {}
         self._fund_mypos = {}
@@ -1038,143 +1046,141 @@ class App:
                 return
             j = json.loads(p.read_text(encoding="utf-8"))
             self._fund_funding = j.get("funding") or {}
-            my_pos_file = j.get("my_positions") or {}
-            pos_src = "файл"
-            my_pos = {}
+            rows_pos = []
             st = DATA / "bridge_state.json"
             if st.exists():
                 try:
                     bj = json.loads(st.read_text(encoding="utf-8"))
-                    syms = bj.get("symbols") or {}
-                    live = {s: i.get("position", 0) for s, i in syms.items() if i.get("position", 0)}
-                    if live:
-                        my_pos = live; pos_src = "мост"
+                    for s, info in (bj.get("symbols") or {}).items():
+                        p_val = info.get("position") or 0
+                        if p_val and s in self._fund_funding:
+                            rows_pos.append(("real", "[РЕАЛ]", s, float(p_val)))
                 except Exception:
                     pass
-            if not my_pos:
-                my_pos = {t: (mp.get("position") or 0) for t, mp in my_pos_file.items() if (mp.get("position") or 0)}
-            self._fund_mypos = my_pos
-
+            ts_file = DATA / "trading_settings.json"
+            if ts_file.exists():
+                try:
+                    tj = json.loads(ts_file.read_text(encoding="utf-8"))
+                    for r in (tj.get("robots") or []):
+                        rp = r.get("position")
+                        sym = r.get("symbol") or (r.get("params") or {}).get("symbol")
+                        if isinstance(rp, dict) and rp.get("qty") and sym in self._fund_funding:
+                            q = float(rp["qty"]) * (-1 if rp.get("side") == "sell" else 1)
+                            rows_pos.append(("paper", f"[БУМАГА] {r.get('name', 'Робот')}", sym, q))
+                except Exception:
+                    pass
+            self._fund_mypos = {s: q for _, _, s, q in rows_pos}
             self.fund_pos_tv.delete(*self.fund_pos_tv.get_children())
-            total_sum = 0.0; shown = 0
-            for t in sorted(my_pos):
-                pos = my_pos[t]
+            real_sum = 0.0; paper_sum = 0.0
+            for tag, label, t, pos in rows_pos:
                 v = self._fund_funding.get(t) or {}
                 lot = v.get("lot") or 0
-                s = v.get("settled_rub")
-                if s is None:
-                    s = v.get("funding_per_unit")
-                fpc = v.get("funding_per_contract")
-                if fpc is None and s is not None and lot:
-                    fpc = s * lot
-                money = (-pos * lot * s) if (s is not None and lot) else None
+                s = v.get("settled_rub") if v.get("settled_rub") is not None else v.get("funding_per_unit")
+                fpc = v.get("funding_per_contract") if v.get("funding_per_contract") is not None else (s * lot if (s is not None and lot) else None)
+                money = (-pos * fpc) if fpc is not None else None
                 if money is not None:
-                    total_sum += money; shown += 1
-                self.fund_pos_tv.insert("", "end", values=(
-                    t, f"{pos:+g}", f"{lot:g}" if lot else "—",
+                    if tag == "real": real_sum += money
+                    else: paper_sum += money
+                self.fund_pos_tv.insert("", "end", tags=(tag,), values=(
+                    label, t, f"{pos:+g}", f"{lot:g}" if lot else "—",
                     f"{s:+.4f}" if s is not None else "—",
                     f"{fpc:+.2f}" if fpc is not None else "—",
                     f"{money:+.2f}" if money is not None else "—",
                 ))
             date_str = p.stem.replace("funding_", "")
-            self.fund_info.config(text=f"Дата: {date_str} | позиции: {pos_src} | позиций: {shown} | ИТОГО: {total_sum:+.2f} ₽")
+            self.fund_info.config(text=f"Дата: {date_str} | Позиций: {len(rows_pos)} | Реал: {real_sum:+.2f} ₽ | Бумага: {paper_sum:+.2f} ₽")
             self._fill_funding_all()
             current_day = datetime.now().strftime("%Y-%m-%d")
             if current_day != self._fund_last_date:
                 self._flush_funding_daily()
                 self._fund_last_date = current_day
-            try:
-                self._fund_draw_hist()
-            except Exception as _e:
-                print("fund hist err:", _e)
+            self._fund_draw_hist()
         except Exception as e:
             self.fund_info.config(text=f"ошибка: {e}")
 
+    def _on_fund_select(self, tv, sym_idx):
+        sel = tv.selection()
+        if not sel: return
+        vals = tv.item(sel[0], "values")
+        if vals and len(vals) > sym_idx:
+            self._fund_sel_sym = str(vals[sym_idx])
+            self._fund_draw_hist()
+
+    def _reset_fund_sel(self):
+        self._fund_sel_sym = None
+        self._fund_draw_hist()
+
     def _fill_funding_all(self):
-        try:
-            tv = self.fund_all_tv
-            tv.delete(*tv.get_children())
-            flt = (self.fund_filter.get() or "").strip().upper()
-            rows = []
-            for t, v in (self._fund_funding or {}).items():
-                if flt and flt not in t.upper():
-                    continue
-                lot = v.get("lot") or 0
-                s = v.get("settled_rub")
-                if s is None:
-                    s = v.get("funding_per_unit")
-                indic = v.get("settled")
-                fpc = v.get("funding_per_contract")
-                if fpc is None and s is not None and lot:
-                    fpc = s * lot
-                rows.append((t, lot, indic, s, fpc))
-            rows.sort(key=lambda r: (r[3] is None, -(r[3] or 0), r[0]))
-            for t, lot, indic, s, fpc in rows:
-                tv.insert("", "end", values=(
-                    t, f"{lot:g}" if lot else "—",
-                    f"{indic}" if indic is not None else "—",
-                    f"{s:+.4f}" if s is not None else "—",
-                    f"{fpc:+.2f}" if fpc is not None else "—",
-                ))
-        except Exception as e:
-            print("fund_all fill err:", e)
+        tv = self.fund_all_tv
+        tv.delete(*tv.get_children())
+        flt = (self.fund_filter.get() or "").strip().upper()
+        hot = {"CNYRUBF", "USDRUBF", "EURRUBF", "IMOEXF", "GLDRUBF", "SBERF", "GAZPF"}
+        rows = []
+        for t, v in (self._fund_funding or {}).items():
+            if flt and flt not in t.upper(): continue
+            lot = v.get("lot") or 0
+            s = v.get("settled_rub") if v.get("settled_rub") is not None else v.get("funding_per_unit")
+            indic = v.get("settled")
+            fpc = v.get("funding_per_contract") if v.get("funding_per_contract") is not None else (s * lot if (s is not None and lot) else None)
+            has_val = bool((fpc and abs(float(fpc)) > 0) or (s and abs(float(s)) > 0))
+            rows.append((0 if has_val else (1 if t in hot else 2), -(abs(float(fpc or 0))), t, lot, indic, s, fpc))
+        rows.sort()
+        for _, _, t, lot, indic, s, fpc in rows:
+            tv.insert("", "end", values=(
+                t, f"{lot:g}" if lot else "—", f"{indic}" if indic is not None else "—",
+                f"{s:+.4f}" if s is not None else "—", f"{fpc:+.2f}" if fpc is not None else "—",
+            ))
 
     def _fund_draw_hist(self):
         cv = getattr(self, "fund_cv", None)
-        if cv is None:
-            return
+        if cv is None: return
         cv.delete("all")
-        files = sorted(DATA.glob("funding_*.json"))
+        sel = getattr(self, "_fund_sel_sym", None) or ("CNYRUBF" if "CNYRUBF" in self._fund_mypos else None)
+        if getattr(self, "fund_hist_lbl", None):
+            title = f"ФАНДИНГ ПО ДНЯМ: {sel} (₽ за 1 контракт, + / −)" if sel else "ФАНДИНГ ПО ДНЯМ: ВСЕ ИНСТРУМЕНТЫ (+ / −)"
+            self.fund_hist_lbl.config(text=title)
         days = []
-        for fp in files:
+        for fp in sorted(DATA.glob("funding_*.json"))[-14:]:
             try:
                 d = fp.stem.replace("funding_", "")
-                j = json.loads(fp.read_text(encoding="utf-8"))
-                fnd = j.get("funding") or {}
+                fnd = json.loads(fp.read_text(encoding="utf-8")).get("funding") or {}
                 pos = 0.0; neg = 0.0
                 for t, v in fnd.items():
-                    sv = v.get("settled_rub")
-                    if sv is None:
-                        sv = v.get("funding_per_unit")
-                    if sv is None:
-                        continue
-                    try: sv = float(sv)
-                    except Exception: continue
-                    if sv > 0: pos += sv
-                    elif sv < 0: neg += sv
+                    if sel and t != sel: continue
+                    val = v.get("funding_per_contract")
+                    if val is None and v.get("settled_rub") is not None:
+                        val = float(v["settled_rub"]) * float(v.get("lot") or 1)
+                    if val is None: continue
+                    val = float(val)
+                    if val > 0: pos += val
+                    elif val < 0: neg += val
                 days.append((d, pos, neg))
             except Exception:
                 continue
         if not days:
-            cv.create_text(20, 60, text="нет данных funding_*.json", fill=MUTED, font=("Consolas", 9), anchor="w")
+            cv.create_text(20, 60, text="нет данных по фандингу", fill=MUTED, font=("Consolas", 9), anchor="w")
             return
-        days.sort()
-        n = len(days)
-        try:
-            cw = cv.winfo_width() or 600
-        except Exception:
-            cw = 600
-        x0, y0 = 70, 20
-        w = max(200, cw - 90)
-        h = 80
+        cw = max(560, cv.winfo_width() or 640)
+        x0, y0, w, h = 75, 22, cw - 95, 76
         mid = y0 + h // 2
-        mx = max([abs(x[1]) for x in days] + [abs(x[2]) for x in days] + [1])
-        cv.create_line(x0, mid, x0 + w, mid, fill=MUTED)
-        cv.create_text(x0 - 6, mid, text="0", anchor="e", fill=MUTED, font=("Consolas", 8))
-        cv.create_text(x0 - 6, y0, text="+%.2f" % mx, anchor="e", fill=GREEN, font=("Consolas", 7))
-        cv.create_text(x0 - 6, y0 + h, text="\u2212%.2f" % mx, anchor="e", fill=RED, font=("Consolas", 7))
-        bw = max(12, min(80, w / max(1, n) - 6))
+        mx = max([abs(x[1]) for x in days] + [abs(x[2]) for x in days] + [0.1])
+        cv.create_line(x0, mid, x0 + w, mid, fill="#64748b", width=1)
+        cv.create_text(x0 - 6, mid, text="0.00", anchor="e", fill=MUTED, font=("Consolas", 8))
+        cv.create_text(x0 - 6, y0, text=f"+{mx:.2f} ₽", anchor="e", fill=GREEN, font=("Consolas", 7))
+        cv.create_text(x0 - 6, y0 + h, text=f"-{mx:.2f} ₽", anchor="e", fill=RED, font=("Consolas", 7))
+        bw = max(18, min(68, w / max(1, len(days)) - 8))
         for i, (d, pos, neg) in enumerate(days):
-            cx = x0 + i * (bw + 6) + bw // 2
+            cx = x0 + i * (bw + 8) + bw // 2
             if pos > 0:
-                bh = int((h // 2 - 4) * pos / mx)
+                bh = max(3, int((h // 2 - 4) * pos / mx))
                 cv.create_rectangle(cx - bw // 2, mid - bh, cx + bw // 2, mid, fill=GREEN, outline="")
             if neg < 0:
-                bh = int((h // 2 - 4) * abs(neg) / mx)
+                bh = max(3, int((h // 2 - 4) * abs(neg) / mx))
                 cv.create_rectangle(cx - bw // 2, mid, cx + bw // 2, mid + bh, fill=RED, outline="")
             cv.create_text(cx, mid + h // 2 + 12, text=d[5:], fill=MUTED, font=("Consolas", 8))
             net = pos + neg
-            cv.create_text(cx, mid - h // 2 - 8, text="%+.1f" % net, fill=FG, font=("Consolas", 7))
+            if abs(net) > 0:
+                cv.create_text(cx, (mid - h // 2 - 9) if net > 0 else (mid + h // 2 + 23), text=f"{net:+.2f}", fill=GREEN if net > 0 else RED, font=("Consolas", 7))
 
 
     def _flush_funding_daily(self):
