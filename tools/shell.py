@@ -1063,7 +1063,12 @@ class App:
                     tj = json.loads(ts_file.read_text(encoding="utf-8"))
                     for r in (tj.get("robots") or []):
                         rp = r.get("position")
-                        sym = (r.get("symbol") or (r.get("params") or {}).get("symbol") or "").strip().upper()
+                        cfg = r.get("config") or r.get("params") or {}
+                        sym = (r.get("symbol") or cfg.get("symbol") or "").strip().upper()
+                        if not sym:
+                            for w in str(r.get("name", "")).upper().split():
+                                if w in self._fund_funding or (w.endswith("F") and len(w) >= 5):
+                                    sym = w; break
                         if isinstance(rp, dict) and rp.get("qty") and (sym in self._fund_funding or (sym.endswith("F") and len(sym) >= 5)):
                             q = float(rp["qty"]) * (-1 if str(rp.get("side", "")).lower() == "sell" else 1)
                             rows_pos.append(("paper", f"[БУМАГА] {r.get('name', 'Робот')}", sym, q))
