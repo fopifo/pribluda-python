@@ -187,6 +187,11 @@ def build_charts_tab(app):
                    command=lambda: refresh_charts_tab(app), bg=BG, fg=FG, selectcolor=BG3,
                    activebackground=BG, activeforeground=FG, font=FONT).pack(side="left", padx=4)
 
+    app.chart_zoom_var = tk.BooleanVar(value=True)
+    tk.Checkbutton(top, text="Автозум", variable=app.chart_zoom_var,
+                   command=lambda: refresh_spread_chart(app), bg=BG, fg=ACCENT, selectcolor=BG3,
+                   activebackground=BG, activeforeground=ACCENT, font=FONT).pack(side="left", padx=4)
+
     app.chart_dom_var = tk.BooleanVar(value=True)
     tk.Checkbutton(top, text="Привод", variable=app.chart_dom_var,
                    command=lambda: _toggle_dom(app), bg=BG, fg=FG, selectcolor=BG3,
@@ -568,13 +573,14 @@ def _draw_chart_only(app, pair):
             bb_up.append(m + 2.0 * sd)
             bb_dn.append(m - 2.0 * sd)
 
-    all_y = list(vals) + [th, -th, ex] + bb_up + bb_dn
+    auto_zoom = bool(app.chart_zoom_var.get()) if hasattr(app, "chart_zoom_var") else True
+    all_y = list(vals) + (bb_up + bb_dn if auto_zoom else ([th, -th, ex] + bb_up + bb_dn))
     y_min, y_max = min(all_y), max(all_y)
-    pad = max((y_max - y_min) * 0.14, 0.01)
-    y_min -= pad
-    y_max += pad
+    span = max(y_max - y_min, 0.002 if mode == "pct" else 0.01)
+    y_min -= span * 0.16
+    y_max += span * 0.16
 
-    left, right, top_m, bot_m = 68, w - 20, 20, h - 26
+    left, right, top_m, bot_m = 82, w - 74, 24, h - 24
     plot_w = max(right - left, 50)
     plot_h = max(bot_m - top_m, 50)
 
@@ -584,23 +590,37 @@ def _draw_chart_only(app, pair):
     def _to_x(idx):
         return (left + plot_w / 2) if len(vals) == 1 else (left + idx / (len(vals) - 1) * plot_w)
 
+    # Лёгкая биржевая сетка (4 шага) и ценовая шкала справа
+    cv.create_rectangle(left, top_m, right, bot_m, outline="#263042", width=1)
+    for gi in range(5):
+        gv = y_min + (y_max - y_min) * gi / 4.0
+        gy = _to_y(gv)
+        cv.create_line(left, gy, right, gy, fill="#1c2432", width=1)
+        cv.create_text(right + 5, gy, text=f"{gv:+.4f}{unit}", fill=MUTED, anchor="w", font=("Consolas", 8))
+
     st = getattr(app, "_chart_drag_state", None)
     if st is not None:
         st["y_min"], st["y_max"], st["top_m"], st["bot_m"] = y_min, y_max, top_m, bot_m
-        st["lines"] = {
-            "entry_pos": _to_y(th),
-            "entry_neg": _to_y(-th),
-            "exit": _to_y(ex),
-        }
+        st["lines"] = {"entry_pos": _to_y(th), "entry_neg": _to_y(-th), "exit": _to_y(ex)}
 
     for lvl, col, dash, lbl in [
         (th, RED, (4, 4), f"+{th:.2f}{unit}"),
         (-th, GREEN, (4, 4), f"-{th:.2f}{unit}"),
         (ex, ACCENT, (2, 4), f"Выход {ex:.2f}{unit}"),
     ]:
-        yy = _to_y(lvl)
-        cv.create_line(left, yy, right, yy, fill=col, dash=dash, width=2)
-        cv.create_text(left - 6, yy, text=lbl, fill=col, anchor="e", font=("Consolas", 8, "bold"))
+        if y_min <= lvl <= y_max:
+            yy = _to_y(lvl)
+            cv.create_line(left, yy, right, yy, fill=col, dash=dash, width=2)
+            cv.create_text(left - 6, yy, text=lbl, fill=col, anchor="e", font=("Consolas", 8, "bold"))
+
+    # Если пороги за пределами автозума — компактные маячки сверху/снизу
+    if auto_zoom:
+        if th > y_max:
+            cv.create_text(left + 6, top_m + 9, text=f"▲ Вход +{th:.2f}{unit}", fill=RED, anchor="w", font=("Consolas", 8, "bold"))
+        if -th < y_min:
+            cv.create_text(left + 6, bot_m - 9, text=f"▼ Вход -{th:.2f}{unit}", fill=GREEN, anchor="w", font=("Consolas", 8, "bold"))
+        elif ex < y_min:
+            cv.create_text(left + 6, bot_m - 9, text=f"▼ Выход {ex:.2f}{unit}", fill=ACCENT, anchor="w", font=("Consolas", 8, "bold"))
 
     if use_bb and len(bb_up) == len(vals) and len(vals) >= 2:
         pts_u, pts_m, pts_d = [], [], []
@@ -609,19 +629,26 @@ def _draw_chart_only(app, pair):
             pts_u.extend([xx, _to_y(bb_up[i])])
             pts_m.extend([xx, _to_y(bb_mid[i])])
             pts_d.extend([xx, _to_y(bb_dn[i])])
-        cv.create_line(*pts_u, fill="#3b5998", width=1)
-        cv.create_line(*pts_m, fill=MUTED, dash=(2, 2), width=1)
-        cv.create_line(*pts_d, fill="#3b5998", width=1)
+        cv.create_line(*pts_u, fill="#38bdf8", width=1)
+        cv.create_line(*pts_m, fill="#94a3b8", dash=(2, 2), width=1)
+        cv.create_line(*pts_d, fill="#38bdf8", width=1)
 
     if len(vals) >= 2:
         pts = []
         for i, v in enumerate(vals):
             pts.extend([_to_x(i), _to_y(v)])
-        cv.create_line(*pts, fill="#ffffff", width=2)
+        cv.create_line(*pts, fill="#f8fafc", width=2)
+        vmax, vmin = max(vals), min(vals)
+        imax, imin = vals.index(vmax), vals.index(vmin)
+        cv.create_text(_to_x(imax), max(top_m + 8, _to_y(vmax) - 9), text=f"Макс {vmax:+.4f}", fill=RED, font=("Consolas", 7, "bold"))
+        cv.create_text(_to_x(imin), min(bot_m - 8, _to_y(vmin) + 9), text=f"Мин {vmin:+.4f}", fill=GREEN, font=("Consolas", 7, "bold"))
     else:
         cx, cy = _to_x(0), _to_y(vals[0])
-        cv.create_oval(cx - 4, cy - 4, cx + 4, cy + 4, fill="#ffffff", outline="")
+        cv.create_oval(cx - 4, cy - 4, cx + 4, cy + 4, fill="#f8fafc", outline="")
 
     ly = _to_y(last_v)
+    lx = _to_x(len(vals) - 1)
     lcol = RED if last_v >= th else (GREEN if last_v <= -th else YELLOW)
-    cv.create_text(right - 4, ly - 10, text=f"{last_v:+.4f}{unit}", fill=lcol, anchor="e", font=("Consolas", 9, "bold"))
+    cv.create_oval(lx - 3, ly - 3, lx + 3, ly + 3, fill=lcol, outline="")
+    cv.create_rectangle(right + 2, ly - 8, w - 2, ly + 8, fill="#1e293b", outline=lcol)
+    cv.create_text(right + 5, ly, text=f"{last_v:+.4f}", fill=lcol, anchor="w", font=("Consolas", 8, "bold"))
