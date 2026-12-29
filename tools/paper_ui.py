@@ -333,7 +333,7 @@ def build_trade_tab(app):
     app.nb.add(app.tab_charts, text='Графики')
     from tools import tri_calc_ui as tcu
     app.tab_tri = tcu.build_tri_calc_tab(app)
-    app.nb.add(app.tab_tri, text='3-ногий калькулятор')
+    app.nb.add(app.tab_tri, text='Калькулятор связок')
     return f
 def _pair_tick(app):
     try:

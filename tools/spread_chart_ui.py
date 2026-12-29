@@ -47,13 +47,32 @@ DEFAULT_PAIRS = [
 
 _ALERT_STATE = {}
 
+EXTRA_PRESET_PAIRS = [
+    {"id": "chmf_magn", "name": "CHMF / MAGN (%)", "family": "", "leg_a": "CHMF", "leg_b": "MAGN", "mode": "ratio_pct", "entry_th": 0.60, "exit_th": 0.0, "alert": False},
+    {"id": "chmf_nlmk", "name": "CHMF / NLMK (%)", "family": "", "leg_a": "CHMF", "leg_b": "NLMK", "mode": "ratio_pct", "entry_th": 0.60, "exit_th": 0.0, "alert": False},
+    {"id": "nlmk_magn", "name": "NLMK / MAGN (%)", "family": "", "leg_a": "NLMK", "leg_b": "MAGN", "mode": "ratio_pct", "entry_th": 0.60, "exit_th": 0.0, "alert": False},
+    {"id": "cny_fund_arb", "name": "CNYRUBF - CNY-3.27 (₽)", "family": "", "leg_a": "CNYRUBF", "leg_b": "CNY-3.27", "mode": "diff_rub", "entry_th": 0.15, "exit_th": 0.0, "alert": False},
+    {"id": "sber_pair", "name": "SBER - SBERP (₽)", "family": "", "leg_a": "SBER", "leg_b": "SBERP", "mode": "diff_rub", "entry_th": 2.00, "exit_th": 0.0, "alert": False},
+    {"id": "rosn_tatn", "name": "ROSN / TATN (%)", "family": "", "leg_a": "ROSN", "leg_b": "TATN", "mode": "ratio_pct", "entry_th": 0.80, "exit_th": 0.0, "alert": False},
+]
+
 def load_pairs():
     if not CFG.exists():
-        save_pairs(DEFAULT_PAIRS)
-        return json.loads(json.dumps(DEFAULT_PAIRS))
+        base_list = json.loads(json.dumps(DEFAULT_PAIRS)) + json.loads(json.dumps(EXTRA_PRESET_PAIRS))
+        save_pairs(base_list)
+        return base_list
     try:
         j = json.loads(CFG.read_text(encoding="utf-8"))
-        return j.get("pairs") or json.loads(json.dumps(DEFAULT_PAIRS))
+        cur = j.get("pairs") or json.loads(json.dumps(DEFAULT_PAIRS))
+        have_ids = {p.get("id") for p in cur}
+        added = False
+        for ep in EXTRA_PRESET_PAIRS:
+            if ep["id"] not in have_ids:
+                cur.append(dict(ep))
+                added = True
+        if added:
+            save_pairs(cur)
+        return cur
     except Exception:
         return json.loads(json.dumps(DEFAULT_PAIRS))
 
