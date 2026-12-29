@@ -1706,7 +1706,7 @@ class App:
         src_frame = tk.Frame(f, bg=BG)
         src_frame.pack(fill="x", padx=6, pady=2)
         tk.Label(src_frame, text="Источник:", bg=BG, fg=MUTED, font=FONT).pack(side="left")
-        for val, txt in [("baseline", "Baseline"), ("challenger", "Challenger"), ("both", "Both")]:
+        for val, txt in [("baseline", "Эталон"), ("challenger", "Кандидат"), ("both", "Оба")]:
             tk.Radiobutton(src_frame, text=txt, variable=self.web_source_var, value=val,
                           bg=BG, fg=FG, selectcolor=BG3, font=FONT,
                           command=self._on_web_source_change).pack(side="left", padx=4)
@@ -1727,7 +1727,7 @@ class App:
         # URL display
         url_frame = tk.Frame(f, bg=BG)
         url_frame.pack(fill="x", padx=6, pady=2)
-        tk.Label(url_frame, text="Local:", bg=BG, fg=MUTED, font=FONT).pack(side="left")
+        tk.Label(url_frame, text="Локальный:", bg=BG, fg=MUTED, font=FONT).pack(side="left")
         self.web_local_url = tk.Label(url_frame, text="http://127.0.0.1:8788", 
                                       bg=BG, fg=ACCENT, font=FONT_MONO)
         self.web_local_url.pack(side="left", padx=4)
@@ -1740,14 +1740,14 @@ class App:
         tk.Label(browsers_frame, text="Браузеры:", bg=BG, fg=MUTED, font=FONT).pack(side="left")
         tk.Button(browsers_frame, text="Chrome", command=lambda: self._open_in_browser("chrome", "http://127.0.0.1:8788"),
                  bg=BG3, fg=FG, relief="flat", font=FONT).pack(side="left", padx=2)
-        tk.Button(browsers_frame, text="Yandex", command=lambda: self._open_in_browser("yandex", "http://127.0.0.1:8788"),
+        tk.Button(browsers_frame, text="Яндекс", command=lambda: self._open_in_browser("yandex", "http://127.0.0.1:8788"),
                  bg=BG3, fg=FG, relief="flat", font=FONT).pack(side="left", padx=2)
         tk.Button(browsers_frame, text="Edge", command=lambda: self._open_in_browser("edge", "http://127.0.0.1:8788"),
                  bg=BG3, fg=FG, relief="flat", font=FONT).pack(side="left", padx=2)
         
         lan_frame = tk.Frame(f, bg=BG)
         lan_frame.pack(fill="x", padx=6, pady=2)
-        tk.Label(lan_frame, text="LAN:", bg=BG, fg=MUTED, font=FONT).pack(side="left")
+        tk.Label(lan_frame, text="По сети (телефон):", bg=BG, fg=MUTED, font=FONT).pack(side="left")
         self.web_lan_url = tk.Label(lan_frame, text="—", bg=BG, fg=ACCENT, font=FONT_MONO)
         self.web_lan_url.pack(side="left", padx=4)
         tk.Button(lan_frame, text="Открыть", command=self._open_lan_url,
@@ -1955,7 +1955,7 @@ class App:
             self.clean_tv.column(c, width=w, anchor="w" if c == "name" else "center")
         self.clean_tv.pack(fill="both", expand=True, padx=6, pady=(0, 4))
 
-        tk.Label(f, text="Бэкапы конфигов (в корне, *.bak*)", bg=BG, fg=YELLOW, font=FONT_B, anchor="w").pack(fill="x", padx=6, pady=(8, 2))
+        tk.Label(f, text="Резервные копии настроек (в корне, *.bak*)", bg=BG, fg=YELLOW, font=FONT_B, anchor="w").pack(fill="x", padx=6, pady=(8, 2))
         bbar = tk.Frame(f, bg=BG); bbar.pack(fill="x", padx=6, pady=(0, 2))
         tk.Button(bbar, text="🔍 Показать бэкапы", command=self._bak_scan,
                   bg=BG3, fg=FG, relief="flat", font=FONT).pack(side="left", padx=2)
@@ -2940,7 +2940,7 @@ class App:
         rid, err = pe.create_robot(name, "robot_enter", ticker.strip().upper(), "acc_main")
         if err:
             from tkinter import messagebox
-            messagebox.showwarning("Роботы", err)
+            messagebox.showwarning("Роботы", f"Не удалось создать робота.\nПричина: {err}\n\nВарианты решения:\n1. Проверьте статус и лимит просадки счёта во вкладке «Торговля».\n2. Проверьте правильность тикера в справочнике инструментов.\n3. Уменьшите рабочий объём или освободите капитал.")
         self._robots_refresh()
 
     def _robots_start(self):
