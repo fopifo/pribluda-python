@@ -23,7 +23,7 @@ FONT, FONT_B, FONT_MONO = ("Segoe UI", 9), ("Segoe UI", 9, "bold"), ("Consolas",
 DEFAULT_PAIRS = [
     {
         "id": "ed_cal",
-        "name": "ED-6.27 / ED-3.27 (%)",
+        "name": "ED календарный (дальний / ближний %)",
         "family": "ED",
         "leg_a": "ED-6.27",
         "leg_b": "ED-3.27",
@@ -51,7 +51,7 @@ EXTRA_PRESET_PAIRS = [
     {"id": "chmf_magn", "name": "CHMF / MAGN (%)", "family": "", "leg_a": "CHMF", "leg_b": "MAGN", "mode": "ratio_pct", "entry_th": 0.60, "exit_th": 0.0, "alert": False},
     {"id": "chmf_nlmk", "name": "CHMF / NLMK (%)", "family": "", "leg_a": "CHMF", "leg_b": "NLMK", "mode": "ratio_pct", "entry_th": 0.60, "exit_th": 0.0, "alert": False},
     {"id": "nlmk_magn", "name": "NLMK / MAGN (%)", "family": "", "leg_a": "NLMK", "leg_b": "MAGN", "mode": "ratio_pct", "entry_th": 0.60, "exit_th": 0.0, "alert": False},
-    {"id": "cny_fund_arb", "name": "CNYRUBF - CNY-3.27 (₽)", "family": "", "leg_a": "CNYRUBF", "leg_b": "CNY-3.27", "mode": "diff_rub", "entry_th": 0.15, "exit_th": 0.0, "alert": False},
+    {"id": "cny_fund_arb", "name": "CNYRUBF - CNY ближний (₽)", "family": "", "leg_a": "CNYRUBF", "leg_b": "CNY-3.27", "mode": "diff_rub", "entry_th": 0.15, "exit_th": 0.0, "alert": False},
     {"id": "sber_pair", "name": "SBER - SBERP (₽)", "family": "", "leg_a": "SBER", "leg_b": "SBERP", "mode": "diff_rub", "entry_th": 2.00, "exit_th": 0.0, "alert": False},
     {"id": "rosn_tatn", "name": "ROSN / TATN (%)", "family": "", "leg_a": "ROSN", "leg_b": "TATN", "mode": "ratio_pct", "entry_th": 0.80, "exit_th": 0.0, "alert": False},
 ]

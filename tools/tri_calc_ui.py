@@ -1,3 +1,4 @@
+import json
 # -*- coding: utf-8 -*-
 """
 tools/tri_calc_ui.py — универсальный калькулятор 2-ногих и 3-ногих арбитражных связок.
@@ -13,32 +14,51 @@ FG, MUTED, ACCENT = "#e6e8ec", "#8b92a0", "#4ea1ff"
 GREEN, RED, YELLOW = "#3fb950", "#f85149", "#d29922"
 FONT, FONT_B, FONT_MONO = ("Segoe UI", 9), ("Segoe UI", 9, "bold"), ("Consolas", 9)
 
+def _resolve_fut_token(tok):
+    """Превращает 'FAM:ED:next' -> 'ED-6.27', 'FAM:CNY:cur' -> 'CNY-3.27' из futures_families.json."""
+    if not str(tok).startswith("FAM:"):
+        return str(tok).upper()
+    _, fam, slot = str(tok).split(":", 2)
+    fp = pe.DATA / "futures_families.json"
+    if fp.exists():
+        try:
+            fcfg = (json.loads(fp.read_text(encoding="utf-8")).get("families") or {}).get(fam) or {}
+            val = fcfg.get("next" if slot == "next" else "current")
+            if val:
+                return str(val).upper()
+        except Exception:
+            pass
+    return f"{fam}-3.27"
+
+def _preset_legs(pr):
+    return tuple(_resolve_fut_token(x) for x in (pr.get("legs") or ()))
+
 PRESETS_2 = {
     "Металлурги: Северсталь / ММК (CHMF / MAGN)": {"legs": ("CHMF", "MAGN"), "mode": "ratio_pct", "th": 0.60},
     "Металлурги: Северсталь / НЛМК (CHMF / NLMK)": {"legs": ("CHMF", "NLMK"), "mode": "ratio_pct", "th": 0.60},
     "Металлурги: НЛМК / ММК (NLMK / MAGN)": {"legs": ("NLMK", "MAGN"), "mode": "ratio_pct", "th": 0.60},
     "Мечел ао / ап (MTLR - MTLRP ₽)": {"legs": ("MTLR", "MTLRP"), "mode": "diff_rub", "th": 3.00},
-    "Календарь Евро-Доллар (ED-6.27 / ED-3.27 %)": {"legs": ("ED-6.27", "ED-3.27"), "mode": "ratio_pct", "th": 0.40},
-    "Фандинг-арбитраж Юань (CNYRUBF - CNY-3.27 ₽)": {"legs": ("CNYRUBF", "CNY-3.27"), "mode": "diff_rub", "th": 0.15},
+    "Календарь Евро-Доллар (ED дальний / ближний %)": {"legs": ("FAM:ED:next", "FAM:ED:cur"), "mode": "ratio_pct", "th": 0.40},
+    "Фандинг-арбитраж Юань (CNYRUBF - CNY ближний ₽)": {"legs": ("CNYRUBF", "FAM:CNY:cur"), "mode": "diff_rub", "th": 0.15},
     "Банки: Сбер ао / ап (SBER - SBERP ₽)": {"legs": ("SBER", "SBERP"), "mode": "diff_rub", "th": 2.00},
     "Нефтянка: Роснефть / Татнефть (ROSN / TATN %)": {"legs": ("ROSN", "TATN"), "mode": "ratio_pct", "th": 0.80},
 }
 
 PRESETS_3 = {
-    "Валютный треугольник (Si-3.27 / CNY-3.27 / UCNY-3.27)": {
-        "legs": ("Si-3.27", "CNY-3.27", "UCNY-3.27"),
-        "hint_up": "Если Si > (CNY × UCNY): ▼ ПРОДАТЬ Si-3.27 + ▲ КУПИТЬ CNY-3.27 + ▲ КУПИТЬ UCNY-3.27",
-        "hint_dn": "Если Si < (CNY × UCNY): ▲ КУПИТЬ Si-3.27 + ▼ ПРОДАТЬ CNY-3.27 + ▼ ПРОДАТЬ UCNY-3.27",
+    "Валютный треугольник (Si / CNY / UCNY ближние)": {
+        "legs": ("FAM:Si:cur", "FAM:CNY:cur", "FAM:UCNY:cur"),
+        "hint_up": "Если Si > (CNY × UCNY): ▼ ПРОДАТЬ Si + ▲ КУПИТЬ CNY + ▲ КУПИТЬ UCNY",
+        "hint_dn": "Если Si < (CNY × UCNY): ▲ КУПИТЬ Si + ▼ ПРОДАТЬ CNY + ▼ ПРОДАТЬ UCNY",
     },
-    "Золотой треугольник (GD-3.27 / GOLD-3.27 / Si-3.27)": {
-        "legs": ("GD-3.27", "GOLD-3.27", "Si-3.27"),
-        "hint_up": "Если GOLD дороже GD×Si: ▼ ПРОДАТЬ GOLD + ▲ КУПИТЬ GD + ▲ КУПИТЬ Si",
-        "hint_dn": "Если GOLD дешевле GD×Si: ▲ КУПИТЬ GOLD + ▼ ПРОДАТЬ GD + ▼ ПРОДАТЬ Si",
-    },
-    "Евро-Доллар-Юань (Eu-3.27 / ED-3.27 / Si-3.27)": {
-        "legs": ("Eu-3.27", "ED-3.27", "Si-3.27"),
+    "Евро-Доллар-Юань (Eu / ED / Si ближние)": {
+        "legs": ("FAM:Eu:cur", "FAM:ED:cur", "FAM:Si:cur"),
         "hint_up": "Если Eu > (ED × Si): ▼ ПРОДАТЬ Eu + ▲ КУПИТЬ ED + ▲ КУПИТЬ Si",
         "hint_dn": "Если Eu < (ED × Si): ▲ КУПИТЬ Eu + ▼ ПРОДАТЬ ED + ▼ ПРОДАТЬ Si",
+    },
+    "Золото-Доллар (GOLD / Si ближние + CNYRUBF)": {
+        "legs": ("FAM:GOLD:cur", "FAM:Si:cur", "CNYRUBF"),
+        "hint_up": "Если GOLD перегрето: ▼ ПРОДАТЬ GOLD + ▲ КУПИТЬ Si + ▲ КУПИТЬ CNYRUBF",
+        "hint_dn": "Если GOLD перепродано: ▲ КУПИТЬ GOLD + ▼ ПРОДАТЬ Si + ▼ ПРОДАТЬ CNYRUBF",
     },
 }
 
@@ -151,7 +171,7 @@ def _build_calc_body(app, f, cb):
         pr = (PRESETS_2 if n_legs == 2 else PRESETS_3).get(app.tri_preset_var.get())
         if pr:
             for i in range(n_legs):
-                app.tri_sym_vars[i].set(pr["legs"][i])
+                app.tri_sym_vars[i].set(_preset_legs(pr)[i])
             app.tri_qty_vars[0].set("1")
             _recalc_from_leg(app, 0)
 
@@ -183,7 +203,7 @@ def _switch_calc_mode(app):
     app.tri_preset_cb["values"] = keys
     app.tri_preset_var.set(keys[0])
     for i in range(n_legs):
-        app.tri_sym_vars[i].set(presets[keys[0]]["legs"][i])
+        app.tri_sym_vars[i].set(_preset_legs(presets[keys[0]])[i])
     app.tri_qty_vars[0].set("1")
     e_sym3, e_qty3, lbls3 = app.tri_row_widgets[2]
     e_sym3.config(state="normal" if n_legs == 3 else "disabled")
@@ -227,7 +247,7 @@ def _recalc_from_leg(app, driver_idx=0):
             app.tri_total_lbl.config(text=f"Пропорция пары: {qtys[0]} {s1} : {qtys[1]} {s2}  |  Мин. ГО: {tot_im:,.2f} ₽".replace(",", " "))
             app.tri_rec_dep_lbl.config(text=f"Рекомендуемый депозит (ГО + 25%): {app._tri_last_rec_dep:,.0f} ₽".replace(",", " "))
             pr = PRESETS_2.get(app.tri_preset_var.get()) or {}
-            mode = pr.get("mode") if tuple(x.upper() for x in pr.get("legs", ())) == (s1, s2) else ("diff_rub" if ms[0]["kind"] == ms[1]["kind"] == "futures" else "ratio_pct")
+            mode = pr.get("mode") if tuple(x.upper() for x in _preset_legs(pr)) == (s1, s2) else ("diff_rub" if ms[0]["kind"] == ms[1]["kind"] == "futures" else "ratio_pct")
             h1, h2, c1 = _live_2leg_signal(s1, s2, mode, qtys[0], qtys[1])
             app.tri_hint1_lbl.config(text=h1, fg=c1)
             app.tri_hint2_lbl.config(text=h2, fg=FG)
@@ -236,7 +256,7 @@ def _recalc_from_leg(app, driver_idx=0):
             app.tri_total_lbl.config(text=f"Пропорция: {qtys[0]} {s1} : {qtys[1]} {s2} : {qtys[2]} {s3}  |  Мин. ГО: {tot_im:,.2f} ₽".replace(",", " "))
             app.tri_rec_dep_lbl.config(text=f"Рекомендуемый депозит (ГО + 25%): {app._tri_last_rec_dep:,.0f} ₽".replace(",", " "))
             pr = PRESETS_3.get(app.tri_preset_var.get())
-            if pr and tuple(x.upper() for x in pr["legs"]) == (s1, s2, s3):
+            if pr and tuple(x.upper() for x in _preset_legs(pr)) == (s1, s2, s3):
                 app.tri_hint1_lbl.config(text=pr["hint_up"], fg=RED)
                 app.tri_hint2_lbl.config(text=pr["hint_dn"], fg=GREEN)
             else:
@@ -259,7 +279,7 @@ def _open_pair_on_chart(app):
     from tools import spread_chart_ui as scu
     s1, s2 = app.tri_sym_vars[0].get().strip().upper(), app.tri_sym_vars[1].get().strip().upper()
     pr = PRESETS_2.get(app.tri_preset_var.get()) or {}
-    mode = pr.get("mode") if tuple(x.upper() for x in pr.get("legs", ())) == (s1, s2) else "ratio_pct"
+    mode = pr.get("mode") if tuple(x.upper() for x in _preset_legs(pr)) == (s1, s2) else "ratio_pct"
     th = float(pr.get("th") or (0.60 if mode == "ratio_pct" else 2.0))
     pname = f"{s1} / {s2} (%)" if mode == "ratio_pct" else f"{s1} - {s2} (₽)"
     pairs = scu.load_pairs()
@@ -276,7 +296,7 @@ def _create_bot_from_calc(app):
     s1, s2 = app.tri_sym_vars[0].get().strip().upper(), app.tri_sym_vars[1].get().strip().upper()
     q1, q2 = max(1, int(app.tri_qty_vars[0].get() or 1)), max(1, int(app.tri_qty_vars[1].get() or 1))
     pr = PRESETS_2.get(app.tri_preset_var.get()) or {}
-    mode = pr.get("mode") if tuple(x.upper() for x in pr.get("legs", ())) == (s1, s2) else "ratio_pct"
+    mode = pr.get("mode") if tuple(x.upper() for x in _preset_legs(pr)) == (s1, s2) else "ratio_pct"
     min_tp = psr.calc_min_profitable_tp(s1, s2, mode, q1, q2)
     th = max(float(pr.get("th") or 0.60), round(min_tp * 1.5, 4))
     accs = [a["id"] for a in (pe.load_settings().get("accounts") or [])] or ["acc_main"]
