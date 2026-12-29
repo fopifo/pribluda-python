@@ -2051,10 +2051,10 @@ class App:
         f = ttk.Frame(self.nb)
         top = tk.Frame(f, bg=BG); top.pack(fill="x", padx=6, pady=(6, 2))
         self.st_src = tk.StringVar(value="baseline")
-        tk.Radiobutton(top, text="baseline", variable=self.st_src, value="baseline",
+        tk.Radiobutton(top, text="Эталон", variable=self.st_src, value="baseline",
                        bg=BG, fg=FG, selectcolor=BG3, font=FONT,
                        command=self._stats_refresh).pack(side="left")
-        tk.Radiobutton(top, text="challenger", variable=self.st_src, value="challenger",
+        tk.Radiobutton(top, text="Кандидат", variable=self.st_src, value="challenger",
                        bg=BG, fg=FG, selectcolor=BG3, font=FONT,
                        command=self._stats_refresh).pack(side="left", padx=(4, 10))
         tk.Button(top, text="⟳ Обновить", command=self._stats_refresh,
@@ -2084,7 +2084,7 @@ class App:
         tk.OptionMenu(flt, self.st_session, "все", "утро", "основная", "вечер").pack(side="left", padx=(2, 8))
         self.st_qmin = ent("Объём от:", 6); self.st_qmax = ent("до:", 6)
         self.st_imin = ent("Инт. от:", 6); self.st_imax = ent("до:", 6)
-        self.st_rep = ent("Repeats≥:", 4)
+        self.st_rep = ent("Повторов≥:", 4)
         self.st_h1 = ent("Час от:", 3); self.st_h2 = ent("до:", 3)
         self.st_sort = tk.StringVar(value="время↓")
         tk.Label(flt, text="Сортировка:", bg=BG, fg=MUTED, font=FONT).pack(side="left")
@@ -2126,7 +2126,7 @@ class App:
         arb_cols = ("ts", "pair", "spread", "ema", "dev", "signal", "max_day", "min_day")
         self.st_arb_tv = ttk.Treeview(f_arb, columns=arb_cols, show="headings")
         for c, ttl, w in [("ts", "Время", 130), ("pair", "Связка", 100), ("spread", "Спред", 90),
-                          ("ema", "EMA", 90), ("dev", "Откл.", 90), ("signal", "Сигнал", 80),
+                          ("ema", "Средняя", 90), ("dev", "Откл.", 90), ("signal", "Сигнал", 80),
                           ("max_day", "Макс.день", 100), ("min_day", "Мин.день", 100)]:
             self.st_arb_tv.heading(c, text=ttl)
             self.st_arb_tv.column(c, width=w, anchor="center")
@@ -2147,10 +2147,10 @@ class App:
         self.st_subnb.add(f_fund, text="Фандинг")
 
         right = tk.Frame(mid, bg=BG); right.pack(side="right", fill="y", padx=(6, 0))
-        tk.Label(right, text="Гистограмма: baseline", bg=BG, fg=ACCENT, font=FONT).pack(anchor="w")
+        tk.Label(right, text="Гистограмма: Эталон", bg=BG, fg=ACCENT, font=FONT).pack(anchor="w")
         self.st_cv = tk.Canvas(right, width=420, height=120, bg=BG2, highlightthickness=0)
         self.st_cv.pack(pady=(0, 4))
-        tk.Label(right, text="Гистограмма: challenger", bg=BG, fg=ACCENT, font=FONT).pack(anchor="w")
+        tk.Label(right, text="Гистограмма: Кандидат", bg=BG, fg=ACCENT, font=FONT).pack(anchor="w")
         self.st_cv2 = tk.Canvas(right, width=420, height=120, bg=BG2, highlightthickness=0)
         self.st_cv2.pack()
 
@@ -2212,27 +2212,28 @@ class App:
             ))
 
     def _stats_fund_fill(self):
+        self._reload_funding()
         self.st_fund_tv.delete(*self.st_fund_tv.get_children())
         if not self._fund_funding:
             self.st_fund_tv.insert("", "end", values=("—", "нет данных", "", "", "", ""))
             return
         now = datetime.now().strftime("%d.%m %H:%M")
-        for sym in sorted(self._fund_funding):
-            v = self._fund_funding[sym] or {}
+        items = []
+        for sym, v in (self._fund_funding or {}).items():
+            v = v or {}
             lot = v.get("lot") or 0
-            s = v.get("settled_rub")
-            if s is None:
-                s = v.get("funding_per_unit")
-            fpc = v.get("funding_per_contract")
-            if fpc is None and s is not None and lot:
-                fpc = s * lot
+            s = v.get("settled_rub") if v.get("settled_rub") is not None else v.get("funding_per_unit")
+            fpc = v.get("funding_per_contract") if v.get("funding_per_contract") is not None else (s * lot if (s is not None and lot) else None)
             pos = self._fund_mypos.get(sym, 0)
-            total = (-pos * lot * s) if (s is not None and lot and pos) else None
+            total = (-pos * fpc) if (fpc is not None and pos) else None
+            items.append((0 if pos else (1 if (fpc and abs(float(fpc)) > 0) else 2), -(abs(float(fpc or 0))), sym, s, fpc, pos, total))
+        items.sort()
+        for _, _, sym, s, fpc, pos, total in items:
             self.st_fund_tv.insert("", "end", values=(
                 now, sym,
                 f"{s:+.6f}" if s is not None else "—",
                 f"{fpc:+.2f}" if fpc is not None else "—",
-                str(pos) if pos else "—",
+                f"{pos:+g}" if pos else "—",
                 f"{total:+.2f}" if total is not None else "—",
             ))
 
