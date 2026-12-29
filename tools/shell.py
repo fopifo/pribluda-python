@@ -556,6 +556,17 @@ class App:
 
         self._style()
         self._build()
+        try:
+            self.root.update_idletasks()
+            sw = self.root.winfo_screenwidth()
+            sh = self.root.winfo_screenheight()
+            w = min(1240, max(980, sw - 40))
+            h = min(700, max(580, sh - 85))
+            x = max(0, (sw - w) // 2)
+            y = max(0, (sh - h - 40) // 2)
+            self.root.geometry(f"{w}x{h}+{x}+{y}")
+        except Exception:
+            pass
 
         self._start_tray()
         threading.Thread(target=self._mechel_loop, daemon=True).start()

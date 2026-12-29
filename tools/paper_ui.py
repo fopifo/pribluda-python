@@ -97,7 +97,14 @@ def refresh_pult_robots(app):
                 pos_txt = f"{pos['side'].upper()} {pos['qty']} @ {pos['entry_price']}" if pos.get("qty") else "—"
             pnl = float(r.get("realized_pnl") or 0) + pe._unrealized(r)
             rside = (r.get("side") or "buy").lower()
-            side_lbl = ("▲ " + rside.upper()) if rside == "buy" else ("▼ " + rside.upper())
+            if r.get("strategy") == "pair_spread":
+                legs_d = r.get("legs") or {}
+                if legs_d:
+                    side_lbl = " ".join(f"{k}{'▲' if v.get('side')=='buy' else '▼'}" for k, v in legs_d.items())
+                else:
+                    side_lbl = "⇄ ПАРА"
+            else:
+                side_lbl = ("▲ " + rside.upper()) if rside == "buy" else ("▼ " + rside.upper())
             tag = "crit" if (dd >= lim or pnl < -0.005) else ("warn" if dd >= lim * 0.8 else ("running" if pnl > 0.005 else "stopped"))
             tv.insert("", "end", iid=r["id"], tags=(tag,), values=(
                 r.get("name"), aid, r.get("ticker"), side_lbl,
@@ -297,6 +304,22 @@ def build_trade_tab(app):
     cv.bind(chr(60) + "Configure" + chr(62), lambda e: _draw_hist(app))
     app.trade_hist_canvas = cv
     tnb.add(t4, text="Итоги")
+
+    t5 = ttk.Frame(tnb)
+    app.trade_moves_tv = ttk.Treeview(t5, columns=("ts", "acc", "robot", "kind", "msg"), show="headings", height=12)
+    for cid, htxt, wid, anc in [
+        ("ts", "Время", 145, "w"),
+        ("acc", "Счёт", 95, "w"),
+        ("robot", "Робот", 115, "w"),
+        ("kind", "Действие", 110, "center"),
+        ("msg", "Подробности движения (цена, лоты, остаток)", 520, "w"),
+    ]:
+        app.trade_moves_tv.heading(cid, text=htxt)
+        app.trade_moves_tv.column(cid, width=wid, anchor=anc)
+    app.trade_moves_tv.tag_configure("pos", foreground=GREEN)
+    app.trade_moves_tv.tag_configure("neg", foreground=RED)
+    app.trade_moves_tv.pack(fill="both", expand=True, padx=6, pady=6)
+    tnb.add(t5, text="Движения")
 
     refresh_trade_tab(app)
     _loop(app)
@@ -510,6 +533,28 @@ def refresh_trade_tab(app):
                         f"{float(d.get('commission') or 0):.2f}",
                         f"{net:+.2f}", d.get("reason", "")))
 
+        if hasattr(app, "trade_moves_tv"):
+            app.trade_moves_tv.delete(*app.trade_moves_tv.get_children())
+            ef = pdir / "events.jsonl"
+            if ef.exists():
+                for line in reversed(ef.read_text(encoding="utf-8", errors="ignore").splitlines()[-120:]):
+                    try:
+                        ev = json.loads(line)
+                    except Exception:
+                        continue
+                    if sel_aid and ev.get("account_id") != sel_aid:
+                        continue
+                    kd = str(ev.get("kind") or "")
+                    if kd in ("params_updated", "session_finalized"):
+                        continue
+                    tag_m = "pos" if kd in ("grid_tp", "pair_close", "pair_scalp_tp", "funding_accrual") else ("neg" if "sell" in kd or "reject" in kd or "stop" in kd else "")
+                    app.trade_moves_tv.insert("", "end", tags=(tag_m,), values=(
+                        str(ev.get("ts") or "")[:19].replace("T", " "),
+                        ev.get("account_id") or "",
+                        ev.get("robot_id") or "",
+                        kd,
+                        ev.get("msg") or "",
+                    ))
         _draw_hist(app)
     except Exception as e:
         print("[paper_ui] refresh error:", e)
