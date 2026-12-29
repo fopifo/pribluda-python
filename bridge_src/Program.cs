@@ -35,13 +35,62 @@ namespace PbSdkConsole
             { "MTLR",      new HashSet<decimal>{ 1, 99, 100, 200, 300, 500 } },
             { "MTLRP",     new HashSet<decimal>{ 1, 9, 10, 20, 30, 50 } },
             { "CNYRUBF",   new HashSet<decimal>{ 1, 2, 5 } },
-            { "CNY-12.26", new HashSet<decimal>{ 1, 2, 5 } },
         };
 
         static readonly Dictionary<string, double> SpoofThresholds = new()
         {
-            { "MTLR", 2000 }, { "MTLRP", 500 }, { "CNYRUBF", 2000 }, { "CNY-12.26", 200 },
+            { "MTLR", 2000 }, { "MTLRP", 500 }, { "CNYRUBF", 2000 },
         };
+
+        static readonly HashSet<string> ExpiredContracts = new(StringComparer.OrdinalIgnoreCase);
+
+        static void SyncFuturesFamilies()
+        {
+            var path = Path.Combine(ProjectRoot, "data", "futures_families.json");
+            if (!File.Exists(path)) return;
+            try
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(path));
+                if (!doc.RootElement.TryGetProperty("families", out var fams)) return;
+                var activeFuts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var workFams = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                    { "ED", "CNY", "UCNY", "Si", "Eu", "IMOEX", "SBRF", "GAZR", "GOLD", "SILV", "BR", "NG" };
+                var bfPath = Path.Combine(ProjectRoot, "data", "bridge_families.json");
+                if (File.Exists(bfPath))
+                {
+                    using var bfDoc = JsonDocument.Parse(File.ReadAllText(bfPath));
+                    if (bfDoc.RootElement.TryGetProperty("families", out var bfArr) && bfArr.ValueKind == JsonValueKind.Array)
+                    {
+                        workFams.Clear();
+                        foreach (var x in bfArr.EnumerateArray())
+                            if (x.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(x.GetString()))
+                                workFams.Add(x.GetString()!);
+                    }
+                }
+                foreach (var fam in fams.EnumerateObject())
+                {
+                    if (fam.Value.TryGetProperty("current", out var c) && c.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(c.GetString()))
+                        activeFuts.Add(c.GetString()!);
+                    if (fam.Value.TryGetProperty("next", out var n) && n.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(n.GetString()))
+                        activeFuts.Add(n.GetString()!);
+                    if (fam.Value.TryGetProperty("contracts", out var arr) && arr.ValueKind == JsonValueKind.Array)
+                    {
+                        foreach (var item in arr.EnumerateArray())
+                            if (item.TryGetProperty("ticker", out var t) && t.ValueKind == JsonValueKind.String)
+                                ExpiredContracts.Add(t.GetString()!);
+                    }
+                }
+                ExpiredContracts.ExceptWith(activeFuts);
+                if (!workFams.Contains("ALL")) activeFuts.RemoveWhere(s => !workFams.Any(w => s.StartsWith(w + "-", StringComparison.OrdinalIgnoreCase)));
+                foreach (var sym in activeFuts)
+                {
+                    if (!TestWhitelist.ContainsKey(sym)) TestWhitelist[sym] = new HashSet<decimal> { 1, 2, 5 };
+                    if (!SpoofThresholds.ContainsKey(sym)) SpoofThresholds[sym] = 200;
+                }
+                Console.WriteLine($"[OK] futures_families: авто-синхронизировано {activeFuts.Count} актуальных контрактов");
+            }
+            catch (Exception e) { Console.WriteLine($"[!] futures_families.json: {e.Message}"); }
+        }
         const double SpoofMinHoldSec = 20;
         const double SpoofBotPeriodSec = 90;
         const int SpoofBotMinCycles = 3;
@@ -93,8 +142,10 @@ namespace PbSdkConsole
                     bool active = true;
                     if (prop.Value.TryGetProperty("active", out var a) && a.ValueKind == JsonValueKind.False)
                         active = false;
-                    if (active) list.Add(prop.Name);
+                    if (active && !ExpiredContracts.Contains(prop.Name)) list.Add(prop.Name);
                 }
+                foreach (var sym in TestWhitelist.Keys)
+                    if (!list.Contains(sym)) list.Add(sym);
                 Console.WriteLine($"[OK] ticker_settings: {list.Count} активных тикеров");
             }
             catch (Exception e)
@@ -556,6 +607,7 @@ namespace PbSdkConsole
             _singleInstance = new Mutex(true, "PbSdkBridge_SingleInstance", out bool createdNew);
             if (!createdNew) { Console.WriteLine("[!] Мост уже запущен. Выход."); return; }
 
+            SyncFuturesFamilies();
             TapeSymbols = LoadTapeSymbols();
             if (TapeSymbols.Count == 0) { Console.WriteLine("[!] нечего подписывать. Выход."); return; }
 
@@ -586,9 +638,14 @@ namespace PbSdkConsole
 
             Console.WriteLine("[5/6] Connect ALL markets...");
             IDispatcher dispatcher = _sdk.PrivodBondarDispatcher;
+            Console.WriteLine("[info] PrivodBondar AvailableSlotTypes: " + string.Join(", ", dispatcher.AvailableSlotTypes));
+            var slotType = dispatcher.AvailableSlotTypes.FirstOrDefault();
             IDispatcherSlot probe;
             if (dispatcher.Slots.Count == 0)
-                dispatcher.TryAddSlot(DispatcherSlotType.XDealingCommon, out probe, out _);
+            {
+                bool okSlot = dispatcher.TryAddSlot(slotType, out probe, out string slotErr);
+                Console.WriteLine($"[info] TryAddSlot({slotType}) -> ok={okSlot}, err={slotErr}");
+            }
             else
                 probe = dispatcher.GetSlot(0);
 
@@ -597,8 +654,17 @@ namespace PbSdkConsole
                 .ToList();
             if (servers.Count == 0)
             {
-                Console.WriteLine("[!] no lite servers. Available:");
+                Console.WriteLine("[!] no lite servers in PrivodBondar. Available:");
                 foreach (var s in probe.PublicServersInfo) Console.WriteLine("    " + s.StockLongName);
+                var pb2 = _sdk.PropBrokerDispatcher;
+                IDispatcherSlot p2;
+                if (pb2.Slots.Count == 0) pb2.TryAddSlot(DispatcherSlotType.XDealingCommon, out p2, out _);
+                else p2 = pb2.GetSlot(0);
+                if (p2 != null)
+                {
+                    Console.WriteLine("[!] PropBroker Available:");
+                    foreach (var s in p2.PublicServersInfo) Console.WriteLine("    " + s.StockLongName);
+                }
             }
 
             bool first = true;
@@ -606,7 +672,7 @@ namespace PbSdkConsole
             {
                 IDispatcherSlot slot;
                 if (first) { slot = probe; first = false; }
-                else { dispatcher.TryAddSlot(DispatcherSlotType.XDealingCommon, out slot, out _); }
+                else { dispatcher.TryAddSlot(slotType, out slot, out _); }
                 if (slot == null) { Console.WriteLine($"[!] slot null for {si.StockLongName}"); continue; }
 
                 var rec = new DispatcherSlotEventsReceiver(slot);
