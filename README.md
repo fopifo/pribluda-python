@@ -1,6 +1,6 @@
 # Торговый комплекс и терминал (Мосбиржа)
 
-Ветка `clean-no-ethalon`. Запуск: `python tools/shell.py`.
+Ветка `clean-no-ethalon`. Запуск в один клик: `start_all.bat`.
 
 # ИНСТРУКЦИЯ — Приблуда на python
 ## Что это
