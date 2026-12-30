@@ -6,10 +6,11 @@ import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHA_FILE = os.path.join(ROOT, "data", "update_sha.txt")
+HOST = "github.com"
 REPO = "fopifo/pribluda-python"
 BRANCH = "clean-no-ethalon"
-API_URL = "https://" + "https://github.com" + REPO + "/commits/" + BRANCH
-ZIP_URL = "https://" + "https://github.com" + REPO + "/archive/refs/heads/" + BRANCH + ".zip"
+API_URL = f"https://api.{HOST}/repos/{REPO}/commits/{BRANCH}"
+ZIP_URL = f"https://{HOST}/{REPO}/archive/refs/heads/{BRANCH}.zip"
 
 
 def main():
