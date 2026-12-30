@@ -1,11 +1,10 @@
-requests>=2.31
-python-dotenv>=1.0
-matplotlib>=3.8
 aiohttp>=3.9
 loguru>=0.7
-pystray>=0.19.5
+matplotlib>=3.8
 pillow>=10.0
 psutil>=5.9
-tinkoff-investments>=0.2.0b59
-pytest>=8.0
+pystray>=0.19.5
+python-dotenv>=1.0
+requests>=2.31
 segno>=1.6.1
+tinkoff-investments>=0.2.0b59
