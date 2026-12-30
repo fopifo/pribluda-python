@@ -638,68 +638,48 @@ namespace PbSdkConsole
 
             Console.WriteLine("[5/6] Connect ALL markets...");
             IDispatcher dispatcher = _sdk.PrivodBondarDispatcher;
-            Console.WriteLine("[info] PrivodBondar AvailableSlotTypes: " + string.Join(", ", dispatcher.AvailableSlotTypes));
             var slotType = dispatcher.AvailableSlotTypes.FirstOrDefault();
+            Console.WriteLine("[info] PrivodBondar AvailableSlotTypes: " + string.Join(", ", dispatcher.AvailableSlotTypes));
             IDispatcherSlot probe;
             if (dispatcher.Slots.Count == 0)
             {
                 bool okSlot = dispatcher.TryAddSlot(slotType, out probe, out string slotErr);
                 Console.WriteLine($"[info] TryAddSlot({slotType}) -> ok={okSlot}, err={slotErr}");
             }
-            else
-                probe = dispatcher.GetSlot(0);
+            else probe = dispatcher.GetSlot(0);
 
-            var servers = probe.PublicServersInfo
+            for (int w = 0; w < 10 && probe.PublicServersInfo.Count == 0; w++) await Task.Delay(300);
+            Console.WriteLine($"[info] PublicServersInfo.Count = {probe.PublicServersInfo.Count}");
+
+            var liteServers = probe.PublicServersInfo
                 .Where(a => a.StockLongName != null && a.StockLongName.IndexOf("lite", StringComparison.OrdinalIgnoreCase) >= 0)
                 .ToList();
-            if (servers.Count == 0)
+            if (liteServers.Count == 0)
             {
-                Console.WriteLine("[!] no lite servers in PrivodBondar. Available:");
-                foreach (var s in probe.PublicServersInfo) Console.WriteLine("    " + s.StockLongName);
-                var pb2 = _sdk.PropBrokerDispatcher;
-                IDispatcherSlot p2;
-                if (pb2.Slots.Count == 0) pb2.TryAddSlot(DispatcherSlotType.XDealingCommon, out p2, out _);
-                else p2 = pb2.GetSlot(0);
-                if (p2 != null)
-                {
-                    Console.WriteLine("[!] PropBroker Available:");
-                    foreach (var s in p2.PublicServersInfo) Console.WriteLine("    " + s.StockLongName);
-                }
+                Console.WriteLine("[!] no lite servers in PrivodBondar. Available: " + string.Join(", ", probe.PublicServersInfo.Select(s => s.StockLongName)));
             }
-
             bool first = true;
-            foreach (var si in servers)
+            foreach (var si in liteServers)
             {
                 IDispatcherSlot slot;
                 if (first) { slot = probe; first = false; }
                 else { dispatcher.TryAddSlot(slotType, out slot, out _); }
-                if (slot == null) { Console.WriteLine($"[!] slot null for {si.StockLongName}"); continue; }
-
+                if (slot == null) continue;
                 var rec = new DispatcherSlotEventsReceiver(slot);
-                string slotName = si.StockLongName;
-                // ДИАГНОСТИКА: печатаем все события слота, кроме частых fin-строк
-                rec.Log += msg =>
-                {
-                    TryParseFin(msg, slotName);
-                    if (msg != null && !msg.StartsWith("Slot: Currency:"))
-                        Console.WriteLine($"[{slotName}] {msg}");
-                };
+                string slotName = si.StockLongName!;
+                rec.Log += msg => { TryParseFin(msg, slotName); if (msg != null && !msg.StartsWith("Slot: Currency:")) Console.WriteLine($"[{slotName}] {msg}"); };
                 rec.CanCreateLayers += OnCanCreateLayers;
                 slot.PublicServerInfo = si;
                 slot.Account = Account;
                 slot.Password = Password;
-                Console.WriteLine($"[connect] {si.StockLongName}");
-                try { await slot.ConnectAsync(CancellationToken.None); }
-                catch (Exception e) { Console.WriteLine($"[connect] {si.StockLongName} исключение: {e.Message}"); }
-
+                Console.WriteLine($"[connect] {slotName}");
+                try { await slot.ConnectAsync(CancellationToken.None); } catch (Exception e) { Console.WriteLine($"[connect] {slotName} исключение: {e.Message}"); }
                 for (int attempt = 1; attempt <= ConnectRetries && !slot.IsConnected; attempt++)
                 {
-                    Console.WriteLine($"[connect] {si.StockLongName}: НЕ подключён, пауза {ConnectRetryDelayMs / 1000}с, попытка {attempt}/{ConnectRetries}");
                     await Task.Delay(ConnectRetryDelayMs);
-                    try { await slot.ConnectAsync(CancellationToken.None); }
-                    catch (Exception e) { Console.WriteLine($"[connect] {si.StockLongName} исключение: {e.Message}"); }
+                    try { await slot.ConnectAsync(CancellationToken.None); } catch { }
                 }
-                Console.WriteLine($"[connect] {si.StockLongName} -> IsConnected={slot.IsConnected}");
+                Console.WriteLine($"[connect] {slotName} -> IsConnected={slot.IsConnected}");
             }
 
             _ = Task.Run(StateLoop);
