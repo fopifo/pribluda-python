@@ -23,12 +23,12 @@ def ask_env_wizard():
     base_txt = ENV_EX.read_text(encoding="utf-8") if ENV_EX.exists() else "TBANK_TOKEN_READONLY=\n"
     win = tk.Tk()
     win.title("Первый запуск — Настройка доступа")
-    win.geometry("500x260")
+    win.geometry("580x270")
     win.resizable(False, False)
-    tk.Label(win, text="Обнаружен первый запуск программы на этом компьютере.\nФайл настроек .env ещё не создан.", font=("Segoe UI", 10, "bold"), justify="left").pack(padx=14, pady=(12, 6), anchor="w")
-    tk.Label(win, text="Выберите вариант запуска:\n1. Введите токен чтения Т-Инвестиций (TBANK_TOKEN_READONLY) для живых котировок.\n2. Или запустите без токена, чтобы просто посмотреть интерфейс и графики.", justify="left").pack(padx=14, pady=4, anchor="w")
-    ent = tk.Entry(win, width=62)
-    ent.pack(padx=14, pady=8)
+    tk.Label(win, text="Обнаружен первый запуск программы на этом компьютере.\nФайл настроек .env ещё не создан.", font=("Segoe UI", 10, "bold"), justify="left").pack(padx=16, pady=(12, 6), anchor="w")
+    tk.Label(win, text="Выберите вариант запуска:\n1. Введите токен чтения Т-Инвестиций (TBANK_TOKEN_READONLY) для живых котировок.\n2. Или запустите без токена, чтобы просто посмотреть интерфейс и графики.", justify="left").pack(padx=16, pady=4, anchor="w")
+    ent = tk.Entry(win, width=68)
+    ent.pack(padx=16, pady=8)
 
     def save_and_go(with_token=True):
         tok = ent.get().strip() if with_token else ""
@@ -40,8 +40,8 @@ def ask_env_wizard():
 
     bf = tk.Frame(win)
     bf.pack(pady=10)
-    tk.Button(bf, text="Сохранить токен и запустить", width=24, command=lambda: save_and_go(True)).pack(side="left", padx=6)
-    tk.Button(bf, text="Запустить без токена (обзор)", width=24, command=lambda: save_and_go(False)).pack(side="left", padx=6)
+    tk.Button(bf, text="Сохранить токен и запустить", width=26, command=lambda: save_and_go(True)).pack(side="left", padx=6)
+    tk.Button(bf, text="Запустить без токена (обзор)", width=26, command=lambda: save_and_go(False)).pack(side="left", padx=6)
     win.mainloop()
 
 if __name__ == "__main__":

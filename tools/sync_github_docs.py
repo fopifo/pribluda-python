@@ -8,11 +8,15 @@ STRUCT = ROOT / "СТРУКТУРА.md"
 REQS = ROOT / "requirements.txt"
 
 IMPORT_MAP = {
-    "dotenv": "python-dotenv>=1.0", "requests": "requests>=2.31",
-    "matplotlib": "matplotlib>=3.8", "aiohttp": "aiohttp>=3.9",
-    "loguru": "loguru>=0.7", "pystray": "pystray>=0.19.5",
-    "PIL": "pillow>=10.0", "psutil": "psutil>=5.9",
-    "t_tech": "tinkoff-investments>=0.2.0b59", "segno": "segno>=1.6.1",
+    "dotenv": "python-dotenv>=1.0",
+    "requests": "requests>=2.31",
+    "matplotlib": "matplotlib>=3.8",
+    "aiohttp": "aiohttp>=3.9",
+    "loguru": "loguru>=0.7",
+    "pystray": "pystray>=0.19.5",
+    "PIL": "pillow>=10.0",
+    "psutil": "psutil>=5.9",
+    "segno": "segno>=1.6.1",
 }
 
 def sync_all():

@@ -8,7 +8,8 @@ if %errorlevel% neq 0 (
   pause
   exit /b
 )
-python -m pip install -q -r requirements.txt
+python -m pip install -r requirements.txt
 python tools\first_setup.py
-start "" pythonw tools\shell.py
+python tools\shell.py
+if %errorlevel% neq 0 pause
 
