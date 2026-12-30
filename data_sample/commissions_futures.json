@@ -1,0 +1,1857 @@
+{
+  "AMDF": {
+    "taker": 19.01,
+    "points": 23.0,
+    "price": 490.05
+  },
+  "AMZNF": {
+    "taker": 10.08,
+    "points": 13.0,
+    "price": 258.69
+  },
+  "APPF": {
+    "taker": 17.3,
+    "points": 21.0,
+    "price": 445.11
+  },
+  "BSXF": {
+    "taker": 1.93,
+    "points": 3.0,
+    "price": 44.95
+  },
+  "BTCUSDF": {
+    "taker": 2.9,
+    "points": 35.0,
+    "price": 44925.0
+  },
+  "BTC-1.27": {
+    "taker": 2.97,
+    "points": 36.0,
+    "price": 46465.0
+  },
+  "BTC-2.27": {
+    "taker": 3.01,
+    "points": 37.0,
+    "price": 46969.0
+  },
+  "BTC-3.27": {
+    "taker": 2.99,
+    "points": 36.0,
+    "price": 46777.0
+  },
+  "BTC-12.26": {
+    "taker": 2.93,
+    "points": 36.0,
+    "price": 45165.0
+  },
+  "CMGF": {
+    "taker": 1.49,
+    "points": 2.0,
+    "price": 35.14
+  },
+  "COHRF": {
+    "taker": 10.94,
+    "points": 14.0,
+    "price": 275.0
+  },
+  "COINF": {
+    "taker": 3.71,
+    "points": 5.0,
+    "price": 89.61
+  },
+  "CRWDF": {
+    "taker": 9.47,
+    "points": 12.0,
+    "price": 242.18
+  },
+  "CNI-3.27": {
+    "taker": 0.83,
+    "points": 1.0,
+    "price": 5406.0
+  },
+  "CVNAF": {
+    "taker": 3.19,
+    "points": 4.0,
+    "price": 78.19
+  },
+  "DASHF": {
+    "taker": 6.57,
+    "points": 8.0,
+    "price": 166.1
+  },
+  "DAX-3.27": {
+    "taker": 6.79,
+    "points": 8.0,
+    "price": 20827.0
+  },
+  "DAX-12.26": {
+    "taker": 6.75,
+    "points": 8.0,
+    "price": 20770.0
+  },
+  "ETH-1.27": {
+    "taker": 1.08,
+    "points": 13.0,
+    "price": 1505.1
+  },
+  "ETH-2.27": {
+    "taker": 1.08,
+    "points": 13.0,
+    "price": 1518.0
+  },
+  "ETH-3.27": {
+    "taker": 1.08,
+    "points": 13.0,
+    "price": 1492.6
+  },
+  "ETH-12.26": {
+    "taker": 1.06,
+    "points": 13.0,
+    "price": 1446.2
+  },
+  "ETHUSDF": {
+    "taker": 1.06,
+    "points": 13.0,
+    "price": 1435.7
+  },
+  "FNI-3.27": {
+    "taker": 1.21,
+    "points": 2.0,
+    "price": 8601.0
+  },
+  "HOME-3.27": {
+    "taker": 5.08,
+    "points": 1.0,
+    "price": 41220.0
+  },
+  "HOODF": {
+    "taker": 2.88,
+    "points": 4.0,
+    "price": 69.97
+  },
+  "HOME-12.26": {
+    "taker": 4.95,
+    "points": 1.0,
+    "price": 40110.0
+  },
+  "HANG-3.27": {
+    "taker": 1.04,
+    "points": 10.0,
+    "price": 22485.0
+  },
+  "HANG-12.26": {
+    "taker": 1.03,
+    "points": 10.0,
+    "price": 22050.0
+  },
+  "IMOEXF": {
+    "taker": 2.79,
+    "points": 1.0,
+    "price": 2205.5
+  },
+  "IPO-3.27": {
+    "taker": 0.23,
+    "points": 1.0,
+    "price": 527.0
+  },
+  "KEYRATE-2.27": {
+    "taker": 4.34,
+    "points": 1.0,
+    "price": 14.0
+  },
+  "KEYRATE-3.27": {
+    "taker": 4.41,
+    "points": 1.0,
+    "price": 14.22
+  },
+  "KEYRATE-12.26": {
+    "taker": 4.34,
+    "points": 1.0,
+    "price": 14.0
+  },
+  "KOREA-3.27": {
+    "taker": 4.0,
+    "points": 5.0,
+    "price": 125.92
+  },
+  "KOREA-12.26": {
+    "taker": 3.91,
+    "points": 5.0,
+    "price": 128.18
+  },
+  "LITEF": {
+    "taker": 26.3,
+    "points": 4.0,
+    "price": 672.6
+  },
+  "LULUF": {
+    "taker": 3.69,
+    "points": 5.0,
+    "price": 91.2
+  },
+  "MMI-3.27": {
+    "taker": 0.65,
+    "points": 1.0,
+    "price": 3963.0
+  },
+  "MXI-3.27": {
+    "taker": 2.86,
+    "points": 6.0,
+    "price": 2262.35
+  },
+  "MIX-3.27": {
+    "taker": 27.04,
+    "points": 2.0,
+    "price": 226200.0
+  },
+  "MOEXCNY-3.27": {
+    "taker": 1.4,
+    "points": 2.0,
+    "price": 830.0
+  },
+  "NASD-3.27": {
+    "taker": 8.26,
+    "points": 10.0,
+    "price": 27387.0
+  },
+  "NASD-12.26": {
+    "taker": 8.19,
+    "points": 10.0,
+    "price": 27363.0
+  },
+  "NBISF": {
+    "taker": 4.14,
+    "points": 5.0,
+    "price": 98.47
+  },
+  "NFLXF": {
+    "taker": 2.47,
+    "points": 3.0,
+    "price": 61.11
+  },
+  "OGI-3.27": {
+    "taker": 0.92,
+    "points": 1.0,
+    "price": 6226.0
+  },
+  "PANWF": {
+    "taker": 17.86,
+    "points": 22.0,
+    "price": 467.37
+  },
+  "QQQF": {
+    "taker": 19.75,
+    "points": 3.0,
+    "price": 661.4
+  },
+  "RGBI-3.27": {
+    "taker": 1.49,
+    "points": 2.0,
+    "price": 10965.0
+  },
+  "RUONIA-3.27": {
+    "taker": 14.4,
+    "points": 15.0,
+    "price": 4.7897
+  },
+  "RGBIF": {
+    "taker": 1.48,
+    "points": 2.0,
+    "price": 108.85
+  },
+  "RTS-3.27": {
+    "taker": 16.74,
+    "points": 2.0,
+    "price": 84060.0
+  },
+  "RTSM-3.27": {
+    "taker": 1.84,
+    "points": 1.0,
+    "price": 840.5
+  },
+  "SOL-1.27": {
+    "taker": 3.73,
+    "points": 5.0,
+    "price": 59.18
+  },
+  "SOL-2.27": {
+    "taker": 3.83,
+    "points": 5.0,
+    "price": 60.82
+  },
+  "SOL-3.27": {
+    "taker": 3.69,
+    "points": 5.0,
+    "price": 58.36
+  },
+  "SOL-12.26": {
+    "taker": 3.65,
+    "points": 5.0,
+    "price": 56.3
+  },
+  "SMCIF": {
+    "taker": 1.12,
+    "points": 2.0,
+    "price": 24.46
+  },
+  "SNDKF": {
+    "taker": 29.56,
+    "points": 4.0,
+    "price": 720.2
+  },
+  "SOLUSDF": {
+    "taker": 3.6,
+    "points": 5.0,
+    "price": 55.73
+  },
+  "SP500F": {
+    "taker": 21.31,
+    "points": 3.0,
+    "price": 715.3
+  },
+  "STOX-3.27": {
+    "taker": 2.12,
+    "points": 24.0,
+    "price": 6157.7
+  },
+  "STOX-12.26": {
+    "taker": 2.12,
+    "points": 24.0,
+    "price": 6177.3
+  },
+  "TRXUSDF": {
+    "taker": 1.87,
+    "points": 5.0,
+    "price": 0.28025
+  },
+  "TSLAF": {
+    "taker": 14.62,
+    "points": 18.0,
+    "price": 374.91
+  },
+  "TRX-1.27": {
+    "taker": 1.87,
+    "points": 3.0,
+    "price": 0.2829
+  },
+  "TRX-2.27": {
+    "taker": 1.87,
+    "points": 3.0,
+    "price": 0.2836
+  },
+  "TRX-3.27": {
+    "taker": 1.87,
+    "points": 3.0,
+    "price": 0.2844
+  },
+  "TRX-12.26": {
+    "taker": 1.87,
+    "points": 3.0,
+    "price": 0.2819
+  },
+  "UBERF": {
+    "taker": 2.45,
+    "points": 3.0,
+    "price": 58.56
+  },
+  "RVI-1.27": {
+    "taker": 0.86,
+    "points": 1.0,
+    "price": 34.85
+  },
+  "RVI-2.27": {
+    "taker": 0.86,
+    "points": 1.0,
+    "price": 34.35
+  },
+  "XRP-1.27": {
+    "taker": 4.91,
+    "points": 6.0,
+    "price": 0.7881
+  },
+  "XRP-2.27": {
+    "taker": 5.02,
+    "points": 7.0,
+    "price": 0.8079
+  },
+  "XRP-3.27": {
+    "taker": 4.84,
+    "points": 6.0,
+    "price": 0.7798
+  },
+  "XRPUSDF": {
+    "taker": 4.79,
+    "points": 6.0,
+    "price": 0.7623
+  },
+  "XRP-12.26": {
+    "taker": 4.81,
+    "points": 6.0,
+    "price": 0.7672
+  },
+  "ASML-3.27": {
+    "taker": 4.36,
+    "points": 6.0,
+    "price": 1407.2
+  },
+  "ASML-12.26": {
+    "taker": 4.3,
+    "points": 6.0,
+    "price": 1389.8
+  },
+  "AFRICA-3.27": {
+    "taker": 1.96,
+    "points": 3.0,
+    "price": 59.65
+  },
+  "AFRICA-12.26": {
+    "taker": 1.93,
+    "points": 3.0,
+    "price": 59.21
+  },
+  "ASTRM-3.27": {
+    "taker": 0.81,
+    "points": 1.0,
+    "price": 1779.0
+  },
+  "ASTRM-12.26": {
+    "taker": 0.81,
+    "points": 1.0,
+    "price": 1738.0
+  },
+  "AFLT-3.27": {
+    "taker": 1.4,
+    "points": 2.0,
+    "price": 3385.0
+  },
+  "AFLT-12.26": {
+    "taker": 1.37,
+    "points": 2.0,
+    "price": 3308.0
+  },
+  "ARGT-3.27": {
+    "taker": 2.3,
+    "points": 3.0,
+    "price": 71.28
+  },
+  "ARGT-12.26": {
+    "taker": 2.27,
+    "points": 3.0,
+    "price": 70.19
+  },
+  "AFKS-3.27": {
+    "taker": 2.77,
+    "points": 3.0,
+    "price": 7263.0
+  },
+  "AFKS-12.26": {
+    "taker": 2.68,
+    "points": 3.0,
+    "price": 7018.0
+  },
+  "ALRS-3.27": {
+    "taker": 0.9,
+    "points": 1.0,
+    "price": 2042.0
+  },
+  "ALRS-12.26": {
+    "taker": 0.9,
+    "points": 1.0,
+    "price": 1996.0
+  },
+  "SAP-3.27": {
+    "taker": 4.72,
+    "points": 6.0,
+    "price": 152.44
+  },
+  "SAP-12.26": {
+    "taker": 5.98,
+    "points": 8.0,
+    "price": 195.2
+  },
+  "ASTR-12.26": {
+    "taker": 0.23,
+    "points": 1.0,
+    "price": 173.0
+  },
+  "ALIBABA-3.27": {
+    "taker": 2.75,
+    "points": 4.0,
+    "price": 84.88
+  },
+  "ALIBABA-12.26": {
+    "taker": 2.68,
+    "points": 4.0,
+    "price": 83.55
+  },
+  "BAIDU-3.27": {
+    "taker": 2.05,
+    "points": 3.0,
+    "price": 62.45
+  },
+  "BAIDU-12.26": {
+    "taker": 2.03,
+    "points": 3.0,
+    "price": 61.88
+  },
+  "BANE-3.27": {
+    "taker": 0.61,
+    "points": 1.0,
+    "price": 1197.0
+  },
+  "BANE-12.26": {
+    "taker": 0.59,
+    "points": 1.0,
+    "price": 1164.0
+  },
+  "BSPB-3.27": {
+    "taker": 1.03,
+    "points": 2.0,
+    "price": 2405.0
+  },
+  "BSPB-12.26": {
+    "taker": 1.03,
+    "points": 2.0,
+    "price": 2333.0
+  },
+  "BRAZIL-3.27": {
+    "taker": 1.06,
+    "points": 2.0,
+    "price": 30.0
+  },
+  "BRAZIL-12.26": {
+    "taker": 1.06,
+    "points": 2.0,
+    "price": 29.64
+  },
+  "CHINA-3.27": {
+    "taker": 1.58,
+    "points": 2.0,
+    "price": 46.94
+  },
+  "CHINA-12.26": {
+    "taker": 1.55,
+    "points": 2.0,
+    "price": 46.15
+  },
+  "CHMFM-3.27": {
+    "taker": 2.25,
+    "points": 3.0,
+    "price": 5800.0
+  },
+  "CHMFM-12.26": {
+    "taker": 2.21,
+    "points": 3.0,
+    "price": 5682.0
+  },
+  "CBOM-3.27": {
+    "taker": 3.65,
+    "points": 4.0,
+    "price": 9776.0
+  },
+  "CBOM-12.26": {
+    "taker": 3.58,
+    "points": 4.0,
+    "price": 9539.0
+  },
+  "PDD-3.27": {
+    "taker": 2.77,
+    "points": 4.0,
+    "price": 87.75
+  },
+  "PDD-12.26": {
+    "taker": 2.75,
+    "points": 4.0,
+    "price": 86.77
+  },
+  "DJ30-3.27": {
+    "taker": 14.74,
+    "points": 2.0,
+    "price": 497.7
+  },
+  "DJ30-12.26": {
+    "taker": 14.67,
+    "points": 2.0,
+    "price": 491.2
+  },
+  "DOMRF-3.27": {
+    "taker": 0.97,
+    "points": 1.0,
+    "price": 2210.0
+  },
+  "DOMRF-12.26": {
+    "taker": 0.94,
+    "points": 1.0,
+    "price": 2128.0
+  },
+  "ETHAA-3.27": {
+    "taker": 2.2,
+    "points": 3.0,
+    "price": 32.84
+  },
+  "ETHAA-12.26": {
+    "taker": 2.18,
+    "points": 3.0,
+    "price": 33.7
+  },
+  "ENPG-3.27": {
+    "taker": 1.21,
+    "points": 2.0,
+    "price": 2854.0
+  },
+  "ENPG-12.26": {
+    "taker": 1.15,
+    "points": 2.0,
+    "price": 2762.0
+  },
+  "EM-3.27": {
+    "taker": 1.89,
+    "points": 3.0,
+    "price": 57.58
+  },
+  "EM-12.26": {
+    "taker": 1.87,
+    "points": 3.0,
+    "price": 57.02
+  },
+  "ETHA-12.26": {
+    "taker": 0.85,
+    "points": 2.0,
+    "price": 11.22
+  },
+  "FESH-3.27": {
+    "taker": 2.81,
+    "points": 3.0,
+    "price": 7346.0
+  },
+  "FESH-12.26": {
+    "taker": 2.72,
+    "points": 3.0,
+    "price": 7126.0
+  },
+  "FIXR-3.27": {
+    "taker": 2.05,
+    "points": 3.0,
+    "price": 5188.0
+  },
+  "FIXR-12.26": {
+    "taker": 2.41,
+    "points": 3.0,
+    "price": 6270.0
+  },
+  "FLOT-3.27": {
+    "taker": 2.77,
+    "points": 3.0,
+    "price": 7311.0
+  },
+  "FLOT-12.26": {
+    "taker": 2.68,
+    "points": 3.0,
+    "price": 7037.0
+  },
+  "FEES-3.27": {
+    "taker": 2.25,
+    "points": 3.0,
+    "price": 5809.0
+  },
+  "FEES-12.26": {
+    "taker": 2.18,
+    "points": 3.0,
+    "price": 5625.0
+  },
+  "GAZPF": {
+    "taker": 5.13,
+    "points": 6.0,
+    "price": 91.63
+  },
+  "GMKN-3.27": {
+    "taker": 0.56,
+    "points": 1.0,
+    "price": 1055.0
+  },
+  "GMKN-12.26": {
+    "taker": 0.56,
+    "points": 1.0,
+    "price": 1020.0
+  },
+  "GAZR-3.27": {
+    "taker": 3.56,
+    "points": 4.0,
+    "price": 9485.0
+  },
+  "GAZR-12.26": {
+    "taker": 3.44,
+    "points": 4.0,
+    "price": 9133.0
+  },
+  "HEAD-3.27": {
+    "taker": 1.06,
+    "points": 2.0,
+    "price": 2480.0
+  },
+  "HEAD-12.26": {
+    "taker": 1.03,
+    "points": 2.0,
+    "price": 2380.0
+  },
+  "HYNIX-3.27": {
+    "taker": 3.06,
+    "points": 4.0,
+    "price": 940.6
+  },
+  "HYNIX-12.26": {
+    "taker": 2.88,
+    "points": 4.0,
+    "price": 910.0
+  },
+  "HYDR-3.27": {
+    "taker": 2.0,
+    "points": 2.0,
+    "price": 5033.0
+  },
+  "HYDR-12.26": {
+    "taker": 1.94,
+    "points": 2.0,
+    "price": 4949.0
+  },
+  "IBIT-3.27": {
+    "taker": 1.76,
+    "points": 3.0,
+    "price": 26.16
+  },
+  "IBIT-12.26": {
+    "taker": 1.71,
+    "points": 3.0,
+    "price": 26.01
+  },
+  "IRAO-3.27": {
+    "taker": 8.62,
+    "points": 9.0,
+    "price": 23589.0
+  },
+  "IRAO-12.26": {
+    "taker": 8.35,
+    "points": 9.0,
+    "price": 22937.0
+  },
+  "ISKJ-3.27": {
+    "taker": 0.32,
+    "points": 1.0,
+    "price": 405.0
+  },
+  "ISKJ-12.26": {
+    "taker": 0.31,
+    "points": 1.0,
+    "price": 389.0
+  },
+  "IVAT-3.27": {
+    "taker": 2.09,
+    "points": 3.0,
+    "price": 5400.0
+  },
+  "IVAT-12.26": {
+    "taker": 2.05,
+    "points": 3.0,
+    "price": 5237.0
+  },
+  "JDCOM-3.27": {
+    "taker": 8.14,
+    "points": 1.0,
+    "price": 26.76
+  },
+  "JDCOM-12.26": {
+    "taker": 8.03,
+    "points": 1.0,
+    "price": 26.44
+  },
+  "KMAZ-3.27": {
+    "taker": 0.36,
+    "points": 1.0,
+    "price": 524.0
+  },
+  "KMAZ-12.26": {
+    "taker": 0.36,
+    "points": 1.0,
+    "price": 510.0
+  },
+  "LEAS-12.26": {
+    "taker": 0.43,
+    "points": 1.0,
+    "price": 689.0
+  },
+  "LKOH-3.27": {
+    "taker": 20.29,
+    "points": 21.0,
+    "price": 56374.0
+  },
+  "LKOH-12.26": {
+    "taker": 19.62,
+    "points": 20.0,
+    "price": 54513.0
+  },
+  "LENT-3.27": {
+    "taker": 0.86,
+    "points": 1.0,
+    "price": 1929.0
+  },
+  "LENT-12.26": {
+    "taker": 0.85,
+    "points": 1.0,
+    "price": 1883.0
+  },
+  "MTLR-3.27": {
+    "taker": 1.44,
+    "points": 2.0,
+    "price": 3495.0
+  },
+  "MTLR-12.26": {
+    "taker": 1.46,
+    "points": 2.0,
+    "price": 3618.0
+  },
+  "MDMG-3.27": {
+    "taker": 4.72,
+    "points": 5.0,
+    "price": 12637.0
+  },
+  "MDMG-12.26": {
+    "taker": 4.55,
+    "points": 5.0,
+    "price": 12287.0
+  },
+  "MOEX-3.27": {
+    "taker": 5.99,
+    "points": 6.0,
+    "price": 16258.0
+  },
+  "MOEX-12.26": {
+    "taker": 5.78,
+    "points": 6.0,
+    "price": 15709.0
+  },
+  "MAGN-3.27": {
+    "taker": 6.91,
+    "points": 7.0,
+    "price": 18845.0
+  },
+  "MAGN-12.26": {
+    "taker": 6.66,
+    "points": 7.0,
+    "price": 18224.0
+  },
+  "MGNT-3.27": {
+    "taker": 0.77,
+    "points": 1.0,
+    "price": 1705.0
+  },
+  "MGNT-12.26": {
+    "taker": 0.77,
+    "points": 1.0,
+    "price": 1639.0
+  },
+  "MTSI-3.27": {
+    "taker": 6.16,
+    "points": 7.0,
+    "price": 16912.0
+  },
+  "MTSI-12.26": {
+    "taker": 6.19,
+    "points": 7.0,
+    "price": 16834.0
+  },
+  "MVID-3.27": {
+    "taker": 0.32,
+    "points": 1.0,
+    "price": 411.0
+  },
+  "MVID-12.26": {
+    "taker": 0.34,
+    "points": 1.0,
+    "price": 424.0
+  },
+  "NIKK-3.27": {
+    "taker": 1.33,
+    "points": 26.0,
+    "price": 62844.0
+  },
+  "NIKK-12.26": {
+    "taker": 1.31,
+    "points": 26.0,
+    "price": 62270.0
+  },
+  "BELUGA-12.26": {
+    "taker": 0.27,
+    "points": 1.0,
+    "price": 241.0
+  },
+  "INDIA-3.27": {
+    "taker": 3.04,
+    "points": 4.0,
+    "price": 9.636
+  },
+  "INDIA-12.26": {
+    "taker": 3.01,
+    "points": 4.0,
+    "price": 9.527
+  },
+  "BELUGAM-3.27": {
+    "taker": 1.06,
+    "points": 2.0,
+    "price": 2496.0
+  },
+  "BELUGAM-12.26": {
+    "taker": 1.04,
+    "points": 2.0,
+    "price": 2416.0
+  },
+  "NLMK-3.27": {
+    "taker": 2.41,
+    "points": 3.0,
+    "price": 6257.0
+  },
+  "NLMK-12.26": {
+    "taker": 2.34,
+    "points": 3.0,
+    "price": 6032.0
+  },
+  "NOVARTIS-3.27": {
+    "taker": 4.48,
+    "points": 6.0,
+    "price": 144.99
+  },
+  "NOVARTIS-12.26": {
+    "taker": 4.57,
+    "points": 6.0,
+    "price": 147.91
+  },
+  "NOTKM-3.27": {
+    "taker": 3.56,
+    "points": 4.0,
+    "price": 9438.0
+  },
+  "NOTKM-12.26": {
+    "taker": 3.44,
+    "points": 4.0,
+    "price": 9174.0
+  },
+  "OZON-3.27": {
+    "taker": 1.37,
+    "points": 2.0,
+    "price": 3293.0
+  },
+  "OZON-12.26": {
+    "taker": 1.37,
+    "points": 2.0,
+    "price": 3312.0
+  },
+  "PHOR-3.27": {
+    "taker": 1.93,
+    "points": 2.0,
+    "price": 4941.0
+  },
+  "PHOR-12.26": {
+    "taker": 1.87,
+    "points": 2.0,
+    "price": 4760.0
+  },
+  "POSI-3.27": {
+    "taker": 0.65,
+    "points": 1.0,
+    "price": 1311.0
+  },
+  "POSI-12.26": {
+    "taker": 0.63,
+    "points": 1.0,
+    "price": 1272.0
+  },
+  "PLZLM-3.27": {
+    "taker": 3.31,
+    "points": 4.0,
+    "price": 8732.0
+  },
+  "PLZLM-12.26": {
+    "taker": 3.19,
+    "points": 4.0,
+    "price": 8445.0
+  },
+  "R2000-3.27": {
+    "taker": 8.05,
+    "points": 1.0,
+    "price": 265.1
+  },
+  "R2000-12.26": {
+    "taker": 7.97,
+    "points": 1.0,
+    "price": 264.2
+  },
+  "RASP-3.27": {
+    "taker": 0.59,
+    "points": 1.0,
+    "price": 1128.0
+  },
+  "RASP-12.26": {
+    "taker": 0.56,
+    "points": 1.0,
+    "price": 1091.0
+  },
+  "RENI-3.27": {
+    "taker": 2.56,
+    "points": 3.0,
+    "price": 6640.0
+  },
+  "RENI-12.26": {
+    "taker": 2.5,
+    "points": 3.0,
+    "price": 6494.0
+  },
+  "RUAL-3.27": {
+    "taker": 0.95,
+    "points": 1.0,
+    "price": 2129.0
+  },
+  "RUAL-12.26": {
+    "taker": 0.94,
+    "points": 1.0,
+    "price": 2088.0
+  },
+  "ROSN-3.27": {
+    "taker": 11.5,
+    "points": 12.0,
+    "price": 31880.0
+  },
+  "ROSN-12.26": {
+    "taker": 11.39,
+    "points": 12.0,
+    "price": 31446.0
+  },
+  "RTKMP-3.27": {
+    "taker": 1.66,
+    "points": 2.0,
+    "price": 4100.0
+  },
+  "RTKMP-12.26": {
+    "taker": 1.58,
+    "points": 2.0,
+    "price": 3974.0
+  },
+  "RTKM-3.27": {
+    "taker": 1.62,
+    "points": 2.0,
+    "price": 4011.0
+  },
+  "RTKM-12.26": {
+    "taker": 1.58,
+    "points": 2.0,
+    "price": 3910.0
+  },
+  "RNFT-3.27": {
+    "taker": 0.43,
+    "points": 1.0,
+    "price": 723.0
+  },
+  "RNFT-12.26": {
+    "taker": 0.43,
+    "points": 1.0,
+    "price": 690.0
+  },
+  "RAGR-3.27": {
+    "taker": 2.5,
+    "points": 3.0,
+    "price": 6556.0
+  },
+  "RAGR-12.26": {
+    "taker": 2.43,
+    "points": 3.0,
+    "price": 6306.0
+  },
+  "SOFL-3.27": {
+    "taker": 0.38,
+    "points": 1.0,
+    "price": 570.0
+  },
+  "SOFL-12.26": {
+    "taker": 0.38,
+    "points": 1.0,
+    "price": 549.0
+  },
+  "SBERF": {
+    "taker": 14.96,
+    "points": 15.0,
+    "price": 273.83
+  },
+  "SVCB-3.27": {
+    "taker": 0.56,
+    "points": 1.0,
+    "price": 1056.0
+  },
+  "SVCB-12.26": {
+    "taker": 0.56,
+    "points": 1.0,
+    "price": 1017.0
+  },
+  "SAUDI-3.27": {
+    "taker": 1.19,
+    "points": 2.0,
+    "price": 34.14
+  },
+  "SAUDI-12.26": {
+    "taker": 1.19,
+    "points": 2.0,
+    "price": 33.77
+  },
+  "SPBE-3.27": {
+    "taker": 0.68,
+    "points": 1.0,
+    "price": 1415.0
+  },
+  "SPBE-12.26": {
+    "taker": 0.65,
+    "points": 1.0,
+    "price": 1355.0
+  },
+  "SPYF-3.27": {
+    "taker": 21.31,
+    "points": 26.0,
+    "price": 716.11
+  },
+  "SPYF-12.26": {
+    "taker": 21.28,
+    "points": 26.0,
+    "price": 718.75
+  },
+  "SNGP-3.27": {
+    "taker": 15.95,
+    "points": 16.0,
+    "price": 43859.0
+  },
+  "SNGP-12.26": {
+    "taker": 15.39,
+    "points": 16.0,
+    "price": 42672.0
+  },
+  "SFIN-3.27": {
+    "taker": 0.38,
+    "points": 2.0,
+    "price": 548.0
+  },
+  "SFIN-12.26": {
+    "taker": 0.38,
+    "points": 2.0,
+    "price": 534.8
+  },
+  "SAMSUNG-3.27": {
+    "taker": 4.28,
+    "points": 6.0,
+    "price": 135.9
+  },
+  "SAMSUNG-12.26": {
+    "taker": 4.16,
+    "points": 5.0,
+    "price": 132.52
+  },
+  "SNGR-3.27": {
+    "taker": 5.78,
+    "points": 6.0,
+    "price": 15661.0
+  },
+  "SNGR-12.26": {
+    "taker": 5.6,
+    "points": 6.0,
+    "price": 15182.0
+  },
+  "SIBN-3.27": {
+    "taker": 2.02,
+    "points": 3.0,
+    "price": 5130.0
+  },
+  "SIBN-12.26": {
+    "taker": 1.96,
+    "points": 2.0,
+    "price": 4975.0
+  },
+  "SBPR-3.27": {
+    "taker": 10.3,
+    "points": 11.0,
+    "price": 28380.0
+  },
+  "SBPR-12.26": {
+    "taker": 9.97,
+    "points": 10.0,
+    "price": 27455.0
+  },
+  "SOXQ-3.27": {
+    "taker": 2.52,
+    "points": 4.0,
+    "price": 78.6
+  },
+  "SOXQ-12.26": {
+    "taker": 2.5,
+    "points": 4.0,
+    "price": 80.22
+  },
+  "SBRF-3.27": {
+    "taker": 10.3,
+    "points": 11.0,
+    "price": 28331.0
+  },
+  "SBRF-12.26": {
+    "taker": 9.94,
+    "points": 10.0,
+    "price": 27365.0
+  },
+  "SMLT-3.27": {
+    "taker": 0.27,
+    "points": 1.0,
+    "price": 229.0
+  },
+  "SMLT-12.26": {
+    "taker": 0.25,
+    "points": 1.0,
+    "price": 219.0
+  },
+  "SONY-3.27": {
+    "taker": 7.67,
+    "points": 1.0,
+    "price": 25.25
+  },
+  "SONY-12.26": {
+    "taker": 7.58,
+    "points": 1.0,
+    "price": 24.93
+  },
+  "SGZH-3.27": {
+    "taker": 0.4,
+    "points": 1.0,
+    "price": 602.0
+  },
+  "SGZH-12.26": {
+    "taker": 0.4,
+    "points": 1.0,
+    "price": 639.0
+  },
+  "T-3.27": {
+    "taker": 1.21,
+    "points": 2.0,
+    "price": 2866.0
+  },
+  "T-12.26": {
+    "taker": 1.17,
+    "points": 2.0,
+    "price": 2768.0
+  },
+  "TENCENT-3.27": {
+    "taker": 13.36,
+    "points": 2.0,
+    "price": 345.1
+  },
+  "TENCENT-12.26": {
+    "taker": 13.14,
+    "points": 2.0,
+    "price": 338.1
+  },
+  "TLT-3.27": {
+    "taker": 24.25,
+    "points": 3.0,
+    "price": 81.03
+  },
+  "TLT-12.26": {
+    "taker": 24.16,
+    "points": 3.0,
+    "price": 80.61
+  },
+  "TRNF-3.27": {
+    "taker": 0.56,
+    "points": 1.0,
+    "price": 1017.0
+  },
+  "TRNF-12.26": {
+    "taker": 0.52,
+    "points": 1.0,
+    "price": 974.0
+  },
+  "TOYOTA-3.27": {
+    "taker": 6.25,
+    "points": 8.0,
+    "price": 204.33
+  },
+  "TOYOTA-12.26": {
+    "taker": 6.19,
+    "points": 8.0,
+    "price": 202.04
+  },
+  "TATP-3.27": {
+    "taker": 2.05,
+    "points": 3.0,
+    "price": 5348.0
+  },
+  "TATP-12.26": {
+    "taker": 2.09,
+    "points": 3.0,
+    "price": 5370.0
+  },
+  "TSM-3.27": {
+    "taker": 10.73,
+    "points": 2.0,
+    "price": 348.0
+  },
+  "TSM-12.26": {
+    "taker": 10.64,
+    "points": 2.0,
+    "price": 355.5
+  },
+  "TATN-3.27": {
+    "taker": 19.06,
+    "points": 20.0,
+    "price": 54138.0
+  },
+  "TATN-12.26": {
+    "taker": 19.37,
+    "points": 20.0,
+    "price": 53878.0
+  },
+  "UPRO-3.27": {
+    "taker": 3.85,
+    "points": 4.0,
+    "price": 10278.0
+  },
+  "UPRO-12.26": {
+    "taker": 3.73,
+    "points": 4.0,
+    "price": 9951.0
+  },
+  "VTBR-3.27": {
+    "taker": 2.14,
+    "points": 3.0,
+    "price": 5511.0
+  },
+  "VTBR-12.26": {
+    "taker": 2.07,
+    "points": 3.0,
+    "price": 5312.0
+  },
+  "VKCO-3.27": {
+    "taker": 1.03,
+    "points": 2.0,
+    "price": 2345.0
+  },
+  "VKCO-12.26": {
+    "taker": 1.03,
+    "points": 2.0,
+    "price": 2376.0
+  },
+  "WUSH-3.27": {
+    "taker": 0.27,
+    "points": 1.0,
+    "price": 273.0
+  },
+  "WUSH-12.26": {
+    "taker": 0.27,
+    "points": 1.0,
+    "price": 264.0
+  },
+  "X5-3.27": {
+    "taker": 0.92,
+    "points": 1.0,
+    "price": 2060.0
+  },
+  "X5-12.26": {
+    "taker": 0.9,
+    "points": 1.0,
+    "price": 1993.0
+  },
+  "XIA-3.27": {
+    "taker": 9.5,
+    "points": 1.0,
+    "price": 24.74
+  },
+  "XIA-12.26": {
+    "taker": 9.29,
+    "points": 1.0,
+    "price": 24.06
+  },
+  "YDEX-3.27": {
+    "taker": 1.37,
+    "points": 2.0,
+    "price": 3315.0
+  },
+  "YDEX-12.26": {
+    "taker": 1.31,
+    "points": 2.0,
+    "price": 3196.0
+  },
+  "AI92-1.27": {
+    "taker": 15.86,
+    "points": 2.0,
+    "price": 65990.0
+  },
+  "AI92-2.27": {
+    "taker": 16.02,
+    "points": 2.0,
+    "price": 66650.0
+  },
+  "AI92-3.27": {
+    "taker": 15.77,
+    "points": 2.0,
+    "price": 65630.0
+  },
+  "AI92-12.26": {
+    "taker": 15.73,
+    "points": 2.0,
+    "price": 65480.0
+  },
+  "AI95-1.27": {
+    "taker": 16.74,
+    "points": 2.0,
+    "price": 69710.0
+  },
+  "AI95-2.27": {
+    "taker": 16.99,
+    "points": 2.0,
+    "price": 70690.0
+  },
+  "AI95-3.27": {
+    "taker": 18.13,
+    "points": 2.0,
+    "price": 75520.0
+  },
+  "AI95-12.26": {
+    "taker": 16.81,
+    "points": 2.0,
+    "price": 70000.0
+  },
+  "ALUM-3.27": {
+    "taker": 5.6,
+    "points": 2.0,
+    "price": 2745.0
+  },
+  "BRM-1.27": {
+    "taker": 1.94,
+    "points": 3.0,
+    "price": 89.34
+  },
+  "BRM-2.27": {
+    "taker": 1.91,
+    "points": 3.0,
+    "price": 87.22
+  },
+  "BRM-3.27": {
+    "taker": 1.87,
+    "points": 3.0,
+    "price": 85.64
+  },
+  "BRM-4.27": {
+    "taker": 1.84,
+    "points": 3.0,
+    "price": 84.23
+  },
+  "BR-1.27": {
+    "taker": 17.77,
+    "points": 3.0,
+    "price": 89.35
+  },
+  "BR-2.27": {
+    "taker": 17.42,
+    "points": 3.0,
+    "price": 87.18
+  },
+  "BR-3.27": {
+    "taker": 17.12,
+    "points": 3.0,
+    "price": 85.62
+  },
+  "BR-4.27": {
+    "taker": 16.87,
+    "points": 3.0,
+    "price": 84.27
+  },
+  "COCOA-2.27": {
+    "taker": 1.28,
+    "points": 2.0,
+    "price": 455.6
+  },
+  "COPPER-3.27": {
+    "taker": 2.56,
+    "points": 4.0,
+    "price": 12014.0
+  },
+  "DTL-1.27": {
+    "taker": 14.2,
+    "points": 2.0,
+    "price": 59050.0
+  },
+  "DTL-2.27": {
+    "taker": 14.24,
+    "points": 2.0,
+    "price": 59100.0
+  },
+  "DTL-3.27": {
+    "taker": 15.14,
+    "points": 2.0,
+    "price": 62990.0
+  },
+  "DTL-12.26": {
+    "taker": 14.17,
+    "points": 2.0,
+    "price": 58900.0
+  },
+  "TTF-1.27": {
+    "taker": 1.67,
+    "points": 4.0,
+    "price": 70.415
+  },
+  "TTF-2.27": {
+    "taker": 2.05,
+    "points": 5.0,
+    "price": 88.67
+  },
+  "TTF-12.26": {
+    "taker": 1.66,
+    "points": 4.0,
+    "price": 70.235
+  },
+  "GOLD-3.27": {
+    "taker": 74.72,
+    "points": 9.0,
+    "price": 3764.2
+  },
+  "GOLD-12.26": {
+    "taker": 72.9,
+    "points": 9.0,
+    "price": 3674.5
+  },
+  "GLDRUBF": {
+    "taker": 2.54,
+    "points": 26.0,
+    "price": 9923.2
+  },
+  "GL-3.27": {
+    "taker": 2.63,
+    "points": 27.0,
+    "price": 10243.0
+  },
+  "GOLDM-3.27": {
+    "taker": 7.63,
+    "points": 10.0,
+    "price": 3763.4
+  },
+  "GOLDM-12.26": {
+    "taker": 7.45,
+    "points": 9.0,
+    "price": 3674.6
+  },
+  "COFFEE-2.27": {
+    "taker": 0.74,
+    "points": 1.0,
+    "price": 2.842
+  },
+  "PLDM-3.27": {
+    "taker": 2.05,
+    "points": 3.0,
+    "price": 933.7
+  },
+  "PLDM-12.26": {
+    "taker": 1.96,
+    "points": 3.0,
+    "price": 900.3
+  },
+  "PLTM-3.27": {
+    "taker": 2.84,
+    "points": 4.0,
+    "price": 1329.3
+  },
+  "PLTM-12.26": {
+    "taker": 2.77,
+    "points": 4.0,
+    "price": 1316.2
+  },
+  "NICKEL-3.27": {
+    "taker": 3.19,
+    "points": 1.0,
+    "price": 15020.0
+  },
+  "NG-1.27": {
+    "taker": 6.41,
+    "points": 1.0,
+    "price": 3.149
+  },
+  "NG-2.27": {
+    "taker": 4.91,
+    "points": 1.0,
+    "price": 2.394
+  },
+  "NG-3.27": {
+    "taker": 4.88,
+    "points": 1.0,
+    "price": 2.378
+  },
+  "NG-12.26": {
+    "taker": 7.36,
+    "points": 1.0,
+    "price": 3.596
+  },
+  "NGM-1.27": {
+    "taker": 0.23,
+    "points": 3.0,
+    "price": 3.151
+  },
+  "NGM-2.27": {
+    "taker": 0.23,
+    "points": 3.0,
+    "price": 2.404
+  },
+  "NGM-3.27": {
+    "taker": 0.23,
+    "points": 3.0,
+    "price": 2.398
+  },
+  "NGM-12.26": {
+    "taker": 0.25,
+    "points": 4.0,
+    "price": 3.596
+  },
+  "ORANGE-1.27": {
+    "taker": 2.56,
+    "points": 1.0,
+    "price": 1.209
+  },
+  "ORANGE-3.27": {
+    "taker": 2.63,
+    "points": 1.0,
+    "price": 1.227
+  },
+  "PLD-3.27": {
+    "taker": 18.83,
+    "points": 23.0,
+    "price": 933.22
+  },
+  "PLD-12.26": {
+    "taker": 18.0,
+    "points": 22.0,
+    "price": 900.47
+  },
+  "PLT-3.27": {
+    "taker": 26.68,
+    "points": 4.0,
+    "price": 1328.7
+  },
+  "PLT-12.26": {
+    "taker": 26.23,
+    "points": 4.0,
+    "price": 1316.5
+  },
+  "SILVM-3.27": {
+    "taker": 1.06,
+    "points": 2.0,
+    "price": 43.76
+  },
+  "SILVM-12.26": {
+    "taker": 1.03,
+    "points": 2.0,
+    "price": 43.13
+  },
+  "SL-3.27": {
+    "taker": 3.06,
+    "points": 4.0,
+    "price": 119.21
+  },
+  "SUGR-3.27": {
+    "taker": 8.44,
+    "points": 1.0,
+    "price": 34.07
+  },
+  "SLVRUBF": {
+    "taker": 2.92,
+    "points": 3.0,
+    "price": 114.21
+  },
+  "SUGAR-1.27": {
+    "taker": 1.21,
+    "points": 2.0,
+    "price": 43140.0
+  },
+  "SUGAR-2.27": {
+    "taker": 1.28,
+    "points": 2.0,
+    "price": 45530.0
+  },
+  "SILV-3.27": {
+    "taker": 8.91,
+    "points": 2.0,
+    "price": 43.77
+  },
+  "SILV-12.26": {
+    "taker": 8.73,
+    "points": 2.0,
+    "price": 43.13
+  },
+  "WHEAT-1.27": {
+    "taker": 2.88,
+    "points": 1.0,
+    "price": 11290.0
+  },
+  "WHEAT-2.27": {
+    "taker": 3.1,
+    "points": 1.0,
+    "price": 12270.0
+  },
+  "WHEAT-3.27": {
+    "taker": 3.31,
+    "points": 1.0,
+    "price": 13240.0
+  },
+  "WHEAT-12.26": {
+    "taker": 2.72,
+    "points": 1.0,
+    "price": 10690.0
+  },
+  "WTI-1.27": {
+    "taker": 16.09,
+    "points": 2.0,
+    "price": 80.41
+  },
+  "WTI-2.27": {
+    "taker": 16.2,
+    "points": 2.0,
+    "price": 81.0
+  },
+  "WTI-3.27": {
+    "taker": 16.24,
+    "points": 2.0,
+    "price": 81.11
+  },
+  "WTI-12.26": {
+    "taker": 16.24,
+    "points": 2.0,
+    "price": 81.33
+  },
+  "ZINC-3.27": {
+    "taker": 6.97,
+    "points": 2.0,
+    "price": 3505.0
+  },
+  "AED-3.27": {
+    "taker": 2.12,
+    "points": 3.0,
+    "price": 23.255
+  },
+  "AMD-3.27": {
+    "taker": 2.2,
+    "points": 3.0,
+    "price": 24.215
+  },
+  "AUDU-3.27": {
+    "taker": 4.66,
+    "points": 1.0,
+    "price": 0.646
+  },
+  "BYN-3.27": {
+    "taker": 2.56,
+    "points": 1.0,
+    "price": 28.45
+  },
+  "UCAD-3.27": {
+    "taker": 7.11,
+    "points": 2.0,
+    "price": 1.4488
+  },
+  "UCHF-3.27": {
+    "taker": 7.09,
+    "points": 1.0,
+    "price": 0.8677
+  },
+  "CNYRUBF": {
+    "taker": 1.21,
+    "points": 2.0,
+    "price": 12.388
+  },
+  "CNY-3.27": {
+    "taker": 1.24,
+    "points": 2.0,
+    "price": 12.637
+  },
+  "ED-3.27": {
+    "taker": 7.6,
+    "points": 1.0,
+    "price": 1.0736
+  },
+  "EURM-3.27": {
+    "taker": 0.94,
+    "points": 1.0,
+    "price": 91.38
+  },
+  "Eu-3.27": {
+    "taker": 7.76,
+    "points": 8.0,
+    "price": 91058.0
+  },
+  "EURRUBF": {
+    "taker": 7.6,
+    "points": 1.0,
+    "price": 89.62
+  },
+  "GBPU-3.27": {
+    "taker": 9.02,
+    "points": 2.0,
+    "price": 1.2759
+  },
+  "HKD-3.27": {
+    "taker": 1.1,
+    "points": 2.0,
+    "price": 11.045
+  },
+  "INR-3.27": {
+    "taker": 0.94,
+    "points": 1.0,
+    "price": 0.9004
+  },
+  "UINR-3.27": {
+    "taker": 7.22,
+    "points": 4.0,
+    "price": 93.67
+  },
+  "UJPY-3.27": {
+    "taker": 7.04,
+    "points": 2.0,
+    "price": 159.67
+  },
+  "KZT-3.27": {
+    "taker": 1.69,
+    "points": 2.0,
+    "price": 18.118
+  },
+  "Si-3.27": {
+    "taker": 7.25,
+    "points": 8.0,
+    "price": 84839.0
+  },
+  "UTRY-3.27": {
+    "taker": 7.13,
+    "points": 44.0,
+    "price": 51.3644
+  },
+  "TRY-3.27": {
+    "taker": 0.31,
+    "points": 1.0,
+    "price": 1.499
+  },
+  "UCNY-3.27": {
+    "taker": 7.11,
+    "points": 1.0,
+    "price": 6.71
+  },
+  "USDM-3.27": {
+    "taker": 0.9,
+    "points": 1.0,
+    "price": 84.83
+  },
+  "USDRUBF": {
+    "taker": 7.11,
+    "points": 1.0,
+    "price": 83.42
+  },
+  "UKZT-3.27": {
+    "taker": 7.51,
+    "points": 1.0,
+    "price": 477.1
+  }
+}

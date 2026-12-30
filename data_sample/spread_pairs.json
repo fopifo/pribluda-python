@@ -1,0 +1,92 @@
+{
+  "pairs": [
+    {
+      "id": "ed_cal",
+      "name": "ED календарный (дальний / ближний %)",
+      "family": "ED",
+      "leg_a": "ED-6.27",
+      "leg_b": "ED-3.27",
+      "mode": "ratio_pct",
+      "entry_th": 0.4,
+      "exit_th": 0.0,
+      "alert": true
+    },
+    {
+      "id": "mtlr_mtlrp",
+      "name": "MTLR - MTLRP (₽)",
+      "family": "",
+      "leg_a": "MTLR",
+      "leg_b": "MTLRP",
+      "mode": "diff_rub",
+      "entry_th": 2.0,
+      "exit_th": 0.0,
+      "alert": true
+    },
+    {
+      "id": "chmf_magn",
+      "name": "CHMF / MAGN (%)",
+      "family": "",
+      "leg_a": "CHMF",
+      "leg_b": "MAGN",
+      "mode": "ratio_pct",
+      "entry_th": 0.6,
+      "exit_th": 0.0,
+      "alert": false
+    },
+    {
+      "id": "chmf_nlmk",
+      "name": "CHMF / NLMK (%)",
+      "family": "",
+      "leg_a": "CHMF",
+      "leg_b": "NLMK",
+      "mode": "ratio_pct",
+      "entry_th": 0.6,
+      "exit_th": 0.0,
+      "alert": false
+    },
+    {
+      "id": "nlmk_magn",
+      "name": "NLMK / MAGN (%)",
+      "family": "",
+      "leg_a": "NLMK",
+      "leg_b": "MAGN",
+      "mode": "ratio_pct",
+      "entry_th": 0.6,
+      "exit_th": 0.0,
+      "alert": false
+    },
+    {
+      "id": "cny_fund_arb",
+      "name": "CNYRUBF - CNY-3.27 (₽)",
+      "family": "",
+      "leg_a": "CNYRUBF",
+      "leg_b": "CNY-3.27",
+      "mode": "diff_rub",
+      "entry_th": 0.15,
+      "exit_th": 0.0,
+      "alert": false
+    },
+    {
+      "id": "sber_pair",
+      "name": "SBER - SBERP (₽)",
+      "family": "",
+      "leg_a": "SBER",
+      "leg_b": "SBERP",
+      "mode": "diff_rub",
+      "entry_th": 2.0,
+      "exit_th": 0.0,
+      "alert": false
+    },
+    {
+      "id": "rosn_tatn",
+      "name": "ROSN / TATN (%)",
+      "family": "",
+      "leg_a": "ROSN",
+      "leg_b": "TATN",
+      "mode": "ratio_pct",
+      "entry_th": 0.8,
+      "exit_th": 0.0,
+      "alert": false
+    }
+  ]
+}

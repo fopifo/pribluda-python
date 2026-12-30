@@ -1,0 +1,17 @@
+{
+  "families": [
+    "ED",
+    "CNY",
+    "UCNY",
+    "Si",
+    "Eu",
+    "IMOEX",
+    "SBRF",
+    "GAZR",
+    "GOLD",
+    "SILV",
+    "BR",
+    "NG"
+  ],
+  "comment": "Укажите префиксы семейств фьючерсов из futures_families.json или ['ALL'] для всех контрактов"
+}

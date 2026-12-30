@@ -1,0 +1,15 @@
+{
+  "stocks": {
+    "file": "data/commissions_stocks.json",
+    "format": ["taker", "maker", "points", "price"],
+    "unit": "rub_per_side_per_lot",
+    "note": "За лот. За одну сторону. Круг = taker*2. Maker= taker (приближение; TATNP — 0.03, ABIO — 0.02 — правь вручную при необходимости)."
+  },
+  "futures": {
+    "file": "data/commissions_futures.json",
+    "format": ["taker", "points", "price"],
+    "unit": "rub_per_side_per_contract",
+    "maker_fixed": 0.18,
+    "note": "За контракт. Taker — из файла. Maker (лимитная) = 0.18 ₽ за сторону (фикс)."
+  }
+}

@@ -1,3 +1,9 @@
 @echo off
 chcp 65001 >nul
-start "" "%~dp0start_all.vbs"
+cd /d "%~dp0"
+echo Проверка библиотек...
+python -m pip install -q -r requirements.txt
+echo Проверка первичной настройки...
+python tools\first_setup.py
+echo Запуск торгового комплекса...
+start "" pythonw tools\shell.py

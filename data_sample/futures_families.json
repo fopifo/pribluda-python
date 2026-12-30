@@ -1,0 +1,4985 @@
+{
+  "updated_at": "2026-12-27T11:00:31+03:00",
+  "families": {
+    "AAOIF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "AAOIF",
+          "moex_secid": "AAOIF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "AAOIF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "ABNBF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "ABNBF",
+          "moex_secid": "ABNBF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "ABNBF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "ADBEF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "ADBEF",
+          "moex_secid": "ADBEF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "ADBEF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "AED": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "AED-3.27",
+          "moex_secid": "AEH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "AED-6.27",
+          "moex_secid": "AEM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "AED-3.27",
+      "next": "AED-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.12
+    },
+    "AFKS": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "AFKS-3.27",
+          "moex_secid": "AKH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "AFKS-6.27",
+          "moex_secid": "AKM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "AFKS-3.27",
+      "next": "AFKS-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.77
+    },
+    "AFLT": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "AFLT-3.27",
+          "moex_secid": "AFH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "AFLT-6.27",
+          "moex_secid": "AFM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "AFLT-3.27",
+      "next": "AFLT-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.4
+    },
+    "AFRICA": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "AFRICA-3.27",
+          "moex_secid": "AAH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "AFRICA-6.27",
+          "moex_secid": "AAM7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "AFRICA-3.27",
+      "next": "AFRICA-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.96
+    },
+    "AI92": {
+      "type": "monthly",
+      "contracts": [
+        {
+          "ticker": "AI92-1.27",
+          "moex_secid": "92F7",
+          "last_trade_date": "2027-01-28"
+        },
+        {
+          "ticker": "AI92-2.27",
+          "moex_secid": "92G7",
+          "last_trade_date": "2027-02-25"
+        },
+        {
+          "ticker": "AI92-3.27",
+          "moex_secid": "92H7",
+          "last_trade_date": "2027-03-30"
+        }
+      ],
+      "current": "AI92-1.27",
+      "next": "AI92-2.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 15.86
+    },
+    "AI95": {
+      "type": "monthly",
+      "contracts": [
+        {
+          "ticker": "AI95-1.27",
+          "moex_secid": "95F7",
+          "last_trade_date": "2027-01-28"
+        },
+        {
+          "ticker": "AI95-2.27",
+          "moex_secid": "95G7",
+          "last_trade_date": "2027-02-25"
+        },
+        {
+          "ticker": "AI95-3.27",
+          "moex_secid": "95H7",
+          "last_trade_date": "2027-03-30"
+        }
+      ],
+      "current": "AI95-1.27",
+      "next": "AI95-2.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 16.74
+    },
+    "ALABF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "ALABF",
+          "moex_secid": "ALABF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "ALABF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "ALIBABA": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "ALIBABA-3.27",
+          "moex_secid": "BBH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "ALIBABA-6.27",
+          "moex_secid": "BBM7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "ALIBABA-3.27",
+      "next": "ALIBABA-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.75
+    },
+    "ALRS": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "ALRS-3.27",
+          "moex_secid": "ALH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "ALRS-6.27",
+          "moex_secid": "ALM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "ALRS-3.27",
+      "next": "ALRS-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 0.9
+    },
+    "ALUM": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "ALUM-3.27",
+          "moex_secid": "ANH7",
+          "last_trade_date": "2027-03-16"
+        },
+        {
+          "ticker": "ALUM-6.27",
+          "moex_secid": "ANM7",
+          "last_trade_date": "2027-06-15"
+        }
+      ],
+      "current": "ALUM-3.27",
+      "next": "ALUM-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 5.6
+    },
+    "AMD": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "AMD-3.27",
+          "moex_secid": "ARH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "AMD-6.27",
+          "moex_secid": "ARM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "AMD-3.27",
+      "next": "AMD-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.2
+    },
+    "AMDF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "AMDF",
+          "moex_secid": "AMDF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "AMDF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 19.01
+    },
+    "AMZNF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "AMZNF",
+          "moex_secid": "AMZNF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "AMZNF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 10.08
+    },
+    "ANTF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "ANTF",
+          "moex_secid": "ANTF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "ANTF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "APPF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "APPF",
+          "moex_secid": "APPF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "APPF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 17.3
+    },
+    "ARGT": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "ARGT-3.27",
+          "moex_secid": "AGH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "ARGT-6.27",
+          "moex_secid": "AGM7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "ARGT-3.27",
+      "next": "ARGT-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.3
+    },
+    "ARMF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "ARMF",
+          "moex_secid": "ARMF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "ARMF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "ASML": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "ASML-3.27",
+          "moex_secid": "A2H7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "ASML-6.27",
+          "moex_secid": "A2M7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "ASML-3.27",
+      "next": "ASML-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 4.36
+    },
+    "ASTRM": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "ASTRM-3.27",
+          "moex_secid": "ABH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "ASTRM-6.27",
+          "moex_secid": "ABM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "ASTRM-3.27",
+      "next": "ASTRM-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 0.81
+    },
+    "AUDU": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "AUDU-3.27",
+          "moex_secid": "AUH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "AUDU-6.27",
+          "moex_secid": "AUM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "AUDU-3.27",
+      "next": "AUDU-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 4.66
+    },
+    "BAIDU": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "BAIDU-3.27",
+          "moex_secid": "BDH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "BAIDU-6.27",
+          "moex_secid": "BDM7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "BAIDU-3.27",
+      "next": "BAIDU-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.05
+    },
+    "BANE": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "BANE-3.27",
+          "moex_secid": "BNH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "BANE-6.27",
+          "moex_secid": "BNM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "BANE-3.27",
+      "next": "BANE-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 0.61
+    },
+    "BEF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "BEF",
+          "moex_secid": "BEF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "BEF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "BELUGAM": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "BELUGAM-3.27",
+          "moex_secid": "NEH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "BELUGAM-6.27",
+          "moex_secid": "NEM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "BELUGAM-3.27",
+      "next": "BELUGAM-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.06
+    },
+    "BIIBF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "BIIBF",
+          "moex_secid": "BIIBF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "BIIBF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "BR": {
+      "type": "monthly",
+      "contracts": [
+        {
+          "ticker": "BR-1.27",
+          "moex_secid": "BRF7",
+          "last_trade_date": "2027-01-04"
+        },
+        {
+          "ticker": "BR-2.27",
+          "moex_secid": "BRG7",
+          "last_trade_date": "2027-02-01"
+        },
+        {
+          "ticker": "BR-3.27",
+          "moex_secid": "BRH7",
+          "last_trade_date": "2027-03-01"
+        },
+        {
+          "ticker": "BR-4.27",
+          "moex_secid": "BRJ7",
+          "last_trade_date": "2027-04-01"
+        },
+        {
+          "ticker": "BR-5.27",
+          "moex_secid": "BRK7",
+          "last_trade_date": "2027-05-03"
+        },
+        {
+          "ticker": "BR-6.27",
+          "moex_secid": "BRM7",
+          "last_trade_date": "2027-05-31"
+        },
+        {
+          "ticker": "BR-7.27",
+          "moex_secid": "BRN7",
+          "last_trade_date": "2027-07-01"
+        },
+        {
+          "ticker": "BR-8.27",
+          "moex_secid": "BRQ7",
+          "last_trade_date": "2027-08-02"
+        }
+      ],
+      "current": "BR-1.27",
+      "next": "BR-2.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 17.77
+    },
+    "BRAZIL": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "BRAZIL-3.27",
+          "moex_secid": "BZH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "BRAZIL-6.27",
+          "moex_secid": "BZM7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "BRAZIL-3.27",
+      "next": "BRAZIL-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.06
+    },
+    "BRM": {
+      "type": "monthly",
+      "contracts": [
+        {
+          "ticker": "BRM-1.27",
+          "moex_secid": "BMF7",
+          "last_trade_date": "2027-01-04"
+        },
+        {
+          "ticker": "BRM-2.27",
+          "moex_secid": "BMG7",
+          "last_trade_date": "2027-02-01"
+        },
+        {
+          "ticker": "BRM-3.27",
+          "moex_secid": "BMH7",
+          "last_trade_date": "2027-03-01"
+        },
+        {
+          "ticker": "BRM-4.27",
+          "moex_secid": "BMJ7",
+          "last_trade_date": "2027-04-01"
+        },
+        {
+          "ticker": "BRM-5.27",
+          "moex_secid": "BMK7",
+          "last_trade_date": "2027-05-03"
+        },
+        {
+          "ticker": "BRM-6.27",
+          "moex_secid": "BMM7",
+          "last_trade_date": "2027-05-31"
+        },
+        {
+          "ticker": "BRM-7.27",
+          "moex_secid": "BMN7",
+          "last_trade_date": "2027-07-01"
+        },
+        {
+          "ticker": "BRM-8.27",
+          "moex_secid": "BMQ7",
+          "last_trade_date": "2027-08-02"
+        }
+      ],
+      "current": "BRM-1.27",
+      "next": "BRM-2.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.94
+    },
+    "BSPB": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "BSPB-3.27",
+          "moex_secid": "BSH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "BSPB-6.27",
+          "moex_secid": "BSM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "BSPB-3.27",
+      "next": "BSPB-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.03
+    },
+    "BSXF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "BSXF",
+          "moex_secid": "BSXF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "BSXF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.93
+    },
+    "BTC": {
+      "type": "monthly",
+      "contracts": [
+        {
+          "ticker": "BTC-1.27",
+          "moex_secid": "BTF7",
+          "last_trade_date": "2027-01-29"
+        },
+        {
+          "ticker": "BTC-2.27",
+          "moex_secid": "BTG7",
+          "last_trade_date": "2027-02-26"
+        },
+        {
+          "ticker": "BTC-3.27",
+          "moex_secid": "BTH7",
+          "last_trade_date": "2027-03-26"
+        }
+      ],
+      "current": "BTC-1.27",
+      "next": "BTC-2.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.97
+    },
+    "BTCUSDF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "BTCUSDF",
+          "moex_secid": "BTCUSDF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "BTCUSDF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.9
+    },
+    "BYN": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "BYN-3.27",
+          "moex_secid": "BYH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "BYN-6.27",
+          "moex_secid": "BYM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "BYN-3.27",
+      "next": "BYN-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.56
+    },
+    "CBOM": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "CBOM-3.27",
+          "moex_secid": "CMH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "CBOM-6.27",
+          "moex_secid": "CMM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "CBOM-3.27",
+      "next": "CBOM-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 3.65
+    },
+    "CHINA": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "CHINA-3.27",
+          "moex_secid": "CIH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "CHINA-6.27",
+          "moex_secid": "CIM7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "CHINA-3.27",
+      "next": "CHINA-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.58
+    },
+    "CHMFM": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "CHMFM-3.27",
+          "moex_secid": "CKH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "CHMFM-6.27",
+          "moex_secid": "CKM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "CHMFM-3.27",
+      "next": "CHMFM-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.25
+    },
+    "CIENF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "CIENF",
+          "moex_secid": "CIENF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "CIENF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "CMGF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "CMGF",
+          "moex_secid": "CMGF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "CMGF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.49
+    },
+    "CNI": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "CNI-3.27",
+          "moex_secid": "CSH7",
+          "last_trade_date": "2027-03-18"
+        }
+      ],
+      "current": "CNI-3.27",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "no_next",
+      "commission_taker": 0.83
+    },
+    "CNY": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "CNY-3.27",
+          "moex_secid": "CRH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "CNY-6.27",
+          "moex_secid": "CRM7",
+          "last_trade_date": "2027-06-17"
+        },
+        {
+          "ticker": "CNY-9.27",
+          "moex_secid": "CRU7",
+          "last_trade_date": "2027-09-16"
+        },
+        {
+          "ticker": "CNY-12.27",
+          "moex_secid": "CRZ7",
+          "last_trade_date": "2027-12-16"
+        },
+        {
+          "ticker": "CNY-3.28",
+          "moex_secid": "CRH8",
+          "last_trade_date": "2028-03-16"
+        },
+        {
+          "ticker": "CNY-6.28",
+          "moex_secid": "CRM8",
+          "last_trade_date": "2028-06-15"
+        }
+      ],
+      "current": "CNY-3.27",
+      "next": "CNY-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.24
+    },
+    "CNYRUBF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "CNYRUBF",
+          "moex_secid": "CNYRUBF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "CNYRUBF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.21
+    },
+    "COCOA": {
+      "type": "monthly",
+      "contracts": [
+        {
+          "ticker": "COCOA-2.27",
+          "moex_secid": "CCG7",
+          "last_trade_date": "2027-02-22"
+        },
+        {
+          "ticker": "COCOA-4.27",
+          "moex_secid": "CCJ7",
+          "last_trade_date": "2027-04-26"
+        }
+      ],
+      "current": "COCOA-2.27",
+      "next": "COCOA-4.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.28
+    },
+    "COFFEE": {
+      "type": "monthly",
+      "contracts": [
+        {
+          "ticker": "COFFEE-2.27",
+          "moex_secid": "KCG7",
+          "last_trade_date": "2027-02-18"
+        },
+        {
+          "ticker": "COFFEE-4.27",
+          "moex_secid": "KCJ7",
+          "last_trade_date": "2027-04-22"
+        }
+      ],
+      "current": "COFFEE-2.27",
+      "next": "COFFEE-4.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 0.74
+    },
+    "COHRF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "COHRF",
+          "moex_secid": "COHRF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "COHRF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 10.94
+    },
+    "COINF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "COINF",
+          "moex_secid": "COINF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "COINF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 3.71
+    },
+    "COPPER": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "COPPER-3.27",
+          "moex_secid": "CEH7",
+          "last_trade_date": "2027-03-16"
+        },
+        {
+          "ticker": "COPPER-6.27",
+          "moex_secid": "CEM7",
+          "last_trade_date": "2027-06-15"
+        }
+      ],
+      "current": "COPPER-3.27",
+      "next": "COPPER-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.56
+    },
+    "CORN": {
+      "type": "monthly",
+      "contracts": [
+        {
+          "ticker": "CORN-2.27",
+          "moex_secid": "C9G7",
+          "last_trade_date": "2027-02-25"
+        },
+        {
+          "ticker": "CORN-4.27",
+          "moex_secid": "C9J7",
+          "last_trade_date": "2027-04-29"
+        }
+      ],
+      "current": "CORN-2.27",
+      "next": "CORN-4.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "CRCLF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "CRCLF",
+          "moex_secid": "CRCLF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "CRCLF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "CRDOF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "CRDOF",
+          "moex_secid": "CRDOF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "CRDOF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "CRWDF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "CRWDF",
+          "moex_secid": "CRWDF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "CRWDF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 9.47
+    },
+    "CRWVF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "CRWVF",
+          "moex_secid": "CRWVF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "CRWVF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "CVNAF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "CVNAF",
+          "moex_secid": "CVNAF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "CVNAF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 3.19
+    },
+    "DASHF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "DASHF",
+          "moex_secid": "DASHF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "DASHF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 6.57
+    },
+    "DAX": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "DAX-3.27",
+          "moex_secid": "DXH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "DAX-6.27",
+          "moex_secid": "DXM7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "DAX-3.27",
+      "next": "DAX-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 6.79
+    },
+    "DDOGF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "DDOGF",
+          "moex_secid": "DDOGF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "DDOGF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "DJ30": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "DJ30-3.27",
+          "moex_secid": "DJH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "DJ30-6.27",
+          "moex_secid": "DJM7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "DJ30-3.27",
+      "next": "DJ30-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 14.74
+    },
+    "DOMRF": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "DOMRF-3.27",
+          "moex_secid": "DRH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "DOMRF-6.27",
+          "moex_secid": "DRM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "DOMRF-3.27",
+      "next": "DOMRF-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 0.97
+    },
+    "DTL": {
+      "type": "monthly",
+      "contracts": [
+        {
+          "ticker": "DTL-1.27",
+          "moex_secid": "DLF7",
+          "last_trade_date": "2027-01-28"
+        },
+        {
+          "ticker": "DTL-2.27",
+          "moex_secid": "DLG7",
+          "last_trade_date": "2027-02-25"
+        },
+        {
+          "ticker": "DTL-3.27",
+          "moex_secid": "DLH7",
+          "last_trade_date": "2027-03-30"
+        }
+      ],
+      "current": "DTL-1.27",
+      "next": "DTL-2.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 14.2
+    },
+    "DUOLF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "DUOLF",
+          "moex_secid": "DUOLF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "DUOLF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "ED": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "ED-3.27",
+          "moex_secid": "EDH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "ED-6.27",
+          "moex_secid": "EDM7",
+          "last_trade_date": "2027-06-17"
+        },
+        {
+          "ticker": "ED-9.27",
+          "moex_secid": "EDU7",
+          "last_trade_date": "2027-09-16"
+        },
+        {
+          "ticker": "ED-12.27",
+          "moex_secid": "EDZ7",
+          "last_trade_date": "2027-12-16"
+        }
+      ],
+      "current": "ED-3.27",
+      "next": "ED-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 7.6
+    },
+    "EM": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "EM-3.27",
+          "moex_secid": "EMH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "EM-6.27",
+          "moex_secid": "EMM7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "EM-3.27",
+      "next": "EM-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.89
+    },
+    "ENPG": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "ENPG-3.27",
+          "moex_secid": "EAH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "ENPG-6.27",
+          "moex_secid": "EAM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "ENPG-3.27",
+      "next": "ENPG-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.21
+    },
+    "ETH": {
+      "type": "monthly",
+      "contracts": [
+        {
+          "ticker": "ETH-1.27",
+          "moex_secid": "EHF7",
+          "last_trade_date": "2027-01-29"
+        },
+        {
+          "ticker": "ETH-2.27",
+          "moex_secid": "EHG7",
+          "last_trade_date": "2027-02-26"
+        },
+        {
+          "ticker": "ETH-3.27",
+          "moex_secid": "EHH7",
+          "last_trade_date": "2027-03-26"
+        }
+      ],
+      "current": "ETH-1.27",
+      "next": "ETH-2.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.08
+    },
+    "ETHAA": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "ETHAA-3.27",
+          "moex_secid": "E2H7",
+          "last_trade_date": "2027-03-19"
+        }
+      ],
+      "current": "ETHAA-3.27",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "no_next",
+      "commission_taker": 2.2
+    },
+    "ETHUSDF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "ETHUSDF",
+          "moex_secid": "ETHUSDF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "ETHUSDF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.06
+    },
+    "EURM": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "EURM-3.27",
+          "moex_secid": "ERH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "EURM-6.27",
+          "moex_secid": "ERM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "EURM-3.27",
+      "next": "EURM-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 0.94
+    },
+    "EURRUBF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "EURRUBF",
+          "moex_secid": "EURRUBF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "EURRUBF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 7.6
+    },
+    "Eu": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "Eu-3.27",
+          "moex_secid": "EuH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "Eu-6.27",
+          "moex_secid": "EuM7",
+          "last_trade_date": "2027-06-17"
+        },
+        {
+          "ticker": "Eu-9.27",
+          "moex_secid": "EuU7",
+          "last_trade_date": "2027-09-16"
+        },
+        {
+          "ticker": "Eu-12.27",
+          "moex_secid": "EuZ7",
+          "last_trade_date": "2027-12-16"
+        }
+      ],
+      "current": "Eu-3.27",
+      "next": "Eu-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 7.76
+    },
+    "FEES": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "FEES-3.27",
+          "moex_secid": "FSH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "FEES-6.27",
+          "moex_secid": "FSM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "FEES-3.27",
+      "next": "FEES-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.25
+    },
+    "FESH": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "FESH-3.27",
+          "moex_secid": "FEH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "FESH-6.27",
+          "moex_secid": "FEM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "FESH-3.27",
+      "next": "FESH-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.81
+    },
+    "FIXR": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "FIXR-3.27",
+          "moex_secid": "FIH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "FIXR-6.27",
+          "moex_secid": "FIM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "FIXR-3.27",
+      "next": "FIXR-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.05
+    },
+    "FLOT": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "FLOT-3.27",
+          "moex_secid": "FLH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "FLOT-6.27",
+          "moex_secid": "FLM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "FLOT-3.27",
+      "next": "FLOT-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.77
+    },
+    "FNI": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "FNI-3.27",
+          "moex_secid": "FNH7",
+          "last_trade_date": "2027-03-18"
+        }
+      ],
+      "current": "FNI-3.27",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "no_next",
+      "commission_taker": 1.21
+    },
+    "GAZPF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "GAZPF",
+          "moex_secid": "GAZPF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "GAZPF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 5.13
+    },
+    "GAZR": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "GAZR-3.27",
+          "moex_secid": "GZH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "GAZR-6.27",
+          "moex_secid": "GZM7",
+          "last_trade_date": "2027-06-17"
+        },
+        {
+          "ticker": "GAZR-9.27",
+          "moex_secid": "GZU7",
+          "last_trade_date": "2027-09-16"
+        },
+        {
+          "ticker": "GAZR-12.27",
+          "moex_secid": "GZZ7",
+          "last_trade_date": "2027-12-16"
+        }
+      ],
+      "current": "GAZR-3.27",
+      "next": "GAZR-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 3.56
+    },
+    "GBPU": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "GBPU-3.27",
+          "moex_secid": "GUH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "GBPU-6.27",
+          "moex_secid": "GUM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "GBPU-3.27",
+      "next": "GBPU-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 9.02
+    },
+    "GL": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "GL-3.27",
+          "moex_secid": "GLH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "GL-6.27",
+          "moex_secid": "GLM7",
+          "last_trade_date": "2027-06-17"
+        },
+        {
+          "ticker": "GL-9.27",
+          "moex_secid": "GLU7",
+          "last_trade_date": "2027-09-16"
+        },
+        {
+          "ticker": "GL-12.27",
+          "moex_secid": "GLZ7",
+          "last_trade_date": "2027-12-16"
+        }
+      ],
+      "current": "GL-3.27",
+      "next": "GL-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.63
+    },
+    "GLDRUBF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "GLDRUBF",
+          "moex_secid": "GLDRUBF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "GLDRUBF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.54
+    },
+    "GMKN": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "GMKN-3.27",
+          "moex_secid": "GKH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "GMKN-6.27",
+          "moex_secid": "GKM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "GMKN-3.27",
+      "next": "GMKN-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 0.56
+    },
+    "GOLD": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "GOLD-3.27",
+          "moex_secid": "GDH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "GOLD-6.27",
+          "moex_secid": "GDM7",
+          "last_trade_date": "2027-06-18"
+        },
+        {
+          "ticker": "GOLD-9.27",
+          "moex_secid": "GDU7",
+          "last_trade_date": "2027-09-17"
+        },
+        {
+          "ticker": "GOLD-12.27",
+          "moex_secid": "GDZ7",
+          "last_trade_date": "2027-12-17"
+        }
+      ],
+      "current": "GOLD-3.27",
+      "next": "GOLD-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 74.72
+    },
+    "GOLDM": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "GOLDM-3.27",
+          "moex_secid": "GNH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "GOLDM-6.27",
+          "moex_secid": "GNM7",
+          "last_trade_date": "2027-06-18"
+        },
+        {
+          "ticker": "GOLDM-9.27",
+          "moex_secid": "GNU7",
+          "last_trade_date": "2027-09-17"
+        },
+        {
+          "ticker": "GOLDM-12.27",
+          "moex_secid": "GNZ7",
+          "last_trade_date": "2027-12-17"
+        }
+      ],
+      "current": "GOLDM-3.27",
+      "next": "GOLDM-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 7.63
+    },
+    "GTLBF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "GTLBF",
+          "moex_secid": "GTLBF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "GTLBF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "HANG": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "HANG-3.27",
+          "moex_secid": "HSH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "HANG-6.27",
+          "moex_secid": "HSM7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "HANG-3.27",
+      "next": "HANG-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.04
+    },
+    "HEAD": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "HEAD-3.27",
+          "moex_secid": "HDH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "HEAD-6.27",
+          "moex_secid": "HDM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "HEAD-3.27",
+      "next": "HEAD-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.06
+    },
+    "HKD": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "HKD-3.27",
+          "moex_secid": "HKH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "HKD-6.27",
+          "moex_secid": "HKM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "HKD-3.27",
+      "next": "HKD-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.1
+    },
+    "HOME": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "HOME-3.27",
+          "moex_secid": "HOH7",
+          "last_trade_date": "2027-03-24"
+        },
+        {
+          "ticker": "HOME-6.27",
+          "moex_secid": "HOM7",
+          "last_trade_date": "2027-06-23"
+        }
+      ],
+      "current": "HOME-3.27",
+      "next": "HOME-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 5.08
+    },
+    "HOODF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "HOODF",
+          "moex_secid": "HOODF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "HOODF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.88
+    },
+    "HYDR": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "HYDR-3.27",
+          "moex_secid": "HYH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "HYDR-6.27",
+          "moex_secid": "HYM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "HYDR-3.27",
+      "next": "HYDR-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.0
+    },
+    "HYNIX": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "HYNIX-3.27",
+          "moex_secid": "HXH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "HYNIX-6.27",
+          "moex_secid": "HXM7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "HYNIX-3.27",
+      "next": "HYNIX-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 3.06
+    },
+    "IBIT": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "IBIT-3.27",
+          "moex_secid": "IBH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "IBIT-6.27",
+          "moex_secid": "IBM7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "IBIT-3.27",
+      "next": "IBIT-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.76
+    },
+    "IMOEXF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "IMOEXF",
+          "moex_secid": "IMOEXF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "IMOEXF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.79
+    },
+    "INDIA": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "INDIA-3.27",
+          "moex_secid": "NDH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "INDIA-6.27",
+          "moex_secid": "NDM7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "INDIA-3.27",
+      "next": "INDIA-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 3.04
+    },
+    "INR": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "INR-3.27",
+          "moex_secid": "I2H7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "INR-6.27",
+          "moex_secid": "I2M7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "INR-3.27",
+      "next": "INR-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 0.94
+    },
+    "INTCF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "INTCF",
+          "moex_secid": "INTCF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "INTCF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "IPO": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "IPO-3.27",
+          "moex_secid": "IPH7",
+          "last_trade_date": "2027-03-18"
+        }
+      ],
+      "current": "IPO-3.27",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "no_next",
+      "commission_taker": 0.23
+    },
+    "IRAO": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "IRAO-3.27",
+          "moex_secid": "IRH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "IRAO-6.27",
+          "moex_secid": "IRM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "IRAO-3.27",
+      "next": "IRAO-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 8.62
+    },
+    "IRENF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "IRENF",
+          "moex_secid": "IRENF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "IRENF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "ISKJ": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "ISKJ-3.27",
+          "moex_secid": "ISH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "ISKJ-6.27",
+          "moex_secid": "ISM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "ISKJ-3.27",
+      "next": "ISKJ-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 0.32
+    },
+    "IVAT": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "IVAT-3.27",
+          "moex_secid": "IVH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "IVAT-6.27",
+          "moex_secid": "IVM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "IVAT-3.27",
+      "next": "IVAT-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.09
+    },
+    "JDCOM": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "JDCOM-3.27",
+          "moex_secid": "JDH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "JDCOM-6.27",
+          "moex_secid": "JDM7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "JDCOM-3.27",
+      "next": "JDCOM-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 8.14
+    },
+    "KEYRATE": {
+      "type": "monthly",
+      "contracts": [
+        {
+          "ticker": "KEYRATE-2.27",
+          "moex_secid": "KKG7",
+          "last_trade_date": "2027-02-12"
+        },
+        {
+          "ticker": "KEYRATE-3.27",
+          "moex_secid": "KKH7",
+          "last_trade_date": "2027-03-19"
+        }
+      ],
+      "current": "KEYRATE-2.27",
+      "next": "KEYRATE-3.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 4.34
+    },
+    "KMAZ": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "KMAZ-3.27",
+          "moex_secid": "KMH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "KMAZ-6.27",
+          "moex_secid": "KMM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "KMAZ-3.27",
+      "next": "KMAZ-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 0.36
+    },
+    "KOREA": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "KOREA-3.27",
+          "moex_secid": "KRH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "KOREA-6.27",
+          "moex_secid": "KRM7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "KOREA-3.27",
+      "next": "KOREA-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 4.0
+    },
+    "KZT": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "KZT-3.27",
+          "moex_secid": "KZH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "KZT-6.27",
+          "moex_secid": "KZM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "KZT-3.27",
+      "next": "KZT-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.69
+    },
+    "LENT": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "LENT-3.27",
+          "moex_secid": "LNH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "LENT-6.27",
+          "moex_secid": "LNM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "LENT-3.27",
+      "next": "LENT-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 0.86
+    },
+    "LITEF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "LITEF",
+          "moex_secid": "LITEF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "LITEF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 26.3
+    },
+    "LKOH": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "LKOH-3.27",
+          "moex_secid": "LKH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "LKOH-6.27",
+          "moex_secid": "LKM7",
+          "last_trade_date": "2027-06-17"
+        },
+        {
+          "ticker": "LKOH-9.27",
+          "moex_secid": "LKU7",
+          "last_trade_date": "2027-09-16"
+        },
+        {
+          "ticker": "LKOH-12.27",
+          "moex_secid": "LKZ7",
+          "last_trade_date": "2027-12-16"
+        }
+      ],
+      "current": "LKOH-3.27",
+      "next": "LKOH-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 20.29
+    },
+    "LULUF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "LULUF",
+          "moex_secid": "LULUF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "LULUF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 3.69
+    },
+    "MAGN": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "MAGN-3.27",
+          "moex_secid": "MGH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "MAGN-6.27",
+          "moex_secid": "MGM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "MAGN-3.27",
+      "next": "MAGN-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 6.91
+    },
+    "MDMG": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "MDMG-3.27",
+          "moex_secid": "MDH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "MDMG-6.27",
+          "moex_secid": "MDM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "MDMG-3.27",
+      "next": "MDMG-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 4.72
+    },
+    "MGNT": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "MGNT-3.27",
+          "moex_secid": "MNH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "MGNT-6.27",
+          "moex_secid": "MNM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "MGNT-3.27",
+      "next": "MGNT-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 0.77
+    },
+    "MIX": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "MIX-3.27",
+          "moex_secid": "MXH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "MIX-6.27",
+          "moex_secid": "MXM7",
+          "last_trade_date": "2027-06-17"
+        },
+        {
+          "ticker": "MIX-9.27",
+          "moex_secid": "MXU7",
+          "last_trade_date": "2027-09-16"
+        },
+        {
+          "ticker": "MIX-12.27",
+          "moex_secid": "MXZ7",
+          "last_trade_date": "2027-12-16"
+        },
+        {
+          "ticker": "MIX-3.28",
+          "moex_secid": "MXH8",
+          "last_trade_date": "2028-03-16"
+        },
+        {
+          "ticker": "MIX-6.28",
+          "moex_secid": "MXM8",
+          "last_trade_date": "2028-06-15"
+        },
+        {
+          "ticker": "MIX-9.28",
+          "moex_secid": "MXU8",
+          "last_trade_date": "2028-09-21"
+        },
+        {
+          "ticker": "MIX-12.28",
+          "moex_secid": "MXZ8",
+          "last_trade_date": "2028-12-21"
+        }
+      ],
+      "current": "MIX-3.27",
+      "next": "MIX-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 27.04
+    },
+    "MMI": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "MMI-3.27",
+          "moex_secid": "MAH7",
+          "last_trade_date": "2027-03-18"
+        }
+      ],
+      "current": "MMI-3.27",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "no_next",
+      "commission_taker": 0.65
+    },
+    "MOEX": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "MOEX-3.27",
+          "moex_secid": "MEH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "MOEX-6.27",
+          "moex_secid": "MEM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "MOEX-3.27",
+      "next": "MOEX-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 5.99
+    },
+    "MOEXCNY": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "MOEXCNY-3.27",
+          "moex_secid": "MYH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "MOEXCNY-6.27",
+          "moex_secid": "MYM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "MOEXCNY-3.27",
+      "next": "MOEXCNY-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.4
+    },
+    "MRNAF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "MRNAF",
+          "moex_secid": "MRNAF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "MRNAF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "MSTRF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "MSTRF",
+          "moex_secid": "MSTRF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "MSTRF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "MTLR": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "MTLR-3.27",
+          "moex_secid": "MCH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "MTLR-6.27",
+          "moex_secid": "MCM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "MTLR-3.27",
+      "next": "MTLR-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.44
+    },
+    "MTSI": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "MTSI-3.27",
+          "moex_secid": "MTH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "MTSI-6.27",
+          "moex_secid": "MTM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "MTSI-3.27",
+      "next": "MTSI-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 6.16
+    },
+    "MVID": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "MVID-3.27",
+          "moex_secid": "MVH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "MVID-6.27",
+          "moex_secid": "MVM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "MVID-3.27",
+      "next": "MVID-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 0.32
+    },
+    "MXI": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "MXI-3.27",
+          "moex_secid": "MMH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "MXI-6.27",
+          "moex_secid": "MMM7",
+          "last_trade_date": "2027-06-17"
+        },
+        {
+          "ticker": "MXI-9.27",
+          "moex_secid": "MMU7",
+          "last_trade_date": "2027-09-16"
+        },
+        {
+          "ticker": "MXI-12.27",
+          "moex_secid": "MMZ7",
+          "last_trade_date": "2027-12-16"
+        },
+        {
+          "ticker": "MXI-3.28",
+          "moex_secid": "MMH8",
+          "last_trade_date": "2028-03-16"
+        },
+        {
+          "ticker": "MXI-6.28",
+          "moex_secid": "MMM8",
+          "last_trade_date": "2028-06-15"
+        },
+        {
+          "ticker": "MXI-9.28",
+          "moex_secid": "MMU8",
+          "last_trade_date": "2028-09-21"
+        },
+        {
+          "ticker": "MXI-12.28",
+          "moex_secid": "MMZ8",
+          "last_trade_date": "2028-12-21"
+        }
+      ],
+      "current": "MXI-3.27",
+      "next": "MXI-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.86
+    },
+    "NASD": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "NASD-3.27",
+          "moex_secid": "NAH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "NASD-6.27",
+          "moex_secid": "NAM7",
+          "last_trade_date": "2027-06-18"
+        },
+        {
+          "ticker": "NASD-9.27",
+          "moex_secid": "NAU7",
+          "last_trade_date": "2027-09-17"
+        },
+        {
+          "ticker": "NASD-12.27",
+          "moex_secid": "NAZ7",
+          "last_trade_date": "2027-12-17"
+        }
+      ],
+      "current": "NASD-3.27",
+      "next": "NASD-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 8.26
+    },
+    "NBISF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "NBISF",
+          "moex_secid": "NBISF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "NBISF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 4.14
+    },
+    "NFLXF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "NFLXF",
+          "moex_secid": "NFLXF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "NFLXF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.47
+    },
+    "NG": {
+      "type": "monthly",
+      "contracts": [
+        {
+          "ticker": "NG-12.26",
+          "moex_secid": "NGZ6",
+          "last_trade_date": "2026-12-29"
+        },
+        {
+          "ticker": "NG-1.27",
+          "moex_secid": "NGF7",
+          "last_trade_date": "2027-01-27"
+        },
+        {
+          "ticker": "NG-2.27",
+          "moex_secid": "NGG7",
+          "last_trade_date": "2027-02-24"
+        },
+        {
+          "ticker": "NG-3.27",
+          "moex_secid": "NGH7",
+          "last_trade_date": "2027-03-29"
+        },
+        {
+          "ticker": "NG-4.27",
+          "moex_secid": "NGJ7",
+          "last_trade_date": "2027-04-28"
+        },
+        {
+          "ticker": "NG-5.27",
+          "moex_secid": "NGK7",
+          "last_trade_date": "2027-05-26"
+        },
+        {
+          "ticker": "NG-6.27",
+          "moex_secid": "NGM7",
+          "last_trade_date": "2027-06-28"
+        },
+        {
+          "ticker": "NG-7.27",
+          "moex_secid": "NGN7",
+          "last_trade_date": "2027-07-28"
+        }
+      ],
+      "current": "NG-12.26",
+      "next": "NG-1.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 7.36
+    },
+    "NGM": {
+      "type": "monthly",
+      "contracts": [
+        {
+          "ticker": "NGM-12.26",
+          "moex_secid": "NRZ6",
+          "last_trade_date": "2026-12-29"
+        },
+        {
+          "ticker": "NGM-1.27",
+          "moex_secid": "NRF7",
+          "last_trade_date": "2027-01-27"
+        },
+        {
+          "ticker": "NGM-2.27",
+          "moex_secid": "NRG7",
+          "last_trade_date": "2027-02-24"
+        },
+        {
+          "ticker": "NGM-3.27",
+          "moex_secid": "NRH7",
+          "last_trade_date": "2027-03-29"
+        },
+        {
+          "ticker": "NGM-4.27",
+          "moex_secid": "NRJ7",
+          "last_trade_date": "2027-04-28"
+        },
+        {
+          "ticker": "NGM-5.27",
+          "moex_secid": "NRK7",
+          "last_trade_date": "2027-05-26"
+        },
+        {
+          "ticker": "NGM-6.27",
+          "moex_secid": "NRM7",
+          "last_trade_date": "2027-06-28"
+        },
+        {
+          "ticker": "NGM-7.27",
+          "moex_secid": "NRN7",
+          "last_trade_date": "2027-07-28"
+        }
+      ],
+      "current": "NGM-12.26",
+      "next": "NGM-1.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 0.25
+    },
+    "NICKEL": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "NICKEL-3.27",
+          "moex_secid": "NCH7",
+          "last_trade_date": "2027-03-16"
+        },
+        {
+          "ticker": "NICKEL-6.27",
+          "moex_secid": "NCM7",
+          "last_trade_date": "2027-06-15"
+        }
+      ],
+      "current": "NICKEL-3.27",
+      "next": "NICKEL-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 3.19
+    },
+    "NIKK": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "NIKK-3.27",
+          "moex_secid": "N2H7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "NIKK-6.27",
+          "moex_secid": "N2M7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "NIKK-3.27",
+      "next": "NIKK-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.33
+    },
+    "NLMK": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "NLMK-3.27",
+          "moex_secid": "NMH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "NLMK-6.27",
+          "moex_secid": "NMM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "NLMK-3.27",
+      "next": "NLMK-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.41
+    },
+    "NOTKM": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "NOTKM-3.27",
+          "moex_secid": "NVH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "NOTKM-6.27",
+          "moex_secid": "NVM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "NOTKM-3.27",
+      "next": "NOTKM-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 3.56
+    },
+    "NOVARTIS": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "NOVARTIS-3.27",
+          "moex_secid": "NOH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "NOVARTIS-6.27",
+          "moex_secid": "NOM7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "NOVARTIS-3.27",
+      "next": "NOVARTIS-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 4.48
+    },
+    "NOWF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "NOWF",
+          "moex_secid": "NOWF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "NOWF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "OGI": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "OGI-3.27",
+          "moex_secid": "OGH7",
+          "last_trade_date": "2027-03-18"
+        }
+      ],
+      "current": "OGI-3.27",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "no_next",
+      "commission_taker": 0.92
+    },
+    "ONF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "ONF",
+          "moex_secid": "ONF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "ONF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "ORANGE": {
+      "type": "monthly",
+      "contracts": [
+        {
+          "ticker": "ORANGE-1.27",
+          "moex_secid": "OJF7",
+          "last_trade_date": "2027-01-04"
+        },
+        {
+          "ticker": "ORANGE-3.27",
+          "moex_secid": "OJH7",
+          "last_trade_date": "2027-03-01"
+        },
+        {
+          "ticker": "ORANGE-5.27",
+          "moex_secid": "OJK7",
+          "last_trade_date": "2027-05-03"
+        }
+      ],
+      "current": "ORANGE-1.27",
+      "next": "ORANGE-3.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.56
+    },
+    "OZON": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "OZON-3.27",
+          "moex_secid": "ONH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "OZON-6.27",
+          "moex_secid": "ONM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "OZON-3.27",
+      "next": "OZON-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.37
+    },
+    "PANWF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "PANWF",
+          "moex_secid": "PANWF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "PANWF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 17.86
+    },
+    "PDD": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "PDD-3.27",
+          "moex_secid": "DDH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "PDD-6.27",
+          "moex_secid": "DDM7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "PDD-3.27",
+      "next": "PDD-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.77
+    },
+    "PHOR": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "PHOR-3.27",
+          "moex_secid": "PHH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "PHOR-6.27",
+          "moex_secid": "PHM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "PHOR-3.27",
+      "next": "PHOR-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.93
+    },
+    "PLD": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "PLD-3.27",
+          "moex_secid": "PDH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "PLD-6.27",
+          "moex_secid": "PDM7",
+          "last_trade_date": "2027-06-18"
+        },
+        {
+          "ticker": "PLD-9.27",
+          "moex_secid": "PDU7",
+          "last_trade_date": "2027-09-17"
+        },
+        {
+          "ticker": "PLD-12.27",
+          "moex_secid": "PDZ7",
+          "last_trade_date": "2027-12-17"
+        }
+      ],
+      "current": "PLD-3.27",
+      "next": "PLD-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 18.83
+    },
+    "PLDM": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "PLDM-3.27",
+          "moex_secid": "LDH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "PLDM-6.27",
+          "moex_secid": "LDM7",
+          "last_trade_date": "2027-06-18"
+        },
+        {
+          "ticker": "PLDM-9.27",
+          "moex_secid": "LDU7",
+          "last_trade_date": "2027-09-17"
+        },
+        {
+          "ticker": "PLDM-12.27",
+          "moex_secid": "LDZ7",
+          "last_trade_date": "2027-12-17"
+        }
+      ],
+      "current": "PLDM-3.27",
+      "next": "PLDM-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.05
+    },
+    "PLT": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "PLT-3.27",
+          "moex_secid": "PTH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "PLT-6.27",
+          "moex_secid": "PTM7",
+          "last_trade_date": "2027-06-18"
+        },
+        {
+          "ticker": "PLT-9.27",
+          "moex_secid": "PTU7",
+          "last_trade_date": "2027-09-17"
+        },
+        {
+          "ticker": "PLT-12.27",
+          "moex_secid": "PTZ7",
+          "last_trade_date": "2027-12-17"
+        }
+      ],
+      "current": "PLT-3.27",
+      "next": "PLT-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 26.68
+    },
+    "PLTM": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "PLTM-3.27",
+          "moex_secid": "LTH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "PLTM-6.27",
+          "moex_secid": "LTM7",
+          "last_trade_date": "2027-06-18"
+        },
+        {
+          "ticker": "PLTM-9.27",
+          "moex_secid": "LTU7",
+          "last_trade_date": "2027-09-17"
+        },
+        {
+          "ticker": "PLTM-12.27",
+          "moex_secid": "LTZ7",
+          "last_trade_date": "2027-12-17"
+        }
+      ],
+      "current": "PLTM-3.27",
+      "next": "PLTM-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.84
+    },
+    "PLZLM": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "PLZLM-3.27",
+          "moex_secid": "PXH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "PLZLM-6.27",
+          "moex_secid": "PXM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "PLZLM-3.27",
+      "next": "PLZLM-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 3.31
+    },
+    "POSI": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "POSI-3.27",
+          "moex_secid": "PSH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "POSI-6.27",
+          "moex_secid": "PSM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "POSI-3.27",
+      "next": "POSI-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 0.65
+    },
+    "QQQF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "QQQF",
+          "moex_secid": "QQQF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "QQQF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 19.75
+    },
+    "R2000": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "R2000-3.27",
+          "moex_secid": "R2H7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "R2000-6.27",
+          "moex_secid": "R2M7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "R2000-3.27",
+      "next": "R2000-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 8.05
+    },
+    "RAGR": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "RAGR-3.27",
+          "moex_secid": "RZH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "RAGR-6.27",
+          "moex_secid": "RZM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "RAGR-3.27",
+      "next": "RAGR-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.5
+    },
+    "RASP": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "RASP-3.27",
+          "moex_secid": "RAH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "RASP-6.27",
+          "moex_secid": "RAM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "RASP-3.27",
+      "next": "RASP-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 0.59
+    },
+    "RCBI": {
+      "type": "monthly",
+      "contracts": [
+        {
+          "ticker": "RCBI-2.27",
+          "moex_secid": "RHG7",
+          "last_trade_date": "2027-02-26"
+        },
+        {
+          "ticker": "RCBI-5.27",
+          "moex_secid": "RHK7",
+          "last_trade_date": "2027-05-31"
+        },
+        {
+          "ticker": "RCBI-8.27",
+          "moex_secid": "RHQ7",
+          "last_trade_date": "2027-08-31"
+        },
+        {
+          "ticker": "RCBI-11.27",
+          "moex_secid": "RHX7",
+          "last_trade_date": "2027-11-30"
+        }
+      ],
+      "current": "RCBI-2.27",
+      "next": "RCBI-5.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "RDDTF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "RDDTF",
+          "moex_secid": "RDDTF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "RDDTF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "RENI": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "RENI-3.27",
+          "moex_secid": "RDH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "RENI-6.27",
+          "moex_secid": "RDM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "RENI-3.27",
+      "next": "RENI-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.56
+    },
+    "RGBI": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "RGBI-3.27",
+          "moex_secid": "RBH7",
+          "last_trade_date": "2027-02-26"
+        },
+        {
+          "ticker": "RGBI-6.27",
+          "moex_secid": "RBM7",
+          "last_trade_date": "2027-05-31"
+        },
+        {
+          "ticker": "RGBI-9.27",
+          "moex_secid": "RBU7",
+          "last_trade_date": "2027-08-31"
+        },
+        {
+          "ticker": "RGBI-12.27",
+          "moex_secid": "RBZ7",
+          "last_trade_date": "2027-11-30"
+        }
+      ],
+      "current": "RGBI-3.27",
+      "next": "RGBI-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.49
+    },
+    "RGBIF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "RGBIF",
+          "moex_secid": "RGBIF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "RGBIF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.48
+    },
+    "RNFT": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "RNFT-3.27",
+          "moex_secid": "RUH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "RNFT-6.27",
+          "moex_secid": "RUM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "RNFT-3.27",
+      "next": "RNFT-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 0.43
+    },
+    "ROSN": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "ROSN-3.27",
+          "moex_secid": "RNH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "ROSN-6.27",
+          "moex_secid": "RNM7",
+          "last_trade_date": "2027-06-17"
+        },
+        {
+          "ticker": "ROSN-9.27",
+          "moex_secid": "RNU7",
+          "last_trade_date": "2027-09-16"
+        },
+        {
+          "ticker": "ROSN-12.27",
+          "moex_secid": "RNZ7",
+          "last_trade_date": "2027-12-16"
+        }
+      ],
+      "current": "ROSN-3.27",
+      "next": "ROSN-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 11.5
+    },
+    "RTKM": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "RTKM-3.27",
+          "moex_secid": "RTH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "RTKM-6.27",
+          "moex_secid": "RTM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "RTKM-3.27",
+      "next": "RTKM-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.62
+    },
+    "RTKMP": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "RTKMP-3.27",
+          "moex_secid": "RQH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "RTKMP-6.27",
+          "moex_secid": "RQM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "RTKMP-3.27",
+      "next": "RTKMP-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.66
+    },
+    "RTS": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "RTS-3.27",
+          "moex_secid": "RIH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "RTS-6.27",
+          "moex_secid": "RIM7",
+          "last_trade_date": "2027-06-17"
+        },
+        {
+          "ticker": "RTS-9.27",
+          "moex_secid": "RIU7",
+          "last_trade_date": "2027-09-16"
+        },
+        {
+          "ticker": "RTS-12.27",
+          "moex_secid": "RIZ7",
+          "last_trade_date": "2027-12-16"
+        }
+      ],
+      "current": "RTS-3.27",
+      "next": "RTS-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 16.74
+    },
+    "RTSM": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "RTSM-3.27",
+          "moex_secid": "RMH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "RTSM-6.27",
+          "moex_secid": "RMM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "RTSM-3.27",
+      "next": "RTSM-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.84
+    },
+    "RUAL": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "RUAL-3.27",
+          "moex_secid": "RLH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "RUAL-6.27",
+          "moex_secid": "RLM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "RUAL-3.27",
+      "next": "RUAL-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 0.95
+    },
+    "RUONIA": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "RUONIA-3.27",
+          "moex_secid": "RFH7",
+          "last_trade_date": "2027-03-01"
+        },
+        {
+          "ticker": "RUONIA-6.27",
+          "moex_secid": "RFM7",
+          "last_trade_date": "2027-06-01"
+        },
+        {
+          "ticker": "RUONIA-9.27",
+          "moex_secid": "RFU7",
+          "last_trade_date": "2027-09-01"
+        },
+        {
+          "ticker": "RUONIA-12.27",
+          "moex_secid": "RFZ7",
+          "last_trade_date": "2027-12-01"
+        }
+      ],
+      "current": "RUONIA-3.27",
+      "next": "RUONIA-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 14.4
+    },
+    "RVI": {
+      "type": "monthly",
+      "contracts": [
+        {
+          "ticker": "RVI-1.27",
+          "moex_secid": "VIF7",
+          "last_trade_date": "2027-01-21"
+        },
+        {
+          "ticker": "RVI-2.27",
+          "moex_secid": "VIG7",
+          "last_trade_date": "2027-02-18"
+        }
+      ],
+      "current": "RVI-1.27",
+      "next": "RVI-2.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 0.86
+    },
+    "SAMSUNG": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "SAMSUNG-3.27",
+          "moex_secid": "SKH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "SAMSUNG-6.27",
+          "moex_secid": "SKM7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "SAMSUNG-3.27",
+      "next": "SAMSUNG-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 4.28
+    },
+    "SAP": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "SAP-3.27",
+          "moex_secid": "APH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "SAP-6.27",
+          "moex_secid": "APM7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "SAP-3.27",
+      "next": "SAP-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 4.72
+    },
+    "SAUDI": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "SAUDI-3.27",
+          "moex_secid": "SDH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "SAUDI-6.27",
+          "moex_secid": "SDM7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "SAUDI-3.27",
+      "next": "SAUDI-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.19
+    },
+    "SBERF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "SBERF",
+          "moex_secid": "SBERF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "SBERF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 14.96
+    },
+    "SBPR": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "SBPR-3.27",
+          "moex_secid": "SPH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "SBPR-6.27",
+          "moex_secid": "SPM7",
+          "last_trade_date": "2027-06-17"
+        },
+        {
+          "ticker": "SBPR-9.27",
+          "moex_secid": "SPU7",
+          "last_trade_date": "2027-09-16"
+        },
+        {
+          "ticker": "SBPR-12.27",
+          "moex_secid": "SPZ7",
+          "last_trade_date": "2027-12-16"
+        }
+      ],
+      "current": "SBPR-3.27",
+      "next": "SBPR-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 10.3
+    },
+    "SBRF": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "SBRF-3.27",
+          "moex_secid": "SRH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "SBRF-6.27",
+          "moex_secid": "SRM7",
+          "last_trade_date": "2027-06-17"
+        },
+        {
+          "ticker": "SBRF-9.27",
+          "moex_secid": "SRU7",
+          "last_trade_date": "2027-09-16"
+        },
+        {
+          "ticker": "SBRF-12.27",
+          "moex_secid": "SRZ7",
+          "last_trade_date": "2027-12-16"
+        }
+      ],
+      "current": "SBRF-3.27",
+      "next": "SBRF-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 10.3
+    },
+    "SFIN": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "SFIN-3.27",
+          "moex_secid": "SHH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "SFIN-6.27",
+          "moex_secid": "SHM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "SFIN-3.27",
+      "next": "SFIN-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 0.38
+    },
+    "SGZH": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "SGZH-3.27",
+          "moex_secid": "SZH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "SGZH-6.27",
+          "moex_secid": "SZM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "SGZH-3.27",
+      "next": "SGZH-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 0.4
+    },
+    "SHOPF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "SHOPF",
+          "moex_secid": "SHOPF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "SHOPF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "SIBN": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "SIBN-3.27",
+          "moex_secid": "SOH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "SIBN-6.27",
+          "moex_secid": "SOM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "SIBN-3.27",
+      "next": "SIBN-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.02
+    },
+    "SILV": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "SILV-3.27",
+          "moex_secid": "SVH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "SILV-6.27",
+          "moex_secid": "SVM7",
+          "last_trade_date": "2027-06-18"
+        },
+        {
+          "ticker": "SILV-9.27",
+          "moex_secid": "SVU7",
+          "last_trade_date": "2027-09-17"
+        },
+        {
+          "ticker": "SILV-12.27",
+          "moex_secid": "SVZ7",
+          "last_trade_date": "2027-12-17"
+        }
+      ],
+      "current": "SILV-3.27",
+      "next": "SILV-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 8.91
+    },
+    "SILVM": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "SILVM-3.27",
+          "moex_secid": "S1H7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "SILVM-6.27",
+          "moex_secid": "S1M7",
+          "last_trade_date": "2027-06-18"
+        },
+        {
+          "ticker": "SILVM-9.27",
+          "moex_secid": "S1U7",
+          "last_trade_date": "2027-09-17"
+        },
+        {
+          "ticker": "SILVM-12.27",
+          "moex_secid": "S1Z7",
+          "last_trade_date": "2027-12-17"
+        }
+      ],
+      "current": "SILVM-3.27",
+      "next": "SILVM-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.06
+    },
+    "SL": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "SL-3.27",
+          "moex_secid": "S2H7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "SL-6.27",
+          "moex_secid": "S2M7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "SL-3.27",
+      "next": "SL-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 3.06
+    },
+    "SLVRUBF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "SLVRUBF",
+          "moex_secid": "SLVRUBF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "SLVRUBF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.92
+    },
+    "SMCIF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "SMCIF",
+          "moex_secid": "SMCIF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "SMCIF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.12
+    },
+    "SMLT": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "SMLT-3.27",
+          "moex_secid": "SSH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "SMLT-6.27",
+          "moex_secid": "SSM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "SMLT-3.27",
+      "next": "SMLT-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 0.27
+    },
+    "SNDKF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "SNDKF",
+          "moex_secid": "SNDKF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "SNDKF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 29.56
+    },
+    "SNGP": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "SNGP-3.27",
+          "moex_secid": "SGH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "SNGP-6.27",
+          "moex_secid": "SGM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "SNGP-3.27",
+      "next": "SNGP-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 15.95
+    },
+    "SNGR": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "SNGR-3.27",
+          "moex_secid": "SNH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "SNGR-6.27",
+          "moex_secid": "SNM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "SNGR-3.27",
+      "next": "SNGR-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 5.78
+    },
+    "SNOWF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "SNOWF",
+          "moex_secid": "SNOWF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "SNOWF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "SOFL": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "SOFL-3.27",
+          "moex_secid": "S0H7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "SOFL-6.27",
+          "moex_secid": "S0M7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "SOFL-3.27",
+      "next": "SOFL-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 0.38
+    },
+    "SOL": {
+      "type": "monthly",
+      "contracts": [
+        {
+          "ticker": "SOL-1.27",
+          "moex_secid": "S3F7",
+          "last_trade_date": "2027-01-29"
+        },
+        {
+          "ticker": "SOL-2.27",
+          "moex_secid": "S3G7",
+          "last_trade_date": "2027-02-26"
+        },
+        {
+          "ticker": "SOL-3.27",
+          "moex_secid": "S3H7",
+          "last_trade_date": "2027-03-26"
+        }
+      ],
+      "current": "SOL-1.27",
+      "next": "SOL-2.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 3.73
+    },
+    "SOLUSDF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "SOLUSDF",
+          "moex_secid": "SOLUSDF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "SOLUSDF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 3.6
+    },
+    "SONY": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "SONY-3.27",
+          "moex_secid": "SYH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "SONY-6.27",
+          "moex_secid": "SYM7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "SONY-3.27",
+      "next": "SONY-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 7.67
+    },
+    "SOXQ": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "SOXQ-3.27",
+          "moex_secid": "SQH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "SOXQ-6.27",
+          "moex_secid": "SQM7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "SOXQ-3.27",
+      "next": "SOXQ-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.52
+    },
+    "SOYBEAN": {
+      "type": "monthly",
+      "contracts": [
+        {
+          "ticker": "SOYBEAN-12.26",
+          "moex_secid": "S4Z6",
+          "last_trade_date": "2026-12-30"
+        },
+        {
+          "ticker": "SOYBEAN-2.27",
+          "moex_secid": "S4G7",
+          "last_trade_date": "2027-02-25"
+        },
+        {
+          "ticker": "SOYBEAN-4.27",
+          "moex_secid": "S4J7",
+          "last_trade_date": "2027-04-29"
+        }
+      ],
+      "current": "SOYBEAN-12.26",
+      "next": "SOYBEAN-2.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "SP500F": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "SP500F",
+          "moex_secid": "SP500F",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "SP500F",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 21.31
+    },
+    "SPBE": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "SPBE-3.27",
+          "moex_secid": "SEH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "SPBE-6.27",
+          "moex_secid": "SEM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "SPBE-3.27",
+      "next": "SPBE-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 0.68
+    },
+    "SPOTF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "SPOTF",
+          "moex_secid": "SPOTF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "SPOTF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "SPYF": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "SPYF-3.27",
+          "moex_secid": "SFH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "SPYF-6.27",
+          "moex_secid": "SFM7",
+          "last_trade_date": "2027-06-18"
+        },
+        {
+          "ticker": "SPYF-9.27",
+          "moex_secid": "SFU7",
+          "last_trade_date": "2027-09-17"
+        },
+        {
+          "ticker": "SPYF-12.27",
+          "moex_secid": "SFZ7",
+          "last_trade_date": "2027-12-17"
+        }
+      ],
+      "current": "SPYF-3.27",
+      "next": "SPYF-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 21.31
+    },
+    "STOX": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "STOX-3.27",
+          "moex_secid": "SXH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "STOX-6.27",
+          "moex_secid": "SXM7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "STOX-3.27",
+      "next": "STOX-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.12
+    },
+    "SUGAR": {
+      "type": "monthly",
+      "contracts": [
+        {
+          "ticker": "SUGAR-1.27",
+          "moex_secid": "SuF7",
+          "last_trade_date": "2027-01-15"
+        },
+        {
+          "ticker": "SUGAR-2.27",
+          "moex_secid": "SuG7",
+          "last_trade_date": "2027-02-15"
+        }
+      ],
+      "current": "SUGAR-1.27",
+      "next": "SUGAR-2.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.21
+    },
+    "SUGR": {
+      "type": "monthly",
+      "contracts": [
+        {
+          "ticker": "SUGR-3.27",
+          "moex_secid": "SAH7",
+          "last_trade_date": "2027-02-26"
+        },
+        {
+          "ticker": "SUGR-5.27",
+          "moex_secid": "SAK7",
+          "last_trade_date": "2027-04-30"
+        }
+      ],
+      "current": "SUGR-3.27",
+      "next": "SUGR-5.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 8.44
+    },
+    "SVCB": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "SVCB-3.27",
+          "moex_secid": "SCH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "SVCB-6.27",
+          "moex_secid": "SCM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "SVCB-3.27",
+      "next": "SVCB-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 0.56
+    },
+    "Si": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "Si-3.27",
+          "moex_secid": "SiH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "Si-6.27",
+          "moex_secid": "SiM7",
+          "last_trade_date": "2027-06-17"
+        },
+        {
+          "ticker": "Si-9.27",
+          "moex_secid": "SiU7",
+          "last_trade_date": "2027-09-16"
+        },
+        {
+          "ticker": "Si-12.27",
+          "moex_secid": "SiZ7",
+          "last_trade_date": "2027-12-16"
+        },
+        {
+          "ticker": "Si-3.28",
+          "moex_secid": "SiH8",
+          "last_trade_date": "2028-03-16"
+        },
+        {
+          "ticker": "Si-6.28",
+          "moex_secid": "SiM8",
+          "last_trade_date": "2028-06-15"
+        }
+      ],
+      "current": "Si-3.27",
+      "next": "Si-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 7.25
+    },
+    "T": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "T-3.27",
+          "moex_secid": "TBH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "T-6.27",
+          "moex_secid": "TBM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "T-3.27",
+      "next": "T-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.21
+    },
+    "TATN": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "TATN-3.27",
+          "moex_secid": "TTH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "TATN-6.27",
+          "moex_secid": "TTM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "TATN-3.27",
+      "next": "TATN-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 19.06
+    },
+    "TATP": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "TATP-3.27",
+          "moex_secid": "TPH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "TATP-6.27",
+          "moex_secid": "TPM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "TATP-3.27",
+      "next": "TATP-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.05
+    },
+    "TEAMF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "TEAMF",
+          "moex_secid": "TEAMF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "TEAMF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "TENCENT": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "TENCENT-3.27",
+          "moex_secid": "TCH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "TENCENT-6.27",
+          "moex_secid": "TCM7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "TENCENT-3.27",
+      "next": "TENCENT-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 13.36
+    },
+    "TLT": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "TLT-3.27",
+          "moex_secid": "TLH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "TLT-6.27",
+          "moex_secid": "TLM7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "TLT-3.27",
+      "next": "TLT-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 24.25
+    },
+    "TOYOTA": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "TOYOTA-3.27",
+          "moex_secid": "TOH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "TOYOTA-6.27",
+          "moex_secid": "TOM7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "TOYOTA-3.27",
+      "next": "TOYOTA-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 6.25
+    },
+    "TRNF": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "TRNF-3.27",
+          "moex_secid": "TNH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "TRNF-6.27",
+          "moex_secid": "TNM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "TRNF-3.27",
+      "next": "TRNF-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 0.56
+    },
+    "TRX": {
+      "type": "monthly",
+      "contracts": [
+        {
+          "ticker": "TRX-1.27",
+          "moex_secid": "TXF7",
+          "last_trade_date": "2027-01-29"
+        },
+        {
+          "ticker": "TRX-2.27",
+          "moex_secid": "TXG7",
+          "last_trade_date": "2027-02-26"
+        },
+        {
+          "ticker": "TRX-3.27",
+          "moex_secid": "TXH7",
+          "last_trade_date": "2027-03-26"
+        }
+      ],
+      "current": "TRX-1.27",
+      "next": "TRX-2.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.87
+    },
+    "TRXUSDF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "TRXUSDF",
+          "moex_secid": "TRXUSDF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "TRXUSDF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.87
+    },
+    "TRY": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "TRY-3.27",
+          "moex_secid": "TYH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "TRY-6.27",
+          "moex_secid": "TYM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "TRY-3.27",
+      "next": "TRY-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 0.31
+    },
+    "TSLAF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "TSLAF",
+          "moex_secid": "TSLAF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "TSLAF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 14.62
+    },
+    "TSM": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "TSM-3.27",
+          "moex_secid": "TSH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "TSM-6.27",
+          "moex_secid": "TSM7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "TSM-3.27",
+      "next": "TSM-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 10.73
+    },
+    "TTF": {
+      "type": "monthly",
+      "contracts": [
+        {
+          "ticker": "TTF-12.26",
+          "moex_secid": "FFZ6",
+          "last_trade_date": "2026-12-30"
+        },
+        {
+          "ticker": "TTF-1.27",
+          "moex_secid": "FFF7",
+          "last_trade_date": "2027-01-29"
+        },
+        {
+          "ticker": "TTF-2.27",
+          "moex_secid": "FFG7",
+          "last_trade_date": "2027-02-26"
+        }
+      ],
+      "current": "TTF-12.26",
+      "next": "TTF-1.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.66
+    },
+    "TTWOF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "TTWOF",
+          "moex_secid": "TTWOF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "TTWOF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "UBERF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "UBERF",
+          "moex_secid": "UBERF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "UBERF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.45
+    },
+    "UCAD": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "UCAD-3.27",
+          "moex_secid": "CAH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "UCAD-6.27",
+          "moex_secid": "CAM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "UCAD-3.27",
+      "next": "UCAD-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 7.11
+    },
+    "UCHF": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "UCHF-3.27",
+          "moex_secid": "CFH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "UCHF-6.27",
+          "moex_secid": "CFM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "UCHF-3.27",
+      "next": "UCHF-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 7.09
+    },
+    "UCNY": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "UCNY-3.27",
+          "moex_secid": "UCH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "UCNY-6.27",
+          "moex_secid": "UCM7",
+          "last_trade_date": "2027-06-17"
+        },
+        {
+          "ticker": "UCNY-9.27",
+          "moex_secid": "UCU7",
+          "last_trade_date": "2027-09-16"
+        },
+        {
+          "ticker": "UCNY-12.27",
+          "moex_secid": "UCZ7",
+          "last_trade_date": "2027-12-16"
+        }
+      ],
+      "current": "UCNY-3.27",
+      "next": "UCNY-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 7.11
+    },
+    "UF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "UF",
+          "moex_secid": "UF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "UF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": null
+    },
+    "UINR": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "UINR-3.27",
+          "moex_secid": "INH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "UINR-6.27",
+          "moex_secid": "INM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "UINR-3.27",
+      "next": "UINR-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 7.22
+    },
+    "UJPY": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "UJPY-3.27",
+          "moex_secid": "JPH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "UJPY-6.27",
+          "moex_secid": "JPM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "UJPY-3.27",
+      "next": "UJPY-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 7.04
+    },
+    "UKZT": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "UKZT-3.27",
+          "moex_secid": "UTH7",
+          "last_trade_date": "2027-03-18"
+        }
+      ],
+      "current": "UKZT-3.27",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "no_next",
+      "commission_taker": 7.51
+    },
+    "UPRO": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "UPRO-3.27",
+          "moex_secid": "UNH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "UPRO-6.27",
+          "moex_secid": "UNM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "UPRO-3.27",
+      "next": "UPRO-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 3.85
+    },
+    "USDM": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "USDM-3.27",
+          "moex_secid": "UMH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "USDM-6.27",
+          "moex_secid": "UMM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "USDM-3.27",
+      "next": "USDM-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 0.9
+    },
+    "USDRUBF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "USDRUBF",
+          "moex_secid": "USDRUBF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "USDRUBF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 7.11
+    },
+    "UTRY": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "UTRY-3.27",
+          "moex_secid": "TRH7",
+          "last_trade_date": "2027-03-18"
+        }
+      ],
+      "current": "UTRY-3.27",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "no_next",
+      "commission_taker": 7.13
+    },
+    "VKCO": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "VKCO-3.27",
+          "moex_secid": "VKH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "VKCO-6.27",
+          "moex_secid": "VKM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "VKCO-3.27",
+      "next": "VKCO-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.03
+    },
+    "VTBR": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "VTBR-3.27",
+          "moex_secid": "VBH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "VTBR-6.27",
+          "moex_secid": "VBM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "VTBR-3.27",
+      "next": "VTBR-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.14
+    },
+    "WHEAT": {
+      "type": "monthly",
+      "contracts": [
+        {
+          "ticker": "WHEAT-12.26",
+          "moex_secid": "W4Z6",
+          "last_trade_date": "2026-12-30"
+        },
+        {
+          "ticker": "WHEAT-1.27",
+          "moex_secid": "W4F7",
+          "last_trade_date": "2027-01-29"
+        },
+        {
+          "ticker": "WHEAT-2.27",
+          "moex_secid": "W4G7",
+          "last_trade_date": "2027-02-26"
+        },
+        {
+          "ticker": "WHEAT-3.27",
+          "moex_secid": "W4H7",
+          "last_trade_date": "2027-03-31"
+        },
+        {
+          "ticker": "WHEAT-4.27",
+          "moex_secid": "W4J7",
+          "last_trade_date": "2027-04-30"
+        },
+        {
+          "ticker": "WHEAT-5.27",
+          "moex_secid": "W4K7",
+          "last_trade_date": "2027-05-31"
+        },
+        {
+          "ticker": "WHEAT-6.27",
+          "moex_secid": "W4M7",
+          "last_trade_date": "2027-06-30"
+        },
+        {
+          "ticker": "WHEAT-7.27",
+          "moex_secid": "W4N7",
+          "last_trade_date": "2027-07-30"
+        },
+        {
+          "ticker": "WHEAT-8.27",
+          "moex_secid": "W4Q7",
+          "last_trade_date": "2027-08-31"
+        }
+      ],
+      "current": "WHEAT-12.26",
+      "next": "WHEAT-1.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 2.72
+    },
+    "WTI": {
+      "type": "monthly",
+      "contracts": [
+        {
+          "ticker": "WTI-1.27",
+          "moex_secid": "WTF7",
+          "last_trade_date": "2027-01-20"
+        },
+        {
+          "ticker": "WTI-2.27",
+          "moex_secid": "WTG7",
+          "last_trade_date": "2027-02-22"
+        },
+        {
+          "ticker": "WTI-3.27",
+          "moex_secid": "WTH7",
+          "last_trade_date": "2027-03-22"
+        },
+        {
+          "ticker": "WTI-4.27",
+          "moex_secid": "WTJ7",
+          "last_trade_date": "2027-04-20"
+        },
+        {
+          "ticker": "WTI-5.27",
+          "moex_secid": "WTK7",
+          "last_trade_date": "2027-05-20"
+        },
+        {
+          "ticker": "WTI-6.27",
+          "moex_secid": "WTM7",
+          "last_trade_date": "2027-06-22"
+        }
+      ],
+      "current": "WTI-1.27",
+      "next": "WTI-2.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 16.09
+    },
+    "WUSH": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "WUSH-3.27",
+          "moex_secid": "WUH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "WUSH-6.27",
+          "moex_secid": "WUM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "WUSH-3.27",
+      "next": "WUSH-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 0.27
+    },
+    "X5": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "X5-3.27",
+          "moex_secid": "X5H7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "X5-6.27",
+          "moex_secid": "X5M7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "X5-3.27",
+      "next": "X5-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 0.92
+    },
+    "XIA": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "XIA-3.27",
+          "moex_secid": "XIH7",
+          "last_trade_date": "2027-03-19"
+        },
+        {
+          "ticker": "XIA-6.27",
+          "moex_secid": "XIM7",
+          "last_trade_date": "2027-06-18"
+        }
+      ],
+      "current": "XIA-3.27",
+      "next": "XIA-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 9.5
+    },
+    "XRP": {
+      "type": "monthly",
+      "contracts": [
+        {
+          "ticker": "XRP-1.27",
+          "moex_secid": "XRF7",
+          "last_trade_date": "2027-01-29"
+        },
+        {
+          "ticker": "XRP-2.27",
+          "moex_secid": "XRG7",
+          "last_trade_date": "2027-02-26"
+        },
+        {
+          "ticker": "XRP-3.27",
+          "moex_secid": "XRH7",
+          "last_trade_date": "2027-03-26"
+        }
+      ],
+      "current": "XRP-1.27",
+      "next": "XRP-2.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 4.91
+    },
+    "XRPUSDF": {
+      "type": "perpetual",
+      "contracts": [
+        {
+          "ticker": "XRPUSDF",
+          "moex_secid": "XRPUSDF",
+          "last_trade_date": "2100-01-01"
+        }
+      ],
+      "current": "XRPUSDF",
+      "next": null,
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 4.79
+    },
+    "YDEX": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "YDEX-3.27",
+          "moex_secid": "YDH7",
+          "last_trade_date": "2027-03-18"
+        },
+        {
+          "ticker": "YDEX-6.27",
+          "moex_secid": "YDM7",
+          "last_trade_date": "2027-06-17"
+        }
+      ],
+      "current": "YDEX-3.27",
+      "next": "YDEX-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 1.37
+    },
+    "ZINC": {
+      "type": "quarterly",
+      "contracts": [
+        {
+          "ticker": "ZINC-3.27",
+          "moex_secid": "ZCH7",
+          "last_trade_date": "2027-03-16"
+        },
+        {
+          "ticker": "ZINC-6.27",
+          "moex_secid": "ZCM7",
+          "last_trade_date": "2027-06-15"
+        }
+      ],
+      "current": "ZINC-3.27",
+      "next": "ZINC-6.27",
+      "roll_before_days": 0,
+      "status": "ok",
+      "commission_taker": 6.97
+    }
+  }
+}
