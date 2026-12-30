@@ -7,4 +7,3 @@ pystray>=0.19.5
 python-dotenv>=1.0
 requests>=2.31
 segno>=1.6.1
-tinkoff-investments>=0.2.0b59
