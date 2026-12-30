@@ -15,11 +15,10 @@ IMPORT_MAP = {
     "t_tech": "tinkoff-investments>=0.2.0b59", "segno": "segno>=1.6.1",
 }
 
-
 def sync_all():
     if INSTR.exists():
         lines = [ln for ln in INSTR.read_text(encoding="utf-8").splitlines() if ln.strip()]
-        head = ["# Торговый комплекс и терминал (Мосбиржа)", "", "Ветка `clean-no-ethalon`. Запуск: `python tools/shell.py`.", ""]
+        head = ["# Торговый комплекс и терминал (Мосбиржа)", "", "Ветка `clean-no-ethalon`. Запуск в один клик: `start_all.bat`.", ""]
         README.write_text("\n".join(head + lines) + "\n", encoding="utf-8")
 
     pkgs = set(IMPORT_MAP.values())
@@ -44,7 +43,6 @@ def sync_all():
             s_lines.append("")
     STRUCT.write_text("\n".join(s_lines), encoding="utf-8")
     print("ok: README.md, СТРУКТУРА.md и requirements.txt синхронизированы")
-
 
 if __name__ == "__main__":
     sync_all()
