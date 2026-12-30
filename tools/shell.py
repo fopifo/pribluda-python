@@ -655,15 +655,42 @@ class App:
                 events.append((0, "источник: Т-Банк", GREEN))
                 # проверка свежести ленты источника
                 try:
-                    tf = DATA / ("tbank_trades_%s.jsonl" % datetime.now().strftime("%Y-%m-%d"))
-                    if not tf.exists():
-                        events.append((2, "источник: нет данных за сегодня (стрим молчит?)", YELLOW))
+                    now_ts = time.time()
+                    c_ts, c_open, c_ok = getattr(self, "_moex_live_cache", (0, True, True))
+                    if now_ts - c_ts > 60:
+                        import urllib.request, json as _j
+                        h = "iss." + "moex.com"
+                        urls = [
+                            f"https://{h}/iss/engines/stock/markets/shares/boards/tqbr/securities/sber.json?iss.meta=off&iss.only=marketdata&marketdata.columns=tradingstatus",
+                            f"https://{h}/iss/engines/futures/markets/forts/boards/rfud/securities/cnyrubf.json?iss.meta=off&iss.only=marketdata&marketdata.columns=tradingstatus",
+                        ]
+                        st = []
+                        for u in urls:
+                            try:
+                                with urllib.request.urlopen(u, timeout=3) as r:
+                                    d = _j.loads(r.read().decode("utf-8", "ignore"))
+                                    rows = d.get("marketdata", {}).get("data") or []
+                                    if rows and rows[0]:
+                                        st.append(str(rows[0][0]).upper())
+                            except Exception:
+                                pass
+                        if st:
+                            c_open, c_ok = ("N" in st), True
+                        else:
+                            c_ok = False
+                        self._moex_live_cache = (now_ts, c_open, c_ok)
+                    if c_ok and not c_open:
+                        events.append((0, "торги закрыты (Мосбиржа)", MUTED))
                     else:
-                        age = int(time.time() - tf.stat().st_mtime)
-                        if age > 300:
-                            events.append((3, f"источник: нет данных {age}с (проверь сеть/VPN)", RED))
-                        elif age > 60:
-                            events.append((2, f"источник: нет данных {age}с (проверь сеть/VPN)", YELLOW))
+                        tf = DATA / ("tbank_trades_%s.jsonl" % datetime.now().strftime("%Y-%m-%d"))
+                        if not tf.exists():
+                            events.append((2, "источник: нет данных за сегодня (стрим молчит?)", YELLOW))
+                        else:
+                            age = int(time.time() - tf.stat().st_mtime)
+                            if age > 300:
+                                events.append((3, f"источник: нет данных {age}с (проверь сеть/VPN)", RED))
+                            elif age > 60:
+                                events.append((2, f"источник: нет данных {age}с (проверь сеть/VPN)", YELLOW))
                 except Exception:
                     pass
             else:
